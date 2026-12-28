@@ -18,7 +18,7 @@ Die App ist eine einzelne Datei (`index.html`) ohne Abhängigkeiten und ohne Ser
 
 ## Bedienung
 
-| Aktion | Tastatur / Pedal |
+| Aktion | Standardtasten |
 |---|---|
 | Start, danach Fill | Pfeil rechts, Bild ab, Enter |
 | Teil wechseln (A/B), zweimal = Schluss | Pfeil links, Bild auf |
@@ -26,6 +26,8 @@ Die App ist eine einzelne Datei (`index.html`) ohne Abhängigkeiten und ohne Ser
 | Schluss | Ende, Esc |
 | Intensität | Pfeil hoch / runter |
 | Stil | Ziffern 1–6 |
+
+Die Belegung lässt sich in der App unter „Pedal und Tasten" anlernen: „Lernen" antippen, dann das Pedal treten. So passt jedes Pedal, egal welche Tasten es sendet.
 
 Als Fußpedal eignet sich ein Bluetooth- oder USB-Umblätterpedal, das Tastendrücke sendet.
 

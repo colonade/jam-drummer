@@ -43,6 +43,9 @@ label b{color:var(--text);font-size:1rem}
 summary{cursor:pointer;font-weight:600}
 .notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
 .notes input{width:100%}
+#keys .row{justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+#keys .kn{color:var(--acc);font-weight:600;margin-left:8px}
+#keys button.on{background:var(--acc);color:#1a1a1a}
 small,li{color:var(--dim);font-size:.85rem}ul{padding-left:18px;margin:8px 0 0}
 </style>
 </head>
@@ -91,13 +94,19 @@ small,li{color:var(--dim);font-size:.85rem}ul{padding-left:18px;margin:8px 0 0}
   </div>
 </section>
 
+<details id="keyBox">
+  <summary>Pedal und Tasten</summary>
+  <div id="keys"></div>
+  <div class="row" style="margin-top:10px"><button id="btnKeyReset">Standardbelegung</button><small id="learnHint">„Lernen" antippen, dann das Pedal oder die Taste drücken.</small></div>
+</details>
+
 <details>
   <summary>MIDI-Noten und Hinweise</summary>
   <div class="notes" id="notes"></div>
   <ul>
     <li>SR18: in System Setup DRUM IN auf ON V1 stellen; MIDI CH der Drums muss zum Kanal oben passen (00 = alle Kanäle).</li>
     <li>Das Kabelende mit der Aufschrift OUT gehört in die Buchse MIDI IN der SR18.</li>
-    <li>Pedal oder Tastatur: Pfeil rechts / Bild ab = Start, danach Fill. Pfeil links / Bild auf = Teil wechseln, zweimal gedrückt = Schluss. Leertaste = Start/Stopp sofort, Ende/Esc = Schluss, Pfeil hoch/runter = Intensität, Ziffern 1–6 = Stil.</li>
+    <li>Pedal oder Tastatur: Die Belegung steht unter „Pedal und Tasten" und lässt sich dort anlernen. „Teil wechseln" zweimal gedrückt spielt den Schluss. Die Ziffern 1–6 wählen den Stil.</li>
     <li>Stilwechsel im laufenden Spiel greift zum nächsten Takt. Im Stopp setzt ein Stil auch sein übliches Tempo.</li>
     <li>Intensität und Stil greifen jeweils ab dem nächsten Takt. Stufe 1 spielt das Grundmuster leise und sparsam, Stufe 3 dicht und laut.</li>
     <li>Swing: Bei Rock, Halftime und Disco werden die Achtel geswingt, bei Funk die Sechzehntel. Bei Shuffle und 6/8 hat der Regler keine Wirkung. Bei 6/8 zählt das Tempo die punktierte Viertel.</li>
@@ -386,19 +395,54 @@ $('btnTap').addEventListener('click',()=>{
   if(taps.length>=2)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)));
 });
 function setInt(d){cfg.int=Math.max(1,Math.min(3,cfg.int+d));$('int').value=cfg.int;$('intLbl').textContent=intFmt(cfg.int);save();}
+/* ---------- Pedal und Tasten ---------- */
+const ACTIONS={
+  fill:['Start, danach Fill',()=>requestFill(false)],
+  part:['Teil wechseln (zweimal = Schluss)',()=>requestFill(true)],
+  run:['Start/Stopp sofort',toggleRun],
+  end:['Schluss',requestEnd],
+  intUp:['Intensität höher',()=>setInt(1)],
+  intDown:['Intensität niedriger',()=>setInt(-1)]
+};
+const DEFKEYS={fill:['ArrowRight','PageDown','Enter'],part:['ArrowLeft','PageUp'],run:[' '],end:['End','Escape'],intUp:['ArrowUp'],intDown:['ArrowDown']};
+const KEYNAMES={' ':'Leertaste',ArrowRight:'Pfeil rechts',ArrowLeft:'Pfeil links',ArrowUp:'Pfeil hoch',ArrowDown:'Pfeil runter',PageDown:'Bild ab',PageUp:'Bild auf',Enter:'Enter',End:'Ende',Escape:'Esc',Home:'Pos1',Backspace:'Rücktaste',Delete:'Entf'};
+const keyName=k=>KEYNAMES[k]||(k.length===1?k.toUpperCase():k);
+if(!cfg.keys)cfg.keys={};
+for(const a in ACTIONS)if(!Array.isArray(cfg.keys[a]))cfg.keys[a]=[...DEFKEYS[a]];
+let learn=null;const lastKey={};
+function showKeys(){
+  const box=$('keys');box.innerHTML='';
+  for(const a in ACTIONS){
+    const r=document.createElement('div');r.className='row';
+    const l=document.createElement('span');l.textContent=ACTIONS[a][0];
+    const n=document.createElement('span');n.className='kn';n.textContent=cfg.keys[a].length?cfg.keys[a].map(keyName).join(', '):'nicht belegt';
+    l.appendChild(n);
+    const b=document.createElement('button');b.textContent=learn===a?'Jetzt drücken …':'Lernen';if(learn===a)b.className='on';
+    b.addEventListener('click',()=>{learn=learn===a?null:a;showKeys();b.blur&&b.blur();});
+    r.appendChild(l);r.appendChild(b);box.appendChild(r);
+  }
+}
+showKeys();
+$('btnKeyReset').addEventListener('click',()=>{for(const a in ACTIONS)cfg.keys[a]=[...DEFKEYS[a]];learn=null;save();showKeys();});
+addEventListener('change',e=>{const t=e.target;if(t&&(t.tagName==='SELECT'||t.type==='number')&&t.blur)t.blur();});
 addEventListener('keydown',e=>{
-  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
-  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
-  const k=e.key;let done=true;
-  if(k===' ')toggleRun();
-  else if(k==='ArrowRight'||k==='PageDown'||k==='Enter')requestFill(false);
-  else if(k==='ArrowLeft'||k==='PageUp')requestFill(true);
-  else if(k==='End'||k==='Escape')requestEnd();
-  else if(k==='ArrowUp')setInt(1);
-  else if(k==='ArrowDown')setInt(-1);
-  else if(k>='1'&&k<='6')setStyle(Object.keys(STYLES)[+k-1]);
-  else done=false;
-  if(done){e.preventDefault();if(e.target.blur&&e.target.tagName==='BUTTON')e.target.blur();}
+  if(e.ctrlKey||e.altKey||e.metaKey)return;
+  const k=e.key;
+  if(learn){
+    if(['Shift','Control','Alt','Meta','Tab','Unidentified'].includes(k))return;
+    e.preventDefault();if(e.repeat)return;
+    for(const a in cfg.keys)cfg.keys[a]=cfg.keys[a].filter(x=>x!==k);
+    cfg.keys[learn]=[k];learn=null;lastKey[k]=performance.now();save();showKeys();return;
+  }
+  const t=e.target,tag=t.tagName||'';
+  if(tag==='TEXTAREA'||(tag==='INPUT'&&t.type!=='range'&&t.type!=='checkbox'))return;
+  const a=Object.keys(ACTIONS).find(x=>cfg.keys[x].includes(k)),style=!a&&k.length===1&&k>='1'&&k<='6';
+  if(!a&&!style)return;
+  e.preventDefault();
+  if(e.repeat)return;
+  const now=performance.now();if(now-(lastKey[k]||0)<80)return;lastKey[k]=now;
+  if(a)ACTIONS[a][1]();else setStyle(Object.keys(STYLES)[+k-1]);
+  if((tag==='BUTTON'||tag==='SELECT')&&t.blur)t.blur();
 });
 </script>
 </body>
