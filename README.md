@@ -1,42 +1,64 @@
 # Jam-Drummer
 
-Eine kleine Web-App als Drummer-Ersatz zum Jammen. Sie erzeugt Drum-Grooves, die sich von Takt zu Takt leicht verändern, und schickt sie per Web-MIDI an einen Drumcomputer oder ein anderes MIDI-Gerät (entwickelt mit einer Alesis SR18). Fills, Teilwechsel und Schluss löst man per Taste oder Fußpedal aus.
+Eine kleine Web-App als Drummer-Ersatz zum Jammen. Sie erzeugt Drum-Grooves, die sich von Takt zu Takt leicht verändern, und schickt sie per Web-MIDI an einen Drumcomputer oder ein anderes MIDI-Gerät (entwickelt mit einer Alesis SR18). Fills, Teilwechsel, Break und Schluss löst man per Pedal, Tastatur oder Finger aus.
 
-Die App ist eine einzelne Datei (`index.html`) ohne Abhängigkeiten und ohne Server-Teil. Einstellungen bleiben nur im eigenen Browser gespeichert.
+Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser gespeichert.
 
 ## Voraussetzungen
 
 - Ein Browser mit Web-MIDI, zum Beispiel Chrome oder ein anderer Chromium-Browser
 - Aufruf der Seite über `https://` (lokal geöffnete Dateien bekommen auf Android keinen MIDI-Zugriff)
-- Ein USB-MIDI-Interface; der Stecker „OUT" des Kabels gehört in die Buchse MIDI IN des Drumcomputers
+- Ein USB-MIDI-Interface; der Stecker „OUT" des Kabels gehört in die Buchse MIDI IN des Drumcomputers. Beim Roland UM-ONE muss der Schalter für Android auf TAB stehen.
+
+## Die drei Ansichten
+
+- **Spielen:** Die Bühnenanzeige trägt die Farbe des Teils (A gelb, B blau) und zeigt Takt in der Phrase, Zählzeit und was als Nächstes kommt. Daneben Tempo, Dichte, Halftime/Doubletime und Stilwahl, darunter die Aktionen.
+- **Groove:** Swing oder Shuffle-Tiefe, Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen.
+- **Einrichten:** in drei Schritten verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden.
 
 ## Einrichtung an der Alesis SR18
 
 1. System Setup, Seite 2: `DRUM IN` auf `ON V1` stellen.
 2. System Setup, Seite 1: MIDI-Kanal der Drums passend zum Kanal in der App einstellen (`00` = alle Kanäle).
-3. In der App „MIDI verbinden" wählen und mit den Einzeltest-Tasten prüfen, ob jedes Instrument klingt. Abweichende Notennummern lassen sich unter „MIDI-Noten und Hinweise" anpassen.
+3. In der App unter „Einrichten" verbinden und jedes Instrument antippen. Abweichende Notennummern lassen sich dort anpassen.
 
-## Bedienung
+## Spielablauf
 
-| Aktion | Standardtasten |
-|---|---|
-| Start, danach Fill | Pfeil rechts, Bild ab, Enter |
-| Teil wechseln (A/B), zweimal = Schluss | Pfeil links, Bild auf |
-| Start/Stopp sofort | Leertaste |
-| Schluss | Ende, Esc |
-| Intensität | Pfeil hoch / runter |
-| Stil | Ziffern 1–6 |
+- **Start, danach Fill:** startet den Drummer; im Spiel löst es einen Fill aus. Früh im Takt wird der Fill länger, spät kürzer.
+- **Teil wechseln:** spielt einen Fill und wechselt auf der nächsten Eins zwischen Teil A und B.
+- **Schluss:** Fill und Schlussschlag, wahlweise Takt ausspielen und Schlussschlag.
+- **Zurücknehmen:** Ein zweiter Druck auf Fill, Teilwechsel oder Schluss nimmt das Vorgemerkte zurück.
+- **Break / Pause:** Break lässt nur Bassdrum und Hi-Hat auf den Zählzeiten laufen, Pause schweigt bei weiterlaufendem Takt. Beides setzt auf der nächsten Eins mit einem Crash wieder ein.
+- **Akzent:** sofortiger Crash mit Bassdrum.
+- **Dichte:** ruhig, normal, voll; Teil B spielt auf Wunsch eine Stufe dichter.
+- **Halftime / Doubletime:** für alle Stile im 4/4-Sechzehntelraster.
 
-Die Belegung lässt sich in der App unter „Pedal und Tasten" anlernen: „Lernen" antippen, dann das Pedal treten. So passt jedes Pedal, egal welche Tasten es sendet.
+Stile: Rock, Funk, Halftime, Disco, Soul, Train, Reggae, Bossa, Shuffle, Slow Blues, 6/8, 3/4.
 
-Als Fußpedal eignet sich ein Bluetooth- oder USB-Umblätterpedal, das Tastendrücke sendet.
+## Pedal
 
-Stile: Rock, Funk, Halftime, Disco, Shuffle, 6/8. Ein Stilwechsel im laufenden Spiel greift zum nächsten Takt. Bei 6/8 zählt das Tempo die punktierte Viertel.
+Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Bluetooth- oder USB-Pedal, das sich wie eine Tastatur meldet. Unter „Einrichten" lernt die App bis zu vier Pedaltasten an; jede Taste kann eine Funktion fürs Tippen und eine fürs Halten bekommen. Fertige Belegungen gibt es für 2, 3 und 4 Tasten.
 
-Ohne MIDI-Gerät lässt sich die Logik mit „Testton aus dem Gerät" anhören.
+| Belegung | Taste 1 | Taste 2 | Taste 3 | Taste 4 |
+|---|---|---|---|---|
+| 2 Tasten | Start/Fill · Halten: Schluss | Teil wechseln · Halten: Break | | |
+| 3 Tasten | Start/Fill · Halten: Akzent | Teil wechseln · Halten: Break | Schluss · Halten: Stopp | |
+| 4 Tasten | Start/Fill · Halten: Akzent | Teil wechseln · Halten: Break | Schluss · Halten: Stopp | Dichte · Halten: Halftime |
+
+Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus.
+
+## Tastatur
+
+Leertaste Start/Stopp · Enter Fill · Esc Schluss · B Break · P Pause · A Akzent · T Tap · H Halftime · D Doubletime · + und − Tempo · Ziffern Stil
+
+## Als App installieren
+
+Über https lässt sich die Seite im Browser-Menü als App installieren („App installieren" oder „Zum Startbildschirm hinzufügen"). Sie startet dann im Vollbild und auch ohne Netz.
 
 ## Lizenz
 
 Copyright (C) 2026 colonade
 
 Dieses Programm ist freie Software unter der GNU General Public License, Version 3 oder (nach Ihrer Wahl) jeder späteren Version (`GPL-3.0-or-later`). Es wird ohne jede Gewährleistung bereitgestellt. Der vollständige Lizenztext steht in [LICENSE](LICENSE).
+
+Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) und steht unter der SIL Open Font License 1.1, siehe [OFL-Roboto.txt](OFL-Roboto.txt).
