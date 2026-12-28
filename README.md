@@ -37,10 +37,12 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
   | Stufe | Becken | Bassdrum | Snare | Fills |
   |---|---|---|---|---|
   | 1 simpel | Viertel | Grundfigur | nur Backbeat | sparsam, nur Snare |
-  | 2 | Achtel, gelegentlich offene Hi-Hat | + 1 Zusatzschlag (zuerst auf Achtel-Offbeats) | nur Backbeat | sparsam, nur Snare |
-  | 3 | Achtel | + 2 Zusatzschläge | wenige Ghost Notes | mit Toms |
-  | 4 | Achtel mit Verzierungen, in Funk und Disco Sechzehntel | + 2, öfter Abwandlung am Phrasenende | mehr Ghost Notes | mit Toms und Bassdrum |
-  | 5 komplex | wie 4 | + 3, Abwandlung in jedem zweiten Takt | viele Ghost Notes | mit Toms und Bassdrum |
+  | 2 | Achtel, gelegentlich offene Hi-Hat | Grundfigur | nur Backbeat | sparsam, nur Snare |
+  | 3 | verzierte Achtel, in Funk und Disco Sechzehntel | + 1 Zusatzschlag | nur Backbeat | mit Toms |
+  | 4 | wie 3 | + 1, gelegentlich Abwandlung am Phrasenende | Ghost Notes | mit Toms und Bassdrum |
+  | 5 komplex | wie 3, die Hi-Hat weicht der Snare auf Zwischenschlägen | + 2 | viele Ghost Notes, in jedem zweiten Takt ein zusätzlicher Akzent an fester Stelle | mit Toms und Bassdrum |
+
+  Die Reihenfolge folgt Schlagzeug-Lehrplänen und dem, was Bassisten brauchen: zuerst wächst das Becken, dann kommen Ghost Notes, die Bassdrum zuletzt und am wenigsten. Backbeat und Grundfigur bleiben auf jeder Stufe stehen.
 
   Zusatzschläge sind leiser als die Grundfigur, damit der Bass sich an der Grundfigur orientieren kann.
 - **Halftime / Doubletime:** für alle Stile im 4/4-Sechzehntelraster.

@@ -344,10 +344,10 @@ const G12={steps:12,spb:3,sw:0,tri:true,swDef:67,fe:{tiny:9,half:6},cells:'g12'}
 const STYLES={
   rock:{name:'Rock',...G16,bpm:100,snare:[4,12],
     kicks:{A:[[0,8],[0,8,10],[0,6,8],[0,7,8],[0,10]],B:[[0,6,8,10],[0,3,8,10],[0,6,8,14],[0,8,11]]},
-    extra:[7,10,11,14,15],ghosts:[1,7,9,15],gp:.12,cym:eighthCym},
+    extra:[7,10,11,14,15],ghosts:[1,7,9,15],gp:.12,acc:[14,7],cym:eighthCym},
   funk:{name:'Funk',...G16,sw:2,bpm:96,snare:[4,12],
     kicks:{A:[[0,7,10],[0,3,10],[0,6,7,10],[0,10,13]],B:[[0,3,6,10],[0,7,10,14],[0,2,7,10]]},
-    extra:[3,6,13,14,15],ghosts:[2,6,9,11,14,15],gp:.2,
+    extra:[3,6,13,14,15],ghosts:[2,6,9,11,14,15],gp:.2,acc:[7,9,14],
     cym(b,p,I,r){const o=I>=2&&r<.2*I?14:-1;
       for(let s=0;s<16;s++){const q=s%4===0,e=s%2===0;
         if(p==='B'){
@@ -355,11 +355,11 @@ const STYLES={
           else if(q)b[s].push(['hat',95]);
           else if(I===3)b[s].push(['hat',58]);}
         else if(s===o)b[s].push(['ohat',95]);
-        else if(e)b[s].push(['hat',q?100:78]);
-        else if(I>=2)b[s].push(['hat',I===3?64:52]);}}},
+        else if(q||(e&&I>=2))b[s].push(['hat',q?100:78]);
+        else if(!e&&I===3)b[s].push(['hat',60]);}}},
   shuf16:{name:'16tel-Shuffle',steps:24,spb:6,sw:0,tri:true,swDef:67,fe:{tiny:18,half:12},cells:'g24',bpm:90,snare:[6,18],
     kicks:{A:[[0,12],[0,12,17],[0,11,12],[0,5,12],[0,9,12],[0,12,23]],B:[[0,12,15],[0,9,12],[0,5,12,17],[0,12,21]]},
-    extra:[5,11,17,23,9,21],ghosts:[1,4,7,10,13,16,19,22],gp:.16,
+    extra:[5,11,17,23,9,21],ghosts:[1,4,7,10,13,16,19,22],gp:.27,acc:[23,11],
     cym(b,p,I,r){const c=p==='B'?'ride':'hat',o=p==='A'&&I>=2&&r<.3?21:-1;
       for(let s=0;s<24;s++){const m=s%6;
         if(s===o)b[s].push(['ohat',94]);
@@ -368,7 +368,7 @@ const STYLES={
         else if((m===2||m===5)&&I>=2)b[s].push([c,I===3?64:54]);}}},
   disco:{name:'Disco',...G16,bpm:118,snare:[4,12],
     kicks:{A:[[0,4,8,12]],B:[[0,4,8,12]]},
-    extra:[14,15,7],ghosts:[7,15],gp:.08,
+    extra:[14,15,7],ghosts:[7,15],gp:.08,acc:[14],
     cym(b,p,I){for(let s=0;s<16;s++){const m=s%4;
       if(m===2)b[s].push(I>=2?['ohat',p==='B'?108:98]:['hat',85]);
       else if(m===0)b[s].push(['hat',I===1?95:75]);
@@ -380,7 +380,7 @@ const STYLES={
     kicks:{A:[[0,8]],B:[[0,8],[0,6,8,14]]},
     extra:[6,14],ghosts:[],gp:0,
     cym(b,p,I){for(let s=0;s<16;s++){
-      if(s!==4&&s!==12&&(s%2===0||I>=2))b[s].push(['snare',s%2?40:54]);
+      if(s!==4&&s!==12&&(s%2===0||I>=2))b[s].push(['snare',I===3&&(s===3||s===11)?78:s%2?40:54]);
       if(p==='B'&&s%4===0)b[s].push(['ride',85]);}}},
   reggae:{name:'Reggae',...G16,bpm:138,snare:[8],sv:'stick',
     kicks:{A:[[8]],B:[[8],[8,14]]},
@@ -391,7 +391,7 @@ const STYLES={
       else if(I===3)b[s].push(['hat',44]);}}},
   bossa:{name:'Bossa',...G16,bpm:124,snare:[],
     kicks:{A:[[0,6,8,14]],B:[[0,6,8,14]]},
-    extra:[],ghosts:[],gp:0,
+    extra:[],ghosts:[2,5,9,12,15],gp:.12,
     cym(b,p,I){[0,3,6,10,13].forEach(s=>b[s].push(['stick',96]));
       for(let s=0;s<16;s++){const c=p==='B'?'ride':'hat';
         if(s%4===0)b[s].push([c,88]);else if(s%2===0&&I>=2)b[s].push([c,66]);else if(s%2&&I===3)b[s].push([c,48]);}}},
@@ -405,7 +405,7 @@ const STYLES={
         if(I>=2&&(s===6||s===14))b[s].push(['tom2',82]);}}},
   shuffle:{name:'Shuffle',...G12,bpm:110,snare:[3,9],
     kicks:{A:[[0,6],[0,5,6],[0,6,8],[0,6,11]],B:[[0,6,8],[0,5,6,11],[0,3,6,9]]},
-    extra:[2,5,8,11],ghosts:[1,4,7,10],gp:.1,cym:tripCym(false)},
+    extra:[2,5,8,11],ghosts:[1,4,7,10],gp:.1,acc:[11],cym:tripCym(false)},
   blues:{name:'Slow Blues',...G12,bpm:60,snare:[3,9],
     kicks:{A:[[0,6],[0,5,6],[0,6,11]],B:[[0,6,8],[0,5,6,11]]},
     extra:[2,5,8,11],ghosts:[4,10],gp:.08,cym:tripCym(true)},
@@ -635,9 +635,9 @@ function newCore(){
     const cls=s=>s%z.spb===0?0:z.spb%2===0&&s%(z.spb/2)===0?1:2;            // Zählzeit, Achtel-Offbeat, feiner
     const ord=()=>shuffled(fig).sort((a,b)=>cls(a)-cls(b)).concat(shuffled(ext).sort((a,b)=>cls(a)-cls(b))),o0=ord();
     const o1=Math.random()<.5?o0:[o0[0],...ord().filter(s=>s!==o0[0])].filter(s=>s!==undefined);   // Takt 2 teilt den ersten Zusatz mit Takt 1
-    core[p]={ord:[o0,o1],g:[0,1].map(()=>z.ghosts.map(()=>Math.random())),o:[Math.random(),Math.random()]};}
+    core[p]={ax:Math.random(),ord:[o0,o1],g:[0,1].map(()=>z.ghosts.map(()=>Math.random())),o:[Math.random(),Math.random()]};}
 }
-const CX_LVL=[1,2,2,3,3],CX_GHOST=[0,0,.6,1.6,3],CX_KICK=[0,1,2,2,3],CX_NAME=['','sehr einfach','einfach','mittel','verspielt','komplex'];
+const CX_LVL=[1,2,3,3,3],CX_GHOST=[0,0,0,1.4,2.6],CX_KICK=[0,0,1,1,2],CX_NAME=['','sehr einfach','einfach','mittel','verspielt','komplex'];
 const effCx=()=>Math.max(1,Math.min(5,cfg.cx+jamOff));
 /* Jede Stufe behält alle Schläge der Stufe darunter und fügt nur hinzu: Grundfigur, dann 1, 2, 3 Zusatzschläge */
 function kickOf(z,p,ci,C){return z.kicks[p][0].concat(core[p].ord[C<=2?0:ci].slice(0,CX_KICK[C-1]));}
@@ -647,6 +647,8 @@ function coreEv(ci,C){
   k.forEach(s=>ev.push([s,'kick',s%S.spb===0?118:base.includes(s)?104:94]));   // Zusatzschläge leiser als die Grundfigur
   sn.forEach(s=>ev.push([s,z.sv||'snare',118]));
   z.ghosts.forEach((s,i)=>{if(!k.includes(s)&&!sn.includes(s)&&c.g[ci][i]<z.gp*CX_GHOST[C-1])ev.push([s,'snare',46+c.g[ci][i]*40]);});
+  // Stufe 5: ein einzelner zusätzlicher Snare-Akzent neben dem Backbeat, nur im zweiten Kerntakt und immer an derselben Stelle
+  if(C===5&&ci===1&&z.acc){const s=z.acc[Math.floor(c.ax*z.acc.length)];if(!k.includes(s)&&!sn.includes(s))ev.push([s,'snare',96]);}
   return ev;
 }
 /* Ein Drummer hat zwei Hände: Crash ersetzt Hi-Hat und Ride, höchstens zwei Hand-Instrumente zugleich */
@@ -670,10 +672,11 @@ function makeBar(){
   else if(feel==='double'&&n===16){ev=[];
     [0,1].forEach(ci=>coreEv(ci,C).forEach(e=>{if(e[0]%2===0)ev.push([e[0]/2+ci*8,e[1],e[2]]);}));}
   else ev=coreEv(barNo%2,C);
-  const z=styleOf(part),px=C<=2?0:C===3?(barNo%4===3?.35:0):C===4?(barNo%4===3?.7:barNo%2?.3:0):(barNo%4===3?.9:.5);
+  const z=styleOf(part),px=barNo%4!==3?0:C===4?.4:C===5?.6:0;   // Zufallszusatz nur am Phrasenende und nur auf den oberen Stufen
   if(px&&z.extra.length&&Math.random()<px){const c=pick(z.extra);if(!ev.some(e=>e[0]===c))ev.push([c,'kick',100]);}
   ev.forEach(e=>b[e[0]].push([e[1],e[2]]));
   z.cym(b,part,L,core[part].o[barNo%2],E);
+  if(C===5&&n===16)for(let s=1;s<n;s+=2)if(b[s].some(x=>x[0]==='snare'))b[s]=b[s].filter(x=>x[0]!=='hat');   // Stufe 5: Hi-Hat weicht der Snare auf den Zwischenschlägen
   if(crashNext||(E===3&&barNo%(part==='B'?2:4)===0)||(E===2&&part==='B'&&barNo%4===0))b[0].push(['crash',118]);
   crashNext=false;
   for(let s=0;s<n;s++){b[s]=playable(b[s]);b[s].forEach(x=>{x[1]*=vs;});}
