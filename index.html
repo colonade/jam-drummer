@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<!--
+  Jam-Drummer - erzeugt variierende Drum-Grooves und sendet sie per Web-MIDI an einen Drumcomputer.
+  Copyright (C) 2026 colonade
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Dieses Programm ist freie Software: Sie koennen es unter den Bedingungen der GNU General Public
+  License, wie von der Free Software Foundation veroeffentlicht, weitergeben und/oder veraendern,
+  entweder gemaess Version 3 der Lizenz oder (nach Ihrer Wahl) jeder spaeteren Version.
+  Es wird OHNE JEDE GEWAEHRLEISTUNG bereitgestellt. Details stehen in der Datei LICENSE.
+-->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jam-Drummer</title>
+<style>
+:root{--bg:#14161a;--panel:#1e2228;--line:#2f353e;--text:#e9ecef;--dim:#9aa3ad;--acc:#f2a33a;--ok:#4cc38a;--bad:#ef6a5b;--b:#5aa9f0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif;padding:12px;max-width:900px;margin-inline:auto}
+h1{font-size:1.25rem;margin:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+#status{font-size:.9rem;color:var(--dim)}#status.ok{color:var(--ok)}#status.bad{color:var(--bad)}
+section,details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button,select,input[type=number]{font:inherit;color:var(--text);background:#2a3038;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+button{cursor:pointer;touch-action:manipulation}button:active{filter:brightness(1.4)}
+.big{flex:1 1 150px;min-height:92px;font-size:1.3rem;font-weight:600}
+#btnRun{background:#234a36;border-color:var(--ok)}#btnRun.on{background:#5a2620;border-color:var(--bad)}
+#btnFill{background:#4a3a1c;border-color:var(--acc)}#btnPart{background:#1f3a55;border-color:var(--b)}
+#btnEnd{flex:0 1 120px;font-size:1.05rem}
+.wait{outline:3px solid #fff}
+#styles button{flex:1 1 100px;min-height:56px;font-weight:600}
+#styles button.sel{background:var(--acc);color:#1a1a1a;border-color:var(--acc)}
+#styles button.next{outline:3px dashed var(--acc)}
+#disp{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
+#partLbl{font-size:1.6rem;font-weight:700}#partLbl.B{color:var(--b)}#partLbl.A{color:var(--acc)}
+.leds{display:flex;gap:8px}.led{width:26px;height:26px;border-radius:50%;background:#333a44}.led.on{background:var(--acc)}.led.on.one{background:#fff}.led.hide{display:none}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--dim);flex:1 1 180px}
+label.inl{flex-direction:row;align-items:center;flex:0 0 auto;gap:8px}
+input[type=range]{width:100%;height:34px;accent-color:var(--acc)}
+label b{color:var(--text);font-size:1rem}
+summary{cursor:pointer;font-weight:600}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.notes input{width:100%}
+small,li{color:var(--dim);font-size:.85rem}ul{padding-left:18px;margin:8px 0 0}
+</style>
+</head>
+<body>
+<header><h1>Jam-Drummer</h1><span id="status">MIDI nicht verbunden</span></header>
+
+<section>
+  <div class="row">
+    <button id="btnMidi">MIDI verbinden</button>
+    <select id="outSel" aria-label="MIDI-Ausgang"><option>kein Ausgang</option></select>
+    <label class="inl">Kanal <select id="chSel"></select></label>
+    <label class="inl"><input type="checkbox" id="audioChk"> Testton aus dem Gerät</label>
+  </div>
+  <div class="row" id="testRow" style="margin-top:10px"><small>Einzeltest:</small></div>
+</section>
+
+<section>
+  <div class="row" id="styles"></div>
+</section>
+
+<section>
+  <div id="disp">
+    <div><span id="partLbl" class="A">Teil A</span> <small id="barLbl">Takt –</small></div>
+    <div class="leds"><div class="led"></div><div class="led"></div><div class="led"></div><div class="led"></div></div>
+  </div>
+  <div class="row">
+    <button class="big" id="btnRun">Start</button>
+    <button class="big" id="btnFill">Fill</button>
+    <button class="big" id="btnPart">Teil wechseln</button>
+    <button class="big" id="btnEnd">Schluss</button>
+  </div>
+</section>
+
+<section>
+  <div class="row">
+    <label>Tempo <b id="bpmLbl">100</b><input type="range" id="bpm" min="40" max="200" step="1"></label>
+    <button id="btnTap" style="min-height:64px;min-width:110px">Tap</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <label>Intensität <b id="intLbl">2</b><input type="range" id="int" min="1" max="3" step="1"></label>
+    <label>Swing <b id="swLbl">0 %</b><input type="range" id="swing" min="0" max="35" step="1"></label>
+    <label>Automatischer Fill
+      <select id="auto"><option value="0">aus</option><option value="4">alle 4 Takte</option><option value="8">alle 8 Takte</option><option value="16">alle 16 Takte</option></select>
+    </label>
+    <label class="inl"><input type="checkbox" id="countChk"> Einzählen</label>
+  </div>
+</section>
+
+<details>
+  <summary>MIDI-Noten und Hinweise</summary>
+  <div class="notes" id="notes"></div>
+  <ul>
+    <li>SR18: in System Setup DRUM IN auf ON V1 stellen; MIDI CH der Drums muss zum Kanal oben passen (00 = alle Kanäle).</li>
+    <li>Das Kabelende mit der Aufschrift OUT gehört in die Buchse MIDI IN der SR18.</li>
+    <li>Pedal oder Tastatur: Pfeil rechts / Bild ab = Start, danach Fill. Pfeil links / Bild auf = Teil wechseln, zweimal gedrückt = Schluss. Leertaste = Start/Stopp sofort, Ende/Esc = Schluss, Pfeil hoch/runter = Intensität, Ziffern 1–6 = Stil.</li>
+    <li>Stilwechsel im laufenden Spiel greift zum nächsten Takt. Im Stopp setzt ein Stil auch sein übliches Tempo.</li>
+    <li>Bei Shuffle und 6/8 hat der Swing-Regler keine Wirkung. Bei 6/8 zählt das Tempo die punktierte Viertel.</li>
+  </ul>
+</details>
+
+<script>
+const $=id=>document.getElementById(id);
+const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
+let cfg={bpm:100,int:2,swing:0,auto:8,ch:10,audio:true,count:false,style:'rock',notes:{}};
+for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
+try{const s=JSON.parse(localStorage.getItem('jamdrummer1')||'null');if(s){Object.assign(cfg,s,{notes:Object.assign(cfg.notes,s.notes||{})});}}catch(e){}
+const save=()=>{try{localStorage.setItem('jamdrummer1',JSON.stringify(cfg));}catch(e){}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- MIDI ---------- */
+let midi=null,out=null,everConnected=false;
+function setStatus(t,bad){const s=$('status');s.textContent=t;s.className=bad?'bad':'ok';}
+async function connect(){
+  if(!navigator.requestMIDIAccess){setStatus('Dieser Browser kann kein Web-MIDI. Bitte Chrome verwenden (Seite über https).',1);return;}
+  try{midi=await navigator.requestMIDIAccess();}catch(e){setStatus('MIDI-Zugriff nicht erlaubt: '+e.message,1);return;}
+  midi.onstatechange=listOuts;listOuts();
+}
+function listOuts(){
+  const sel=$('outSel'),prev=sel.value;sel.innerHTML='';
+  const outs=[...midi.outputs.values()];
+  outs.forEach(o=>{const op=document.createElement('option');op.value=o.id;op.textContent=o.name||o.id;sel.appendChild(op);});
+  if(!outs.length){out=null;sel.innerHTML='<option>kein Ausgang</option>';setStatus('Kein MIDI-Ausgang gefunden. Kabel angesteckt?',1);return;}
+  if(outs.some(o=>o.id===prev))sel.value=prev;
+  pickOut();
+}
+function pickOut(){
+  out=midi.outputs.get($('outSel').value)||null;
+  if(!out)return;
+  setStatus('Verbunden: '+(out.name||out.id),0);
+  if(!everConnected){everConnected=true;cfg.audio=false;$('audioChk').checked=false;save();}
+}
+
+/* ---------- Testton (einfacher Synthesizer) ---------- */
+let ac=null,noiseBuf=null;
+function initAudio(){
+  if(ac){ac.resume();return;}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  ac=new AC();noiseBuf=ac.createBuffer(1,ac.sampleRate*1.5,ac.sampleRate);
+  const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+}
+function synth(d,v,t){
+  if(!ac)return;
+  const at=ac.currentTime+Math.max(0,(t-performance.now())/1000),g=ac.createGain(),amp=Math.pow(v/127,1.5);
+  g.connect(ac.destination);
+  if(d==='kick'||d.startsWith('tom')){
+    const f={kick:[150,45,.25],tom1:[220,140,.2],tom2:[170,110,.22],tom3:[130,80,.25]}[d],o=ac.createOscillator();
+    o.frequency.setValueAtTime(f[0],at);o.frequency.exponentialRampToValueAtTime(f[1],at+f[2]*.6);
+    g.gain.setValueAtTime(amp,at);g.gain.exponentialRampToValueAtTime(.001,at+f[2]);
+    o.connect(g);o.start(at);o.stop(at+f[2]+.02);
+  }else{
+    const p={snare:[1800,'bandpass',.16,.8],hat:[8000,'highpass',.04,.35],ohat:[8000,'highpass',.3,.35],crash:[5000,'highpass',1.2,.45],ride:[7000,'bandpass',.35,.3]}[d];
+    const s=ac.createBufferSource(),fl=ac.createBiquadFilter();
+    s.buffer=noiseBuf;fl.type=p[1];fl.frequency.value=p[0];
+    g.gain.setValueAtTime(amp*p[3],at);g.gain.exponentialRampToValueAtTime(.001,at+p[2]);
+    s.connect(fl);fl.connect(g);s.start(at);s.stop(at+p[2]+.02);
+  }
+}
+function hit(d,v,t){
+  v=Math.max(1,Math.min(127,Math.round(v+(Math.random()-.5)*10)));
+  if(out){const c=cfg.ch-1,n=cfg.notes[d];try{out.send([0x90|c,n,v],t);out.send([0x80|c,n,0],t+80);}catch(e){}}
+  if(cfg.audio)synth(d,v,t);
+}
+
+/* ---------- Stile ----------
+   steps = Rasterschritte pro Takt, spb = Schritte pro Zählzeit, fp = Fill-Einstiege (lang, kurz),
+   kicks = Bassdrum-Muster je Teil, extra = mögliche Zusatzschläge, ghosts = Plätze für leise Snare-Schläge */
+function rockCym(b,p,I){
+  const o=Math.random()<.2*I?14:-1;
+  for(let s=0;s<16;s++){const q=s%4===0,e=s%2===0;
+    if(p==='B'){if(I===3){if(q)b[s].push(['ohat',100]);}else if(e)b[s].push(['ride',q?90+I*5:65]);}
+    else if(s===o)b[s].push(['ohat',85]);
+    else if(e)b[s].push(['hat',q?55+I*15:40+I*10]);
+    else if(I===3)b[s].push(['hat',45]);}
+}
+const STYLES={
+  rock:{name:'Rock',steps:16,spb:4,fp:[8,12],bpm:100,snare:[4,12],
+    kicks:{A:[[0,8],[0,8,10],[0,6,8],[0,7,8],[0,10]],B:[[0,6,8,10],[0,3,8,10],[0,6,8,14],[0,8,11]]},
+    extra:[7,10,11,14,15],ghosts:[1,7,9,15],gp:.12,cym:rockCym},
+  funk:{name:'Funk',steps:16,spb:4,fp:[8,12],bpm:96,snare:[4,12],
+    kicks:{A:[[0,7,10],[0,3,10],[0,6,7,10],[0,10,13]],B:[[0,3,6,10],[0,7,10,14],[0,2,7,10]]},
+    extra:[3,6,13,14,15],ghosts:[2,6,9,11,14,15],gp:.2,
+    cym(b,p,I){const o=Math.random()<.3?14:-1;
+      for(let s=0;s<16;s++){const q=s%4===0,e=s%2===0;
+        if(p==='B'){if(s%4===2)b[s].push(['ohat',92]);else if(q)b[s].push(['hat',80]);else if(I===3)b[s].push(['hat',45]);}
+        else if(s===o)b[s].push(['ohat',88]);
+        else if(e)b[s].push(['hat',q?85:70]);
+        else if(I>=2)b[s].push(['hat',42]);}}},
+  half:{name:'Halftime',steps:16,spb:4,fp:[8,12],bpm:130,snare:[8],
+    kicks:{A:[[0,10],[0,6],[0,3,10],[0,11]],B:[[0,6,10],[0,3,6],[0,10,14]]},
+    extra:[3,6,10,11,14],ghosts:[4,7,12,15],gp:.12,cym:rockCym},
+  disco:{name:'Disco',steps:16,spb:4,fp:[8,12],bpm:118,snare:[4,12],
+    kicks:{A:[[0,4,8,12]],B:[[0,4,8,12]]},
+    extra:[14,15,7],ghosts:[7,15],gp:.08,
+    cym(b,p,I){for(let s=0;s<16;s++){const m=s%4;
+      if(m===2)b[s].push(I>=2||p==='B'?['ohat',p==='B'?98:85]:['hat',70]);
+      else if(m===0)b[s].push(['hat',60]);
+      else if(I===3)b[s].push(['hat',42]);}}},
+  shuffle:{name:'Shuffle',steps:12,spb:3,fp:[6,9],bpm:110,snare:[3,9],
+    kicks:{A:[[0,6],[0,5,6],[0,6,8],[0,6,11]],B:[[0,5,6,11],[0,6,8],[0,3,6,9]]},
+    extra:[2,5,8,11],ghosts:[1,4,7,10],gp:.1,
+    cym(b,p,I){const c=p==='B'?'ride':'hat',o=p==='A'&&I===3&&Math.random()<.4;
+      for(let s=0;s<12;s++){const m=s%3;
+        if(m===0)b[s].push([c,80+I*5]);
+        else if(m===2)b[s].push(o&&s===11?['ohat',88]:[c,50+I*5]);}}},
+  six:{name:'6/8',steps:12,spb:6,fp:[6,8],bpm:66,snare:[6],
+    kicks:{A:[[0],[0,4],[0,10],[0,4,10]],B:[[0,4,10],[0,3,4],[0,10],[0,4,8]]},
+    extra:[4,10,5,11],ghosts:[2,8,11],gp:.1,
+    cym(b,p,I){for(let s=0;s<12;s++){
+      if(s%2===0)b[s].push([p==='B'?'ride':'hat',s%6===0?88:55+I*5]);
+      else if(I===3&&p==='A')b[s].push(['hat',38]);}}}
+};
+if(!STYLES[cfg.style])cfg.style='rock';
+let S=STYLES[cfg.style],pendingStyle=null;
+
+/* ---------- Groove-Erzeugung ---------- */
+let run=false,step=0,barNo=0,part='A',nextT=0,bar=null,fillFrom=null,fill=null,fillNext=false,switchPending=false,ending=0,countLeft=0,crashNext=false,kickPat=null,timer=null,wake=null;
+const stepDur=()=>60000/cfg.bpm/S.spb;
+
+function makeBar(){
+  const I=cfg.int,b=Array.from({length:S.steps},()=>[]);
+  if(!kickPat||(barNo%4===0&&Math.random()<.5))kickPat=pick(S.kicks[part]);
+  const k=[...kickPat];
+  if(Math.random()<.15*I){const c=pick(S.extra);if(!k.includes(c))k.push(c);}
+  k.forEach(s=>b[s].push(['kick',s%S.spb===0?112:96]));
+  S.snare.forEach(s=>b[s].push(['snare',111]));
+  S.ghosts.forEach(s=>{if(!k.includes(s)&&!S.snare.includes(s)&&Math.random()<S.gp*I)b[s].push(['snare',26+Math.random()*14]);});
+  S.cym(b,part,I);
+  if(crashNext||(part==='B'&&barNo%4===0&&I>=2))b[0].push(['crash',110]);
+  crashNext=false;
+  return b;
+}
+function makeFill(from){
+  const f={},len=S.steps-from,dens=.6+.12*cfg.int;
+  const seq=pick([['snare','snare','tom1','tom2'],['snare','tom1','tom2','tom3'],['snare','snare','snare','tom3'],['tom1','tom1','tom2','tom3']]);
+  for(let s=from;s<S.steps;s++){
+    const pos=(s-from)/len,h=[];
+    if(s===from||Math.random()<dens)h.push([seq[Math.min(3,Math.floor(pos*4))],70+Math.round(pos*45)]);
+    if(s%S.spb===0)h.push(['kick',100]);
+    f[s]=h;
+  }
+  return f;
+}
+function startBar(){
+  if(pendingStyle){cfg.style=pendingStyle;S=STYLES[pendingStyle];pendingStyle=null;kickPat=null;fillFrom=null;showStyle();save();}
+  if(fillNext){fillNext=false;fillFrom=S.fp[0];fill=makeFill(fillFrom);}
+  else if(cfg.auto&&fillFrom===null&&(barNo+1)%cfg.auto===0){fillFrom=S.fp[1];fill=makeFill(fillFrom);}
+  bar=makeBar();
+}
+function endBar(){
+  if(fillFrom!==null){
+    fillFrom=null;crashNext=true;
+    if(ending===1)ending=2;
+    else if(switchPending){switchPending=false;part=part==='A'?'B':'A';barNo=-1;kickPat=null;}
+  }
+  barNo++;
+}
+function tick(){
+  const now=performance.now();
+  while(run&&nextT<now+120){
+    if(countLeft>0){
+      const n=S.steps/S.spb-countLeft;hit('hat',n===0?115:95,nextT);
+      uiAt(n,-1,part,nextT);nextT+=stepDur()*S.spb;countLeft--;continue;
+    }
+    if(step===0&&ending===2){hit('kick',118,nextT);hit('crash',120,nextT);stopRun();return;}
+    if(step===0)startBar();
+    const hits=(fillFrom!==null&&step>=fillFrom)?fill[step]:bar[step];
+    const t=nextT+(S.spb===4&&step%2?stepDur()*cfg.swing/100:0);
+    hits.forEach(h=>hit(h[0],h[1],t+(step===0?0:(Math.random()-.5)*6)));
+    if(step%S.spb===0)uiAt(step/S.spb,barNo,part,t);
+    nextT+=stepDur();step++;
+    if(step===S.steps){step=0;endBar();}
+  }
+}
+function ensureFill(){
+  if(fillFrom!==null||fillNext)return;
+  if(pendingStyle||countLeft>0){fillNext=true;return;}
+  if(step<=S.fp[0])fillFrom=S.fp[0];else if(step<=S.fp[1])fillFrom=S.fp[1];else fillNext=true;
+  if(fillFrom!==null)fill=makeFill(fillFrom);
+}
+function requestFill(sw){
+  if(!run){if(sw){part=part==='A'?'B':'A';showPart(part);}else startRun();return;}
+  if(sw&&switchPending){requestEnd();return;}
+  if(ending)return;
+  if(sw)switchPending=true;
+  ensureFill();
+  $(sw?'btnPart':'btnFill').classList.add('wait');
+}
+function requestEnd(){
+  if(!run)return;
+  switchPending=false;ending=ending||1;ensureFill();
+  clearWait();$('btnEnd').classList.add('wait');
+}
+function stopRun(){
+  run=false;clearInterval(timer);$('btnRun').textContent='Start';$('btnRun').classList.remove('on');clearWait();
+  try{wake&&wake.release();}catch(e){}
+}
+async function startRun(){
+  initAudio();
+  run=true;step=0;barNo=0;fillFrom=null;fillNext=false;switchPending=false;ending=0;crashNext=true;kickPat=null;
+  countLeft=cfg.count?S.steps/S.spb:0;
+  nextT=performance.now()+150;timer=setInterval(tick,25);
+  $('btnRun').textContent='Stopp';$('btnRun').classList.add('on');
+  try{wake=await navigator.wakeLock.request('screen');}catch(e){}
+}
+function toggleRun(){if(run)stopRun();else startRun();}
+
+/* ---------- Anzeige ---------- */
+const leds=[...document.querySelectorAll('.led')];
+function showPart(p){const l=$('partLbl');l.textContent='Teil '+p;l.className=p;}
+function clearWait(){['btnFill','btnPart','btnEnd'].forEach(i=>$(i).classList.remove('wait'));}
+function showStyle(){
+  [...$('styles').children].forEach(b=>{b.classList.toggle('sel',b.dataset.k===cfg.style);b.classList.toggle('next',b.dataset.k===pendingStyle);});
+  leds.forEach((l,i)=>l.classList.toggle('hide',i>=S.steps/S.spb));
+}
+function uiAt(beat,b,p,t){
+  setTimeout(()=>{
+    if(!run)return;
+    leds.forEach((l,i)=>{l.classList.toggle('on',i===beat);l.classList.toggle('one',i===beat&&beat===0);});
+    if(beat===0){
+      showPart(p);$('barLbl').textContent=b<0?'Einzählen':'Takt '+(b+1);
+      if(fillFrom===null&&!fillNext&&!ending)clearWait();
+    }
+  },Math.max(0,t-performance.now()));
+}
+
+/* ---------- Bedienung ---------- */
+function bind(id,key,lbl,fmt){
+  const el=$(id);el.value=cfg[key];if(lbl)$(lbl).textContent=fmt(cfg[key]);
+  el.addEventListener('input',()=>{cfg[key]=+el.value;if(lbl)$(lbl).textContent=fmt(cfg[key]);save();});
+}
+function setBpm(v){cfg.bpm=Math.max(40,Math.min(200,Math.round(v)));$('bpm').value=cfg.bpm;$('bpmLbl').textContent=cfg.bpm;save();}
+function setStyle(k){
+  if(!STYLES[k])return;
+  if(run){pendingStyle=k===cfg.style?null:k;}
+  else{cfg.style=k;S=STYLES[k];pendingStyle=null;setBpm(S.bpm);}
+  showStyle();save();
+}
+Object.keys(STYLES).forEach(k=>{
+  const b=document.createElement('button');b.textContent=STYLES[k].name;b.dataset.k=k;
+  b.addEventListener('click',()=>setStyle(k));$('styles').appendChild(b);
+});
+showStyle();
+bind('bpm','bpm','bpmLbl',v=>v);bind('int','int','intLbl',v=>v);bind('swing','swing','swLbl',v=>v+' %');bind('auto','auto');
+const chSel=$('chSel');for(let i=1;i<=16;i++){const o=document.createElement('option');o.value=i;o.textContent=i;chSel.appendChild(o);}
+bind('chSel','ch');
+$('audioChk').checked=cfg.audio;
+$('audioChk').addEventListener('change',e=>{cfg.audio=e.target.checked;if(cfg.audio)initAudio();save();});
+$('countChk').checked=cfg.count;
+$('countChk').addEventListener('change',e=>{cfg.count=e.target.checked;save();});
+$('btnMidi').addEventListener('click',connect);
+$('outSel').addEventListener('change',()=>{if(midi)pickOut();});
+$('btnRun').addEventListener('click',toggleRun);
+$('btnFill').addEventListener('click',()=>requestFill(false));
+$('btnPart').addEventListener('click',()=>requestFill(true));
+$('btnEnd').addEventListener('click',requestEnd);
+for(const d in DRUMS){
+  const b=document.createElement('button');b.textContent=DRUMS[d][0];
+  b.addEventListener('click',()=>{initAudio();hit(d,105,performance.now());});$('testRow').appendChild(b);
+  const l=document.createElement('label');l.textContent=DRUMS[d][0];
+  const i=document.createElement('input');i.type='number';i.min=0;i.max=127;i.value=cfg.notes[d];
+  i.addEventListener('change',()=>{cfg.notes[d]=Math.max(0,Math.min(127,+i.value||0));save();});
+  l.appendChild(i);$('notes').appendChild(l);
+}
+let taps=[];
+$('btnTap').addEventListener('click',()=>{
+  const n=performance.now();if(taps.length&&n-taps[taps.length-1]>2500)taps=[];
+  taps.push(n);if(taps.length>5)taps.shift();
+  if(taps.length>=2)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)));
+});
+function setInt(d){cfg.int=Math.max(1,Math.min(3,cfg.int+d));$('int').value=cfg.int;$('intLbl').textContent=cfg.int;save();}
+addEventListener('keydown',e=>{
+  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
+  const k=e.key;let done=true;
+  if(k===' ')toggleRun();
+  else if(k==='ArrowRight'||k==='PageDown'||k==='Enter')requestFill(false);
+  else if(k==='ArrowLeft'||k==='PageUp')requestFill(true);
+  else if(k==='End'||k==='Escape')requestEnd();
+  else if(k==='ArrowUp')setInt(1);
+  else if(k==='ArrowDown')setInt(-1);
+  else if(k>='1'&&k<='6')setStyle(Object.keys(STYLES)[+k-1]);
+  else done=false;
+  if(done){e.preventDefault();if(e.target.blur&&e.target.tagName==='BUTTON')e.target.blur();}
+});
+</script>
+</body>
+</html>
