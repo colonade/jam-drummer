@@ -13,7 +13,7 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 ## Die vier Ansichten
 
 - **Spielen:** Die Bühnenanzeige trägt die Farbe des Teils (A gelb, B blau) und zeigt Takt in der Phrase, Zählzeit und was als Nächstes kommt. Daneben Tempo, Dichte, Halftime/Doubletime und Stilwahl, darunter die Aktionen.
-- **Songs:** 55 Songvorlagen (The Doors, The Beatles, The Rolling Stones, The Police, Pixies, The Velvet Underground, Air, B.B. King, Stevie Wonder, Herbie Hancock). Eine Vorlage stellt nur Stil, Tempo, Swing, Dichte und Fill-Abstand ein; sie spielt keine Aufnahme nach. Tempi stammen überwiegend aus Tempo-Datenbanken, Stilzuordnung und Swing sind Einschätzungen.
+- **Songs:** 55 Songvorlagen (The Doors, The Beatles, The Rolling Stones, The Police, Pixies, The Velvet Underground, Air, B.B. King, Stevie Wonder, Herbie Hancock). Eine Vorlage stellt nur Stil, Tempo, Swing, Energie, Komplexität und Fill-Abstand ein; sie spielt keine Aufnahme nach. Tempi stammen überwiegend aus Tempo-Datenbanken, Stilzuordnung und Swing sind Einschätzungen.
 - **Groove:** Swing oder Shuffle-Tiefe, Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen.
 - **Einrichten:** in drei Schritten verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden.
 
@@ -31,10 +31,21 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 - **Zurücknehmen:** Ein zweiter Druck auf Fill, Teilwechsel oder Schluss nimmt das Vorgemerkte zurück.
 - **Break / Pause:** Break lässt nur Bassdrum und Hi-Hat auf den Zählzeiten laufen, Pause schweigt bei weiterlaufendem Takt. Beides setzt auf der nächsten Eins mit einem Crash wieder ein.
 - **Akzent:** sofortiger Crash mit Bassdrum.
-- **Dichte:** ruhig, normal, voll; Teil B spielt auf Wunsch eine Stufe dichter.
+- **Energie:** ruhig, normal, voll. Bestimmt Lautstärke, Becken und wie oft ein Crash kommt; Teil B spielt auf Wunsch eine Stufe energischer.
+- **Komplexität:** fünf Stufen von simpel bis komplex, unabhängig von der Energie. Jede Stufe behält die Bassdrum-Figur der Stufe darunter und fügt nur hinzu:
+
+  | Stufe | Becken | Bassdrum | Snare | Fills |
+  |---|---|---|---|---|
+  | 1 simpel | Viertel | Grundfigur | nur Backbeat | sparsam, nur Snare |
+  | 2 | Achtel, gelegentlich offene Hi-Hat | + 1 Zusatzschlag (zuerst auf Achtel-Offbeats) | nur Backbeat | sparsam, nur Snare |
+  | 3 | Achtel | + 2 Zusatzschläge | wenige Ghost Notes | mit Toms |
+  | 4 | Achtel mit Verzierungen, in Funk und Disco Sechzehntel | + 2, öfter Abwandlung am Phrasenende | mehr Ghost Notes | mit Toms und Bassdrum |
+  | 5 komplex | wie 4 | + 3, Abwandlung in jedem zweiten Takt | viele Ghost Notes | mit Toms und Bassdrum |
+
+  Zusatzschläge sind leiser als die Grundfigur, damit der Bass sich an der Grundfigur orientieren kann.
 - **Halftime / Doubletime:** für alle Stile im 4/4-Sechzehntelraster.
 
-Stile: Rock, Funk, Halftime, Disco, Soul, Train, Reggae, Bossa, Tom-Groove, Shuffle, Slow Blues, 6/8, 3/4. In Songvorlagen kann Teil B einen anderen Stil spielen als Teil A (zum Beispiel Reggae-Strophe und Rock-Refrain).
+Stile: Rock, Funk, 16tel-Shuffle, Disco, Soul, Train, Reggae, Bossa, Tom-Groove, Shuffle, Slow Blues, 6/8, 3/4. Der 16tel-Shuffle läuft auf einem Sextolenraster (Hi-Hat auf dem ersten und dritten Teilschlag jeder Achteltriole, Ghost Notes auf dem mittleren); die Shuffle-Tiefe ist einstellbar. Ein Halftime-Gefühl gibt der Schalter Halftime in allen Stilen mit Sechzehntelraster. In Songvorlagen kann Teil B einen anderen Stil spielen als Teil A (zum Beispiel Reggae-Strophe und Rock-Refrain).
 
 ## Pedal
 
@@ -44,13 +55,13 @@ Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Blueto
 |---|---|---|---|---|
 | 2 Tasten | Start/Fill · Halten: Schluss | Teil wechseln · Halten: Break | | |
 | 3 Tasten | Start/Fill · Halten: Akzent | Teil wechseln · Halten: Break | Schluss · Halten: Stopp | |
-| 4 Tasten | Start/Fill · Halten: Akzent | Teil wechseln · Halten: Break | Schluss · Halten: Stopp | Dichte · Halten: Halftime |
+| 4 Tasten | Start/Fill · Halten: Akzent | Teil wechseln · Halten: Break | Schluss · Halten: Stopp | Energie · Halten: Halftime |
 
-Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus.
+Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus. Die 4-Tasten-Belegung ist die Vorgabe. In der Ansicht „Einrichten" werden Tritte nur angezeigt, nicht ausgeführt.
 
 ## Tastatur
 
-Leertaste Start/Stopp · Enter Fill · Esc Schluss · B Break · P Pause · A Akzent · T Tap · H Halftime · D Doubletime · + und − Tempo · Ziffern Stil
+Leertaste Start/Stopp · Enter Fill · Esc Schluss · B Break · P Pause · A Akzent · T Tap · H Halftime · D Doubletime · + und − Tempo · Ziffern 1–9 und 0 für die ersten zehn Stile
 
 ## Als App installieren
 
@@ -63,3 +74,7 @@ Copyright (C) 2026 colonade
 Dieses Programm ist freie Software unter der GNU General Public License, Version 3 oder (nach Ihrer Wahl) jeder späteren Version (`GPL-3.0-or-later`). Es wird ohne jede Gewährleistung bereitgestellt. Der vollständige Lizenztext steht in [LICENSE](LICENSE).
 
 Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) und steht unter der SIL Open Font License 1.1, siehe [OFL-Roboto.txt](OFL-Roboto.txt).
+
+## Prüfen
+
+`node tools/pruefe-tabellen.js` prüft die Stil-, Fill- und Songtabellen (Schritte im Raster, Fill-Längen, gültige Vorlagen).
