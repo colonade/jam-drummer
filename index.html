@@ -26,6 +26,9 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overscroll-behavior:none}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+#aStop,#tMinus,#tPlus{touch-action:none}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -1030,6 +1033,9 @@ addEventListener('keyup',e=>{
 });
 
 /* ---------- Absicherung ---------- */
+/* Langes Drücken darf auf dem Tablet kein Kopier- oder Kontextmenü öffnen */
+addEventListener('contextmenu',e=>{const t=e.target.tagName;if(t!=='TEXTAREA'&&t!=='INPUT')e.preventDefault();});
+addEventListener('selectstart',e=>{const t=e.target.tagName;if(t!=='TEXTAREA'&&t!=='INPUT')e.preventDefault();});
 let wake=null;
 async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&(!wake||wake.released))wake=await navigator.wakeLock.request('screen');}catch(e){}}
 document.addEventListener('visibilitychange',keepAwake);
