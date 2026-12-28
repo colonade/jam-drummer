@@ -10,9 +10,10 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 - Aufruf der Seite über `https://` (lokal geöffnete Dateien bekommen auf Android keinen MIDI-Zugriff)
 - Ein USB-MIDI-Interface; der Stecker „OUT" des Kabels gehört in die Buchse MIDI IN des Drumcomputers. Beim Roland UM-ONE muss der Schalter für Android auf TAB stehen.
 
-## Die drei Ansichten
+## Die vier Ansichten
 
 - **Spielen:** Die Bühnenanzeige trägt die Farbe des Teils (A gelb, B blau) und zeigt Takt in der Phrase, Zählzeit und was als Nächstes kommt. Daneben Tempo, Dichte, Halftime/Doubletime und Stilwahl, darunter die Aktionen.
+- **Songs:** 55 Songvorlagen (The Doors, The Beatles, The Rolling Stones, The Police, Pixies, The Velvet Underground, Air, B.B. King, Stevie Wonder, Herbie Hancock). Eine Vorlage stellt nur Stil, Tempo, Swing, Dichte und Fill-Abstand ein; sie spielt keine Aufnahme nach. Tempi stammen überwiegend aus Tempo-Datenbanken, Stilzuordnung und Swing sind Einschätzungen.
 - **Groove:** Swing oder Shuffle-Tiefe, Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen.
 - **Einrichten:** in drei Schritten verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden.
 
@@ -33,7 +34,7 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 - **Dichte:** ruhig, normal, voll; Teil B spielt auf Wunsch eine Stufe dichter.
 - **Halftime / Doubletime:** für alle Stile im 4/4-Sechzehntelraster.
 
-Stile: Rock, Funk, Halftime, Disco, Soul, Train, Reggae, Bossa, Shuffle, Slow Blues, 6/8, 3/4.
+Stile: Rock, Funk, Halftime, Disco, Soul, Train, Reggae, Bossa, Tom-Groove, Shuffle, Slow Blues, 6/8, 3/4. In Songvorlagen kann Teil B einen anderen Stil spielen als Teil A (zum Beispiel Reggae-Strophe und Rock-Refrain).
 
 ## Pedal
 
