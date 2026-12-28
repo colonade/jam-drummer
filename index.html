@@ -99,7 +99,9 @@ small,li{color:var(--dim);font-size:.85rem}ul{padding-left:18px;margin:8px 0 0}
     <li>Das Kabelende mit der Aufschrift OUT gehört in die Buchse MIDI IN der SR18.</li>
     <li>Pedal oder Tastatur: Pfeil rechts / Bild ab = Start, danach Fill. Pfeil links / Bild auf = Teil wechseln, zweimal gedrückt = Schluss. Leertaste = Start/Stopp sofort, Ende/Esc = Schluss, Pfeil hoch/runter = Intensität, Ziffern 1–6 = Stil.</li>
     <li>Stilwechsel im laufenden Spiel greift zum nächsten Takt. Im Stopp setzt ein Stil auch sein übliches Tempo.</li>
-    <li>Bei Shuffle und 6/8 hat der Swing-Regler keine Wirkung. Bei 6/8 zählt das Tempo die punktierte Viertel.</li>
+    <li>Intensität und Stil greifen jeweils ab dem nächsten Takt. Stufe 1 spielt das Grundmuster leise und sparsam, Stufe 3 dicht und laut.</li>
+    <li>Swing: Bei Rock, Halftime und Disco werden die Achtel geswingt, bei Funk die Sechzehntel. Bei Shuffle und 6/8 hat der Regler keine Wirkung. Bei 6/8 zählt das Tempo die punktierte Viertel.</li>
+    <li>Damit leise und laute Schläge unterscheidbar sind, an der SR18 DRUM IN auf ON V1 stellen (bei ON V2 spielt alles gleich laut).</li>
   </ul>
 </details>
 
@@ -170,49 +172,57 @@ function hit(d,v,t){
    steps = Rasterschritte pro Takt, spb = Schritte pro Zählzeit, fp = Fill-Einstiege (lang, kurz),
    kicks = Bassdrum-Muster je Teil, extra = mögliche Zusatzschläge, ghosts = Plätze für leise Snare-Schläge */
 function rockCym(b,p,I){
-  const o=Math.random()<.2*I?14:-1;
+  const o=I>=2&&Math.random()<.2*I?14:-1;
   for(let s=0;s<16;s++){const q=s%4===0,e=s%2===0;
-    if(p==='B'){if(I===3){if(q)b[s].push(['ohat',100]);}else if(e)b[s].push(['ride',q?90+I*5:65]);}
-    else if(s===o)b[s].push(['ohat',85]);
-    else if(e)b[s].push(['hat',q?55+I*15:40+I*10]);
-    else if(I===3)b[s].push(['hat',45]);}
+    if(p==='B'){
+      if(I===3){if(q)b[s].push(['ohat',105]);else if(e)b[s].push(['hat',70]);}
+      else if(q||(e&&I===2))b[s].push(['ride',q?100:72]);}
+    else if(s===o)b[s].push(['ohat',95]);
+    else if(q)b[s].push(['hat',100]);
+    else if(e&&I>=2)b[s].push(['hat',72]);
+    else if(!e&&I===3)b[s].push(['hat',58]);}
 }
 const STYLES={
-  rock:{name:'Rock',steps:16,spb:4,fp:[8,12],bpm:100,snare:[4,12],
+  rock:{name:'Rock',steps:16,spb:4,sw:4,fp:[8,12],bpm:100,snare:[4,12],
     kicks:{A:[[0,8],[0,8,10],[0,6,8],[0,7,8],[0,10]],B:[[0,6,8,10],[0,3,8,10],[0,6,8,14],[0,8,11]]},
     extra:[7,10,11,14,15],ghosts:[1,7,9,15],gp:.12,cym:rockCym},
-  funk:{name:'Funk',steps:16,spb:4,fp:[8,12],bpm:96,snare:[4,12],
+  funk:{name:'Funk',steps:16,spb:4,sw:2,fp:[8,12],bpm:96,snare:[4,12],
     kicks:{A:[[0,7,10],[0,3,10],[0,6,7,10],[0,10,13]],B:[[0,3,6,10],[0,7,10,14],[0,2,7,10]]},
     extra:[3,6,13,14,15],ghosts:[2,6,9,11,14,15],gp:.2,
-    cym(b,p,I){const o=Math.random()<.3?14:-1;
+    cym(b,p,I){const o=I>=2&&Math.random()<.2*I?14:-1;
       for(let s=0;s<16;s++){const q=s%4===0,e=s%2===0;
-        if(p==='B'){if(s%4===2)b[s].push(['ohat',92]);else if(q)b[s].push(['hat',80]);else if(I===3)b[s].push(['hat',45]);}
-        else if(s===o)b[s].push(['ohat',88]);
-        else if(e)b[s].push(['hat',q?85:70]);
-        else if(I>=2)b[s].push(['hat',42]);}}},
-  half:{name:'Halftime',steps:16,spb:4,fp:[8,12],bpm:130,snare:[8],
+        if(p==='B'){
+          if(s%4===2)b[s].push(I===1?['hat',75]:['ohat',100]);
+          else if(q)b[s].push(['hat',95]);
+          else if(I===3)b[s].push(['hat',58]);}
+        else if(s===o)b[s].push(['ohat',95]);
+        else if(e)b[s].push(['hat',q?100:78]);
+        else if(I>=2)b[s].push(['hat',I===3?64:52]);}}},
+  half:{name:'Halftime',steps:16,spb:4,sw:4,fp:[8,12],bpm:130,snare:[8],
     kicks:{A:[[0,10],[0,6],[0,3,10],[0,11]],B:[[0,6,10],[0,3,6],[0,10,14]]},
     extra:[3,6,10,11,14],ghosts:[4,7,12,15],gp:.12,cym:rockCym},
-  disco:{name:'Disco',steps:16,spb:4,fp:[8,12],bpm:118,snare:[4,12],
+  disco:{name:'Disco',steps:16,spb:4,sw:4,fp:[8,12],bpm:118,snare:[4,12],
     kicks:{A:[[0,4,8,12]],B:[[0,4,8,12]]},
     extra:[14,15,7],ghosts:[7,15],gp:.08,
     cym(b,p,I){for(let s=0;s<16;s++){const m=s%4;
-      if(m===2)b[s].push(I>=2||p==='B'?['ohat',p==='B'?98:85]:['hat',70]);
-      else if(m===0)b[s].push(['hat',60]);
-      else if(I===3)b[s].push(['hat',42]);}}},
-  shuffle:{name:'Shuffle',steps:12,spb:3,fp:[6,9],bpm:110,snare:[3,9],
-    kicks:{A:[[0,6],[0,5,6],[0,6,8],[0,6,11]],B:[[0,5,6,11],[0,6,8],[0,3,6,9]]},
+      if(m===2)b[s].push(I>=2?['ohat',p==='B'?108:98]:['hat',85]);
+      else if(m===0)b[s].push(['hat',I===1?95:75]);
+      else if(I===3)b[s].push(['hat',55]);}}},
+  shuffle:{name:'Shuffle',steps:12,spb:3,sw:0,fp:[6,9],bpm:110,snare:[3,9],
+    kicks:{A:[[0,6],[0,5,6],[0,6,8],[0,6,11]],B:[[0,6,8],[0,5,6,11],[0,3,6,9]]},
     extra:[2,5,8,11],ghosts:[1,4,7,10],gp:.1,
-    cym(b,p,I){const c=p==='B'?'ride':'hat',o=p==='A'&&I===3&&Math.random()<.4;
+    cym(b,p,I){const c=p==='B'?'ride':'hat',o=p==='A'&&I===3&&Math.random()<.5;
       for(let s=0;s<12;s++){const m=s%3;
-        if(m===0)b[s].push([c,80+I*5]);
-        else if(m===2)b[s].push(o&&s===11?['ohat',88]:[c,50+I*5]);}}},
-  six:{name:'6/8',steps:12,spb:6,fp:[6,8],bpm:66,snare:[6],
-    kicks:{A:[[0],[0,4],[0,10],[0,4,10]],B:[[0,4,10],[0,3,4],[0,10],[0,4,8]]},
+        if(m===0)b[s].push([c,100]);
+        else if(m===2&&I>=2)b[s].push(o&&s===11?['ohat',98]:[c,I===3?78:66]);}}},
+  six:{name:'6/8',steps:12,spb:6,sw:0,fp:[6,8],bpm:66,snare:[6],
+    kicks:{A:[[0],[0,4],[0,10],[0,4,10]],B:[[0,10],[0,4,10],[0,3,4],[0,4,8]]},
     extra:[4,10,5,11],ghosts:[2,8,11],gp:.1,
-    cym(b,p,I){for(let s=0;s<12;s++){
-      if(s%2===0)b[s].push([p==='B'?'ride':'hat',s%6===0?88:55+I*5]);
-      else if(I===3&&p==='A')b[s].push(['hat',38]);}}}
+    cym(b,p,I){const c=p==='B'?'ride':'hat';
+      for(let s=0;s<12;s++){
+        if(s%6===0)b[s].push([c,100]);
+        else if(s%2===0)b[s].push([c,I===1?55:72]);
+        else if(I===3)b[s].push(['hat',50]);}}}
 };
 if(!STYLES[cfg.style])cfg.style='rock';
 let S=STYLES[cfg.style],pendingStyle=null;
@@ -222,25 +232,26 @@ let run=false,step=0,barNo=0,part='A',nextT=0,bar=null,fillFrom=null,fill=null,f
 const stepDur=()=>60000/cfg.bpm/S.spb;
 
 function makeBar(){
-  const I=cfg.int,b=Array.from({length:S.steps},()=>[]);
+  const I=cfg.int,vs=[.72,.88,1][I-1],b=Array.from({length:S.steps},()=>[]);
   if(!kickPat||(barNo%4===0&&Math.random()<.5))kickPat=pick(S.kicks[part]);
-  const k=[...kickPat];
-  if(Math.random()<.15*I){const c=pick(S.extra);if(!k.includes(c))k.push(c);}
-  k.forEach(s=>b[s].push(['kick',s%S.spb===0?112:96]));
-  S.snare.forEach(s=>b[s].push(['snare',111]));
-  S.ghosts.forEach(s=>{if(!k.includes(s)&&!S.snare.includes(s)&&Math.random()<S.gp*I)b[s].push(['snare',26+Math.random()*14]);});
+  const k=[...(I===1?S.kicks[part][0]:kickPat)];
+  if(I>=2&&Math.random()<(I===3?.5:.2)){const c=pick(S.extra);if(!k.includes(c))k.push(c);}
+  k.forEach(s=>b[s].push(['kick',s%S.spb===0?118:102]));
+  S.snare.forEach(s=>b[s].push(['snare',118]));
+  S.ghosts.forEach(s=>{if(!k.includes(s)&&!S.snare.includes(s)&&Math.random()<S.gp*(I-1)*1.5)b[s].push(['snare',(40+Math.random()*14)/vs]);});
   S.cym(b,part,I);
-  if(crashNext||(part==='B'&&barNo%4===0&&I>=2))b[0].push(['crash',110]);
+  if(crashNext||(I===3&&barNo%(part==='B'?2:4)===0)||(I===2&&part==='B'&&barNo%4===0))b[0].push(['crash',118]);
   crashNext=false;
+  b.forEach(h=>h.forEach(x=>{x[1]*=vs;}));
   return b;
 }
 function makeFill(from){
-  const f={},len=S.steps-from,dens=.6+.12*cfg.int;
+  const I=cfg.int,vs=[.72,.88,1][I-1],f={},len=S.steps-from,dens=[.45,.7,.95][I-1];
   const seq=pick([['snare','snare','tom1','tom2'],['snare','tom1','tom2','tom3'],['snare','snare','snare','tom3'],['tom1','tom1','tom2','tom3']]);
   for(let s=from;s<S.steps;s++){
     const pos=(s-from)/len,h=[];
-    if(s===from||Math.random()<dens)h.push([seq[Math.min(3,Math.floor(pos*4))],70+Math.round(pos*45)]);
-    if(s%S.spb===0)h.push(['kick',100]);
+    if(s===from||Math.random()<dens)h.push([seq[Math.min(3,Math.floor(pos*4))],(75+Math.round(pos*50))*vs]);
+    if(s%S.spb===0)h.push(['kick',108*vs]);
     f[s]=h;
   }
   return f;
@@ -269,7 +280,8 @@ function tick(){
     if(step===0&&ending===2){hit('kick',118,nextT);hit('crash',120,nextT);stopRun();return;}
     if(step===0)startBar();
     const hits=(fillFrom!==null&&step>=fillFrom)?fill[step]:bar[step];
-    const t=nextT+(S.spb===4&&step%2?stepDur()*cfg.swing/100:0);
+    let t=nextT;
+    if(S.sw&&cfg.swing){const q=(step%S.sw)/S.sw,a=.5+cfg.swing/200;t+=((q<.5?q*2*a:a+(q-.5)*2*(1-a))-q)*S.sw*stepDur();}
     hits.forEach(h=>hit(h[0],h[1],t+(step===0?0:(Math.random()-.5)*6)));
     if(step%S.spb===0)uiAt(step/S.spb,barNo,part,t);
     nextT+=stepDur();step++;
@@ -329,6 +341,7 @@ function uiAt(beat,b,p,t){
 }
 
 /* ---------- Bedienung ---------- */
+const intFmt=v=>['','1 · ruhig','2 · normal','3 · voll'][v];
 function bind(id,key,lbl,fmt){
   const el=$(id);el.value=cfg[key];if(lbl)$(lbl).textContent=fmt(cfg[key]);
   el.addEventListener('input',()=>{cfg[key]=+el.value;if(lbl)$(lbl).textContent=fmt(cfg[key]);save();});
@@ -345,7 +358,7 @@ Object.keys(STYLES).forEach(k=>{
   b.addEventListener('click',()=>setStyle(k));$('styles').appendChild(b);
 });
 showStyle();
-bind('bpm','bpm','bpmLbl',v=>v);bind('int','int','intLbl',v=>v);bind('swing','swing','swLbl',v=>v+' %');bind('auto','auto');
+bind('bpm','bpm','bpmLbl',v=>v);bind('int','int','intLbl',intFmt);bind('swing','swing','swLbl',v=>v+' %');bind('auto','auto');
 const chSel=$('chSel');for(let i=1;i<=16;i++){const o=document.createElement('option');o.value=i;o.textContent=i;chSel.appendChild(o);}
 bind('chSel','ch');
 $('audioChk').checked=cfg.audio;
@@ -372,7 +385,7 @@ $('btnTap').addEventListener('click',()=>{
   taps.push(n);if(taps.length>5)taps.shift();
   if(taps.length>=2)setBpm(60000/((taps[taps.length-1]-taps[0])/(taps.length-1)));
 });
-function setInt(d){cfg.int=Math.max(1,Math.min(3,cfg.int+d));$('int').value=cfg.int;$('intLbl').textContent=cfg.int;save();}
+function setInt(d){cfg.int=Math.max(1,Math.min(3,cfg.int+d));$('int').value=cfg.int;$('intLbl').textContent=intFmt(cfg.int);save();}
 addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
   if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range'&&e.target.type!=='checkbox')return;
