@@ -316,6 +316,11 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <div id="extBox" hidden>
         <p>An der SR18: DRUM IN und PERC IN auf „ON V1", beide Ebenen auf demselben MIDI-Kanal, NOTE MAP auf NORMAL. Lege dann die Klänge laut Liste auf die Pads und speichere das Set auf einem Benutzer-Platz. Alle Hi-Hat-Pads bekommen bei ASN MODE dieselbe Gruppe, damit sie sich gegenseitig abschneiden.</p>
         <div class="row" id="xtests"></div>
+        <details style="margin-top:12px" id="guideBox"><summary>Schritt für Schritt bauen</summary>
+          <p>Am Gerät: DRUM SET drücken und mit PAGE auf Seite 3 blättern. Für jede Zeile die Ebene wählen (Taste DRUM oder PERC unter den Pads), das Pad antippen und mit dem Drehrad einen passenden Klang suchen. Hier die Testtaste antippen und abhaken, wenn es stimmt. Bei den Hi-Hats zusätzlich auf Seite 11 (ASN MODE) für jedes Pad dieselbe Gruppe einstellen. Zum Schluss SAVE/COPY halten und mit REC speichern.</p>
+          <div id="guide"></div>
+          <div class="row" style="margin-top:8px"><span class="msg" id="guideMsg" style="margin:0"></span><button id="btnGuideReset">Haken zurücksetzen</button></div>
+        </details>
         <details style="margin-top:12px"><summary>Pad-Belegung und Notennummern</summary><div id="xnotes"></div>
           <div class="row" style="margin-top:8px"><button id="btnXReset">Werksnoten der SR18 wiederherstellen</button></div></details>
       </div>
@@ -323,7 +328,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <div class="row" id="kitBox" hidden style="align-items:center;gap:10px">
         <select id="kitBank"><option value="1">Benutzer-Set</option><option value="0">Werks-Set</option></select>
         <label style="display:flex;align-items:center;gap:8px;color:var(--dim)">Nummer <input type="number" id="kitNo" min="0" max="99" style="width:5em"></label>
-        <button id="btnKit">Jetzt senden</button><span class="msg" id="kitMsg"></span>
+        <button id="btnKit">Jetzt senden</button><button id="btnKitPc">Nur Nummer senden</button><span class="msg" id="kitMsg"></span>
       </div>
       <details style="margin-top:14px" id="multiBox"><summary>Multi-Drumset-Modus testen (120 Klänge)</summary>
         <p>An der SR18 im System Setup auf Seite 10 NOTE MAP auf „MULTI-DRUMSET“ stellen. Dann liegen zehn Benutzer-Sets nebeneinander auf den Noten 0 bis 119: jede Zeile ist ein Set (Endziffer 0 bis 9), jede Spalte ein Pad. Tippe die Felder an und höre, was klingt. Ungeklärt ist, ob sich Hi-Hats über Set-Grenzen abschneiden und ob die Percussion-Pads mitspielen.</p>
@@ -357,6 +362,13 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div class="msg" id="cfgMsg"></div>
   </div>
   <div class="card">
+    <h2>Speicher der SR18 auslesen (Versuch)</h2>
+    <p>Nimmt den Speicherabzug auf, den die SR18 über MIDI sendet, und zeigt, was darin zu finden ist. Dafür muss der zweite Stecker des MIDI-Kabels in der Buchse MIDI OUT der SR18 stecken. Erst hier „Aufnahme starten" antippen und die Abfrage des Browsers erlauben, dann an der SR18 im System Setup auf Seite 17 das Senden auslösen. An der SR18 wird dabei nichts verändert.</p>
+    <div class="row"><button id="btnDump">Aufnahme starten</button><button id="btnDumpSyx" hidden>Rohdaten speichern (.syx)</button><button id="btnDumpBin" hidden>Entschlüsselt speichern (.bin)</button></div>
+    <div class="msg" id="dumpMsg"></div>
+    <pre id="dumpOut" hidden style="white-space:pre-wrap;max-height:22em;overflow:auto;font-size:13px;user-select:text;-webkit-user-select:text"></pre>
+  </div>
+  <div class="card">
     <h2>Neue Version holen</h2>
     <p>Lädt die App frisch aus dem Netz. Deine Einstellungen bleiben erhalten. Diese Fassung: <b id="verLbl" style="color:var(--ink)"></b></p>
     <div class="row"><button id="btnUpdate" class="pri">Jetzt neu laden</button><span class="msg" id="updMsg" style="margin:0"></span></div>
@@ -378,7 +390,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 5';
+const VERSION='29.12.2026, Stand 6';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -571,7 +583,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -1253,6 +1265,23 @@ for(const d in DRUMS){
  $('kitBank').addEventListener('change',e=>{cfg.kitBank=+e.target.value?1:0;save();if(!run)kit(false);});
  $('kitNo').addEventListener('change',e=>{cfg.kitNo=Math.max(0,Math.min(99,Math.round(+e.target.value)||0));e.target.value=cfg.kitNo;save();if(!run)kit(false);});
  $('btnKit').addEventListener('click',()=>kit(true));
+ $('btnKitPc').addEventListener('click',()=>{const m=$('kitMsg');let ok=false;if(out){try{out.send([0xC0|(cfg.ch-1),cfg.kitNo]);ok=true;}catch(e){}}m.textContent=ok?'Nur Programmnummer '+cfg.kitNo+' gesendet.':'Kein MIDI-Ausgang verbunden.';m.className='msg '+(ok?'ok':'bad');});
+ /* Geführter Aufbau des erweiterten Sets, in der Reihenfolge der Pads */
+ const guide=()=>{
+   const done=new Set(cfg.xdone.split(',').filter(Boolean)),box=$('guide');box.textContent='';
+   const order=[...SR_PADS.Drums.map((n,i)=>['DRUM',i+1,n]),...SR_PADS.Perc.map((n,i)=>['PERC',i+1,n])];let left=0;
+   for(const [lay,pad,n] of order){const d=Object.keys(XDEF).find(k=>XDEF[k]===n);if(!d)continue;
+     const row=document.createElement('label'),c=document.createElement('input'),t=document.createElement('span'),b=document.createElement('button');
+     row.className='chk';row.style.cssText='align-items:center;gap:10px;margin:6px 0';c.type='checkbox';c.checked=done.has(d);if(!c.checked)left++;
+     t.style.flex='1';t.innerHTML='';const st=document.createElement('b');st.textContent=lay+' · Pad '+pad+': '+nameOf(d);st.style.color='var(--ink)';
+     const sm=document.createElement('small');sm.textContent=XHINT[d];sm.style.cssText='display:block;color:var(--dim)';t.appendChild(st);t.appendChild(sm);
+     b.textContent='Test';b.addEventListener('click',e=>{e.preventDefault();if(cfg.audio)initAudio();hit(d,105,performance.now());});
+     c.addEventListener('change',()=>{c.checked?done.add(d):done.delete(d);cfg.xdone=[...done].join(',');save();guide();});
+     row.appendChild(c);row.appendChild(t);row.appendChild(b);box.appendChild(row);}
+   $('guideMsg').textContent=left?'Noch '+left+' von 23 offen.':'Alle 23 Pads abgehakt. Set an der SR18 speichern nicht vergessen.';$('guideMsg').className='msg'+(left?'':' ok');
+ };
+ guide();
+ $('btnGuideReset').addEventListener('click',()=>{cfg.xdone='';save();guide();});
  const mg=$('multiGrid');
  for(let k=0;k<10;k++){
    const h=document.createElement('small');h.textContent='x'+k;h.style.color='var(--dim)';mg.appendChild(h);
@@ -1353,6 +1382,34 @@ async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilitySt
 document.addEventListener('visibilitychange',keepAwake);
 addEventListener('pointerdown',keepAwake,{passive:true});
 addEventListener('beforeunload',e=>{if(run){e.preventDefault();e.returnValue='';}});
+/* Speicherabzug der SR18 (SysEx, Alesis 00 00 0E, Gerät 2D): 04 = Kopf, 05 = Paket mit 80 gepackten Bytes, 06 = Ende. Nur lesen. */
+{let raw=[],blocks=[],bad=0,head='',acc=null,timer=null;
+ const msg=(t,c)=>{const m=$('dumpMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');};
+ const unpack=a=>{const o=[];for(let i=0;i+7<a.length;i+=8)for(let k=0;k<7;k++)o.push(a[i+1+k]|((a[i]>>(6-k))&1)<<7);return o;};
+ const save2=(name,bytes)=>{const u=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);};
+ const report=fin=>{
+   const data=blocks.flat(),names={};let cur='';
+   for(const b of data.concat([0])){if(b>=32&&b<127)cur+=String.fromCharCode(b);else{if(cur.length>=4&&/[A-Za-z]{2}/.test(cur))names[cur]=(names[cur]||0)+1;cur='';}}
+   const list=Object.keys(names);
+   $('dumpOut').hidden=false;$('dumpOut').textContent=(head?'Kopf: '+head+'\n':'')+blocks.length+' Pakete, '+data.length+' Bytes entschlüsselt, '+bad+' mit falscher Prüfsumme'+(fin?'':' (läuft noch)')+'\n\nGefundene Texte ('+list.length+'):\n'+list.map(n=>n+(names[n]>1?' ×'+names[n]:'')).join('   ');
+   $('btnDumpSyx').hidden=$('btnDumpBin').hidden=!raw.length;
+ };
+ const onMsg=e=>{const d=e.data;if(!d||d[0]!==0xF0||d[1]!==0||d[2]!==0||d[3]!==0x0E||d[4]!==0x2D)return;
+   raw.push(...d);
+   if(d[5]===4){blocks=[];bad=0;head=String.fromCharCode(...[...d.slice(6,-1)].map(x=>x||32)).trim();msg('Empfange …');}
+   else if(d[5]===5){const b=unpack([...d.slice(6,-1)]);if((b.reduce((x,y)=>x+y,0)&255)!==255)bad++;blocks.push(b.slice(6,70));if(blocks.length%50===0)msg('Empfange … '+blocks.length+' Pakete');}
+   else if(d[5]===6){msg('Fertig: '+blocks.length+' Pakete empfangen'+(bad?', '+bad+' davon fehlerhaft':'')+'.',bad?'bad':'ok');report(true);return;}
+   clearTimeout(timer);timer=setTimeout(()=>{if(blocks.length){msg('Übertragung endete ohne Schlusszeichen: '+blocks.length+' Pakete.','bad');report(true);}},3000);};
+ $('btnDump').addEventListener('click',async()=>{
+   if(!navigator.requestMIDIAccess){msg('Dieser Browser kann kein MIDI.','bad');return;}
+   try{acc=await navigator.requestMIDIAccess({sysex:true});}catch(e){msg('Der Browser hat den erweiterten MIDI-Zugriff (SysEx) nicht erlaubt.','bad');return;}
+   raw=[];blocks=[];bad=0;head='';let n=0;acc.inputs.forEach(i=>{i.onmidimessage=onMsg;n++;});
+   msg(n?'Bereit. Jetzt an der SR18 im System Setup auf Seite 17 das Senden auslösen. ('+n+' MIDI-Eingang'+(n>1?'e':'')+' wird abgehört.)':'Kein MIDI-Eingang gefunden. Steckt das Kabel?',n?'':'bad');
+ });
+ $('btnDumpSyx').addEventListener('click',()=>save2('sr18-abzug.syx',raw));
+ $('btnDumpBin').addEventListener('click',()=>save2('sr18-abzug.bin',blocks.flat()));
+ window.jdDumpTest=onMsg;
+}
 $('verLbl').textContent=VERSION;
 $('btnUpdate').addEventListener('click',async()=>{
   const m=$('updMsg');
