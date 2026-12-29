@@ -29,11 +29,15 @@ def load(path):
             t += msg.time; n += 1
             if msg.type == 'control_change' and msg.control == 4: raw.append((t, n, None, msg.value))
             elif msg.type == 'note_on' and msg.velocity > 0 and msg.note in MAP: raw.append((t, n, msg.note, msg.velocity))
-    raw.sort(); ev = []; cc = 0
-    for t, _, note, v in raw:
+    raw.sort(); ev = []; cc = 0; lag = tpb * .12                             # etwa 100 ms bei Tempo 72
+    for i, (t, _, note, v) in enumerate(raw):
         if note is None: cc = v; continue
         d = MAP[note]
-        if note in (46, 26) and cc >= HALF: d = 13                      # halb offene Hi-Hat
+        if note in (46, 26):
+            # Das Modul wählt die Note nach der Pedalstellung im Moment des Schlags, die Controller-Meldung kommt oft erst kurz danach:
+            # deshalb zählt auch der erste Pedalwert kurz nach dem Schlag
+            nxt = next((x[3] for x in raw[i + 1:i + 12] if x[2] is None and x[0] - t <= lag), cc)
+            if min(cc, nxt) >= HALF: d = 13                               # halb offene Hi-Hat
         ev.append((t / tpb, d, v))
     ev.sort(); return ev
 
