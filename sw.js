@@ -1,7 +1,7 @@
 // Jam-Drummer – Copyright (C) 2026 colonade – SPDX-License-Identifier: GPL-3.0-or-later
 // Netz zuerst, damit neue Fassungen sofort ankommen. Antwortet das Netz nicht binnen 2,5 s
 // oder gar nicht, kommt die Seite aus dem Zwischenspeicher.
-const CACHE = 'jam-drummer-14';
+const CACHE = 'jam-drummer-15';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'jd-cond.woff2', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 // Nur eigene alte Zwischenspeicher löschen: unter derselben Adresse können weitere Apps liegen.
