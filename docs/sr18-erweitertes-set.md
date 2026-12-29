@@ -58,3 +58,7 @@ Mit dem Haken „Drum-Set an der SR18 von hier aus wählen“ sendet die App Ban
 - ob die Hi-Hat-Gruppe sauber abschneidet
 
 Hintergrund: Handbuch der SR18 (System Setup, Seiten 1–11) und die Klangliste von Alesis.
+
+## Multi-Drumset-Modus testen
+
+Unter „Einrichten“ gibt es das Feld „Multi-Drumset-Modus testen“ mit 120 Tasten für die Noten 0 bis 119. Mit NOTE MAP auf MULTI-DRUMSET liegt laut Handbuch jedes Benutzer-Set einer Zehnergruppe auf zwölf Noten: Note = 12 × Endziffer des Sets + Pad − 1. Zu klären ist am Gerät, ob die Percussion-Pads mitspielen, ob sich Hi-Hats über Set-Grenzen abschneiden und welche Zehnergruppe gilt.

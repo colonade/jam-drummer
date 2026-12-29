@@ -318,6 +318,14 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
         <label style="display:flex;align-items:center;gap:8px;color:var(--dim)">Nummer <input type="number" id="kitNo" min="0" max="99" style="width:5em"></label>
         <button id="btnKit">Jetzt senden</button><span class="msg" id="kitMsg"></span>
       </div>
+      <details style="margin-top:14px" id="multiBox"><summary>Multi-Drumset-Modus testen (120 Klänge)</summary>
+        <p>An der SR18 im System Setup auf Seite 10 NOTE MAP auf „MULTI-DRUMSET“ stellen. Dann liegen zehn Benutzer-Sets nebeneinander auf den Noten 0 bis 119: jede Zeile ist ein Set (Endziffer 0 bis 9), jede Spalte ein Pad. Tippe die Felder an und höre, was klingt. Ungeklärt ist, ob sich Hi-Hats über Set-Grenzen abschneiden und ob die Percussion-Pads mitspielen.</p>
+        <div class="row" style="align-items:center;gap:10px"><label style="display:flex;align-items:center;gap:8px;color:var(--dim)">Anschlag <select id="multiVel"><option>20</option><option>40</option><option>70</option><option selected>100</option><option>127</option></select></label>
+          <label class="chk" style="margin:0"><input type="checkbox" id="multiChk"><span>Pad-Angaben im erweiterten Set als „Set · Pad“ zeigen</span></label></div>
+        <div id="multiGrid" style="display:grid;grid-template-columns:auto repeat(12,minmax(0,1fr));gap:4px;margin-top:10px;align-items:center"></div>
+        <p class="msg" id="multiMsg"></p>
+        <p>Gefällt dir der Modus, trägst du oben unter „Pad-Belegung und Notennummern“ für jede Spielweise die Note des gewünschten Felds ein. Der Set-Wechsel per Programmnummer bleibt dabei aus.</p>
+      </details>
     </div>
   </div>
   <div class="card step" id="st3">
@@ -550,7 +558,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -1198,7 +1206,7 @@ for(const d in DRUMS){
   i.addEventListener('change',()=>{cfg.notes[d]=Math.max(0,Math.min(127,+i.value||0));i.value=cfg.notes[d];save();});
   l.appendChild(i);$('notes').appendChild(l);
 }
-{const padOf=n=>{for(const k in SR_PADS){const i=SR_PADS[k].indexOf(n);if(i>=0)return k+' Pad '+(i+1);}return 'eigene Note';};
+{const padOf=n=>{if(cfg.multi)return n<120?'Set x'+Math.floor(n/12)+' · Pad '+(n%12+1):'außerhalb';for(const k in SR_PADS){const i=SR_PADS[k].indexOf(n);if(i>=0)return k+' Pad '+(i+1);}return 'eigene Note';};
  const nameOf=d=>(DRUMS[d]||XV[d])[0];
  const build=()=>{
   $('xtests').textContent='';$('xnotes').textContent='';
@@ -1221,6 +1229,16 @@ for(const d in DRUMS){
  $('kitBank').addEventListener('change',e=>{cfg.kitBank=+e.target.value?1:0;save();if(!run)kit(false);});
  $('kitNo').addEventListener('change',e=>{cfg.kitNo=Math.max(0,Math.min(99,Math.round(+e.target.value)||0));e.target.value=cfg.kitNo;save();if(!run)kit(false);});
  $('btnKit').addEventListener('click',()=>kit(true));
+ const mg=$('multiGrid');
+ for(let k=0;k<10;k++){
+   const h=document.createElement('small');h.textContent='x'+k;h.style.color='var(--dim)';mg.appendChild(h);
+   for(let pd=0;pd<12;pd++){const n=k*12+pd,b=document.createElement('button');b.textContent=n;b.title='Set x'+k+', Pad '+(pd+1);b.style.cssText='padding:10px 0;min-width:0;font-size:13px';
+     b.addEventListener('click',()=>{const v=+$('multiVel').value||100,c=cfg.ch-1,m=$('multiMsg');
+       if(out){try{out.send([0x90|c,n,v]);out.send([0x80|c,n,0],performance.now()+30);}catch(e){}m.textContent='Note '+n+' gesendet: Set x'+k+', Pad '+(pd+1)+', Anschlag '+v+'.';m.className='msg';}
+       else{m.textContent='Kein MIDI-Ausgang verbunden.';m.className='msg bad';}});
+     mg.appendChild(b);}}
+ $('multiChk').checked=cfg.multi;
+ $('multiChk').addEventListener('change',e=>{cfg.multi=e.target.checked;save();build();});
 }
 $('btnExport').addEventListener('click',()=>{const t=$('cfgText');t.hidden=false;t.value=JSON.stringify(cfg,null,1);t.select();t.blur();$('cfgMsg').textContent='Text markiert. Kopiere ihn und füge ihn auf dem anderen Gerät hier ein.';$('cfgMsg').className='msg';});
 $('btnImport').addEventListener('click',()=>{
