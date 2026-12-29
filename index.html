@@ -412,7 +412,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 27';
+const VERSION='29.12.2026, Stand 28';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -682,7 +682,7 @@ async function connect(auto){
   catch(e){
     if(!auto)midiMsg(/add-on/i.test(e.message)?'Firefox braucht dafür ein Berechtigungs-Add-on: Seite neu laden, „MIDI verbinden" tippen und die Nachfrage an der Adressleiste bestätigen.':/NotAllowed|Security/i.test(e.name)?'MIDI ist für diese Seite blockiert. Tippe auf das Schloss neben der Adresse, erlaube „MIDI-Geräte" und lade die Seite neu.':'Der Browser konnte MIDI nicht starten ('+(e.name||'Fehler')+(e.message?': '+e.message:'')+'). Das liegt am Browser oder am System, nicht an der Berechtigung der Seite.','bad');
     return;}
-  midi.onstatechange=listOuts;listOuts(auto);
+  let st=0;midi.onstatechange=()=>{clearTimeout(st);st=setTimeout(()=>listOuts(true),250);};listOuts(auto);   // Meldungen bündeln: beim An- und Abstecken kommen mehrere kurz hintereinander
 }
 function listOuts(auto){
   const sel=$('outSel'),outs=[...midi.outputs.values()].filter(o=>o.state!=='disconnected');
@@ -696,20 +696,31 @@ function listOuts(auto){
   if(!want){out=null;sel.selectedIndex=-1;hadOut=true;midiMsg('„'+cfg.outName+'" ist nicht angeschlossen. Kabel prüfen oder oben ein anderes Gerät wählen.','bad');midiState();return;}
   sel.value=want.id;pickOut(auto===true);
 }
+/* Alle MIDI-Nachrichten gehen hier durch. Schlägt das Senden fehl (Anschluss geschlossen, Kabel kurz weg, MIDI-Dienst des Browsers neu gestartet),
+   wird die Verbindung als verloren gezeigt und im Hintergrund neu aufgebaut, statt stumm weiterzulaufen. */
+let midiFail=0,midiRetry=0;
+function mSend(bytes,t){
+  if(!out)return false;
+  try{if(out.state==='disconnected')throw 0;out.send(bytes,t);midiFail=0;return true;}
+  catch(e){
+    if(++midiFail>=3){out=null;hadOut=true;midiMsg('Die MIDI-Verbindung ist abgerissen. Ich versuche, sie neu aufzubauen …','bad');midiState();
+      const now=performance.now();if(now-midiRetry>3000){midiRetry=now;setTimeout(()=>connect(true),600);}}
+    return false;}
+}
 /* Drum-Set an der Alesis SR18 wählen: Bank (0 = Werk, 1 = Benutzer), dann Programmnummer */
 function sendKit(){
   if(!out||!cfg.kitOn)return false;
-  const c=cfg.ch-1;try{out.send([0xB0|c,0,0]);out.send([0xB0|c,32,cfg.kitBank]);out.send([0xC0|c,cfg.kitNo]);}catch(e){return false;}
-  return true;
+  const c=cfg.ch-1;return mSend([0xB0|c,0,0])&&mSend([0xB0|c,32,cfg.kitBank])&&mSend([0xC0|c,cfg.kitNo]);
 }
 function pickOut(auto){
   const was=out;out=midi.outputs.get($('outSel').value)||null;
   if(!out){midiState();return;}
   const first=!cfg.outName;cfg.outName=out.name||out.id;
-  midiMsg('Verbunden mit '+cfg.outName+'.','ok');
+  midiFail=0;midiMsg('Verbunden mit '+cfg.outName+'.','ok');
   hadOut=true;if(first&&cfg.audio){cfg.audio=false;$('audioChk').checked=false;}
-  if(!run)sendKit();
-  save();midiState();
+  if(!run&&was!==out)sendKit();                                          // nur bei neuem Anschluss, nicht bei jeder Zustandsmeldung
+  if(was!==out)save();
+  midiState();
 }
 
 /* ---------- Testton (einfacher Synthesizer) ---------- */
@@ -771,7 +782,7 @@ function hit(d,v,t,exact){
   const x=XV[d],d0=d,v0=v;let n;
   if(cfg.ext)n=cfg.xn[d];else{if(x){v=Math.max(1,Math.round(v*x[2]));d=x[1];}n=cfg.notes[d];}
   if(out){const c=cfg.ch-1,mv=cfg.curve?Math.max(1,Math.round(127*Math.pow(v/127,cfg.curve===2?2.4:1.6))):v;   // Anschlagskurve nur für den Drumcomputer: leise Schläge leiser
-    try{out.send([0x90|c,n,mv],t);out.send([0x80|c,n,0],t+30);}catch(e){}}
+    if(mSend([0x90|c,n,mv],t))mSend([0x80|c,n,0],t+30);}
   if(cfg.audio){
     if(kit&&kit.id===cfg.sound&&ac&&sample(d0,v0,t))return;                       // eingebautes Set: kennt alle Spielweisen selbst
     synth(x&&cfg.ext?(d==='hhat'||d==='phat'||d==='bell'?d:x[1]):d,x&&cfg.ext&&d==='rim'?Math.min(127,v*1.1):v,t);}
@@ -1349,7 +1360,7 @@ for(const d in DRUMS){
  $('kitBank').addEventListener('change',e=>{cfg.kitBank=+e.target.value?1:0;save();if(!run)kit(false);});
  $('kitNo').addEventListener('change',e=>{cfg.kitNo=Math.max(0,Math.min(99,Math.round(+e.target.value)||0));e.target.value=cfg.kitNo;save();if(!run)kit(false);});
  $('btnKit').addEventListener('click',()=>kit(true));
- $('btnKitPc').addEventListener('click',()=>{const m=$('kitMsg');let ok=false;if(out){try{out.send([0xC0|(cfg.ch-1),cfg.kitNo]);ok=true;}catch(e){}}m.textContent=ok?'Gesendet um '+new Date().toLocaleTimeString()+': nur Programmnummer '+cfg.kitNo+' auf Kanal '+cfg.ch+'.':'Kein MIDI-Ausgang verbunden.';m.className='msg '+(ok?'ok':'bad');});
+ $('btnKitPc').addEventListener('click',()=>{const m=$('kitMsg');let ok=false;ok=mSend([0xC0|(cfg.ch-1),cfg.kitNo]);m.textContent=ok?'Gesendet um '+new Date().toLocaleTimeString()+': nur Programmnummer '+cfg.kitNo+' auf Kanal '+cfg.ch+'.':'Kein MIDI-Ausgang verbunden.';m.className='msg '+(ok?'ok':'bad');});
  /* Geführter Aufbau des erweiterten Sets, in der Reihenfolge der Pads */
  const guide=()=>{
    const done=new Set(cfg.xdone.split(',').filter(Boolean)),box=$('guide');box.textContent='';
@@ -1371,7 +1382,7 @@ for(const d in DRUMS){
    const h=document.createElement('small');h.textContent='x'+k;h.style.color='var(--dim)';mg.appendChild(h);
    for(let pd=0;pd<12;pd++){const n=k*12+pd,b=document.createElement('button');b.textContent=n;b.title='Set x'+k+', Pad '+(pd+1);b.style.cssText='padding:10px 0;min-width:0;font-size:13px';
      b.addEventListener('click',()=>{const v=+$('multiVel').value||100,c=cfg.ch-1,m=$('multiMsg');
-       if(out){try{out.send([0x90|c,n,v]);out.send([0x80|c,n,0],performance.now()+30);}catch(e){}m.textContent='Note '+n+' gesendet: Set x'+k+', Pad '+(pd+1)+', Anschlag '+v+'.';m.className='msg';}
+       if(mSend([0x90|c,n,v])){mSend([0x80|c,n,0],performance.now()+30);m.textContent='Note '+n+' gesendet: Set x'+k+', Pad '+(pd+1)+', Anschlag '+v+'.';m.className='msg';}
        else{m.textContent='Kein MIDI-Ausgang verbunden.';m.className='msg bad';}});
      mg.appendChild(b);}}
  $('multiChk').checked=cfg.multi;
@@ -1502,12 +1513,16 @@ addEventListener('beforeunload',e=>{if(run){e.preventDefault();e.returnValue='';
    raw.push(...d);
    if(d[5]===4){blocks=[];bad=0;head=String.fromCharCode(...[...d.slice(6,-1)].map(x=>x||32)).trim();msg('Empfange …');}
    else if(d[5]===5){const b=unpack([...d.slice(6,-1)]);if((b.reduce((x,y)=>x+y,0)&255)!==255)bad++;blocks.push(b.slice(6,70));if(blocks.length%50===0)msg('Empfange … '+blocks.length+' Pakete');}
-   else if(d[5]===6){msg('Fertig: '+blocks.length+' Pakete empfangen'+(bad?', '+bad+' davon fehlerhaft':'')+'.',bad?'bad':'ok');report(true);return;}
-   clearTimeout(timer);timer=setTimeout(()=>{if(blocks.length){msg('Übertragung endete ohne Schlusszeichen: '+blocks.length+' Pakete.','bad');report(true);}},3000);};
+   else if(d[5]===6){msg('Fertig: '+blocks.length+' Pakete empfangen'+(bad?', '+bad+' davon fehlerhaft':'')+'.',bad?'bad':'ok');report(true);stopDump();return;}
+   clearTimeout(timer);timer=setTimeout(()=>{if(blocks.length){msg('Übertragung endete ohne Schlusszeichen: '+blocks.length+' Pakete.','bad');report(true);stopDump();}},3000);};
+ const stopDump=()=>{clearTimeout(timer);clearTimeout(idle);if(acc){acc.inputs.forEach(i=>{i.onmidimessage=null;try{i.close();}catch(e){}});acc=null;}};   // Eingänge nicht offen lassen
+ let idle=null;
  $('btnDump').addEventListener('click',async()=>{
    if(!navigator.requestMIDIAccess){msg('Dieser Browser kann kein MIDI.','bad');return;}
+   stopDump();
    try{acc=await navigator.requestMIDIAccess({sysex:true});}catch(e){msg('Der Browser hat den erweiterten MIDI-Zugriff (SysEx) nicht erlaubt.','bad');return;}
    raw=[];blocks=[];bad=0;head='';let n=0;acc.inputs.forEach(i=>{i.onmidimessage=onMsg;n++;});
+   idle=setTimeout(()=>{if(!blocks.length){stopDump();msg('Nichts empfangen. Aufnahme beendet.','bad');}},120000);
    msg(n?'Bereit. Jetzt an der SR18 im System Setup auf Seite 17 das Senden auslösen. ('+n+' MIDI-Eingang'+(n>1?'e':'')+' wird abgehört.)':'Kein MIDI-Eingang gefunden. Steckt das Kabel?',n?'':'bad');
  });
  $('btnDumpSyx').addEventListener('click',()=>save2('sr18-abzug.syx',raw));
