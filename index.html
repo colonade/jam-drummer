@@ -304,6 +304,20 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <div class="row" id="tests"></div>
       <label class="chk"><input type="checkbox" id="audioChk"><span>Töne zusätzlich aus diesem Gerät spielen<br><small style="color:var(--dim)">Zum Ausprobieren ohne Drumcomputer.</small></span></label>
       <details style="margin-top:12px"><summary>Notennummern</summary><div id="notes"></div></details>
+      <h3 style="margin:18px 0 6px">Feinere Klänge für „Echte Grooves"</h3>
+      <label class="chk"><input type="checkbox" id="extChk"><span>Erweitertes Drum-Set mit 24 Klängen nutzen<br><small style="color:var(--dim)">Snare-Rand, getretene und halb offene Hi-Hat, Ride-Glocke, Tom-Ränder und ein zweites Crash bekommen eigene Noten. Dafür brauchst du an der Alesis SR18 ein eigenes Drum-Set, das auch die Percussion-Pads belegt. Ohne Haken spielen diese Schläge auf den nächstliegenden Grundklängen.</small></span></label>
+      <div id="extBox" hidden>
+        <p>An der SR18: DRUM IN und PERC IN auf „ON V1", beide Ebenen auf demselben MIDI-Kanal, NOTE MAP auf NORMAL. Lege dann die Klänge laut Liste auf die Pads und speichere das Set auf einem Benutzer-Platz. Alle Hi-Hat-Pads bekommen bei ASN MODE dieselbe Gruppe, damit sie sich gegenseitig abschneiden.</p>
+        <div class="row" id="xtests"></div>
+        <details style="margin-top:12px"><summary>Pad-Belegung und Notennummern</summary><div id="xnotes"></div>
+          <div class="row" style="margin-top:8px"><button id="btnXReset">Werksnoten der SR18 wiederherstellen</button></div></details>
+      </div>
+      <label class="chk" style="margin-top:14px"><input type="checkbox" id="kitChk"><span>Drum-Set an der SR18 von hier aus wählen<br><small style="color:var(--dim)">Sendet Bank und Programmnummer, sobald die Verbindung steht. An der SR18 muss PRG CHNG auf „ON" stehen.</small></span></label>
+      <div class="row" id="kitBox" hidden style="align-items:center;gap:10px">
+        <select id="kitBank"><option value="1">Benutzer-Set</option><option value="0">Werks-Set</option></select>
+        <label style="display:flex;align-items:center;gap:8px;color:var(--dim)">Nummer <input type="number" id="kitNo" min="0" max="99" style="width:5em"></label>
+        <button id="btnKit">Jetzt senden</button><span class="msg" id="kitMsg"></span>
+      </div>
     </div>
   </div>
   <div class="card step" id="st3">
@@ -334,6 +348,16 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 'use strict';
 const $=id=>document.getElementById(id);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+/* Feinere Spielweisen (Aufnahmen aus dem Groove MIDI Dataset): Name, Ersatzklang im einfachen Set, Lautstärke des Ersatzes */
+const XV={rim:['Snare Rand',  'snare',1],hatE:['Hi-Hat zu, Kante','hat',1],phat:['Hi-Hat getreten','hat',.6],hhat:['Hi-Hat halb offen','ohat',.9],ohatE:['Hi-Hat offen, Kante','ohat',1],
+  bell:['Ride Glocke','ride',1],rideE:['Ride Kante','ride',1],crashE:['Crash Kante','crash',1],crash2:['Crash 2','crash',1],crash2E:['Crash 2 Kante','crash',1],
+  tom1r:['Tom hoch Rand','tom1',1],tom2r:['Tom mittel Rand','tom2',1],tom3r:['Standtom Rand','tom3',1]};
+/* Erweitertes Set an der Alesis SR18: 24 Pads (Drums + Percussion) mit ihren Werksnoten; alle Hi-Hats auf der Drums-Ebene, damit sie sich abschneiden */
+const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,ohatE:41,crash:49,ride:51,bell:53,
+  rim:60,tom1:61,tom1r:63,tom2:64,tom2r:62,tom3:75,tom3r:67,crashE:68,crash2:65,crash2E:66,rideE:69};
+const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
+const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
+  rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -526,10 +550,11 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
-let cfg={...DEF,notes:{},swing:{},presets:[],gmdFav:[],
+const DEF={ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
+for(const d in XDEF)cfg.xn[d]=XDEF[d];
 const ACT={fill:'Start, danach Fill',part:'Teil wechseln',end:'Schluss',stop:'Start/Stopp sofort',break:'Break an/aus',pause:'Pause an/aus',accent:'Akzent (Crash)',int:'Energie weiterschalten',intUp:'Energie höher',intDown:'Energie niedriger',cx:'Komplexität weiterschalten',cxUp:'Komplexität höher',cxDown:'Komplexität niedriger',half:'Halftime an/aus',double:'Doubletime an/aus',tap:'Tap-Tempo',pNext:'Nächste Voreinstellung',pPrev:'Vorige Voreinstellung','':'nichts'};
 const num=(v,lo,hi,d)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d;
 const one=(v,list,d)=>list.includes(v)?v:d;
@@ -546,6 +571,8 @@ function mergeCfg(s,imported){
   cfg.auto=one(cfg.auto,AUTO,8);cfg.energy=one(cfg.energy,['auto','soft','mid','loud'],'auto');
   cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
+  if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
+  cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
   if(s.swing&&typeof s.swing==='object')for(const k in STYLES)if(Number.isFinite(s.swing[k]))cfg.swing[k]=num(s.swing[k],50,75,STYLES[k].swDef);
   const p=s.pedal;
   if(p&&Array.isArray(p.slots)&&Array.isArray(p.tap)&&Array.isArray(p.hold))for(let i=0;i<4;i++){
@@ -598,12 +625,19 @@ function listOuts(auto){
   if(!want){out=null;sel.selectedIndex=-1;hadOut=true;midiMsg('„'+cfg.outName+'" ist nicht angeschlossen. Kabel prüfen oder oben ein anderes Gerät wählen.','bad');midiState();return;}
   sel.value=want.id;pickOut(auto===true);
 }
+/* Drum-Set an der Alesis SR18 wählen: Bank (0 = Werk, 1 = Benutzer), dann Programmnummer */
+function sendKit(){
+  if(!out||!cfg.kitOn)return false;
+  const c=cfg.ch-1;try{out.send([0xB0|c,0,0]);out.send([0xB0|c,32,cfg.kitBank]);out.send([0xC0|c,cfg.kitNo]);}catch(e){return false;}
+  return true;
+}
 function pickOut(auto){
   const was=out;out=midi.outputs.get($('outSel').value)||null;
   if(!out){midiState();return;}
   const first=!cfg.outName;cfg.outName=out.name||out.id;
   midiMsg('Verbunden mit '+cfg.outName+'.','ok');
   hadOut=true;if(first&&cfg.audio){cfg.audio=false;$('audioChk').checked=false;}
+  if(!run)sendKit();
   save();midiState();
 }
 
@@ -625,7 +659,7 @@ function synth(d,v,t){
     g.gain.setValueAtTime(amp,at);g.gain.exponentialRampToValueAtTime(.001,at+f[2]);
     o.connect(g);o.start(at);o.stop(at+f[2]+.02);
   }else{
-    const p={snare:[1800,'bandpass',.16,.8],stick:[2600,'bandpass',.05,.9],hat:[8000,'highpass',.04,.35],ohat:[8000,'highpass',.3,.35],crash:[5000,'highpass',1.2,.45],ride:[7000,'bandpass',.35,.3]}[d];
+    const p={snare:[1800,'bandpass',.16,.8],stick:[2600,'bandpass',.05,.9],hat:[8000,'highpass',.04,.35],phat:[6500,'highpass',.035,.22],hhat:[8000,'highpass',.13,.35],bell:[5200,'bandpass',.5,.5],ohat:[8000,'highpass',.3,.35],crash:[5000,'highpass',1.2,.45],ride:[7000,'bandpass',.35,.3]}[d];
     const s=ac.createBufferSource(),fl=ac.createBiquadFilter();
     s.buffer=noiseBuf;fl.type=p[1];fl.frequency.value=p[0];
     g.gain.setValueAtTime(amp*p[3],at);g.gain.exponentialRampToValueAtTime(.001,at+p[2]);
@@ -634,8 +668,10 @@ function synth(d,v,t){
 }
 function hit(d,v,t){
   v=Math.max(1,Math.min(127,Math.round(v+(Math.random()-.5)*8)));
-  if(out){const c=cfg.ch-1,n=cfg.notes[d];try{out.send([0x90|c,n,v],t);out.send([0x80|c,n,0],t+30);}catch(e){}}
-  if(cfg.audio)synth(d,v,t);
+  const x=XV[d];let n;
+  if(cfg.ext)n=cfg.xn[d];else{if(x){v=Math.max(1,Math.round(v*x[2]));d=x[1];}n=cfg.notes[d];}
+  if(out){const c=cfg.ch-1;try{out.send([0x90|c,n,v],t);out.send([0x80|c,n,0],t+30);}catch(e){}}
+  if(cfg.audio)synth(x&&cfg.ext?(d==='hhat'||d==='phat'||d==='bell'?d:x[1]):d,x&&cfg.ext&&d==='rim'?Math.min(127,v*1.1):v,t);
 }
 
 /* ---------- Groove-Erzeugung ---------- */
@@ -812,7 +848,7 @@ function clockRun(on){
 
 /* ---------- Echte Grooves (Groove MIDI Dataset, Google LLC, CC BY 4.0) ----------
    Die Daten liegen in gmd/ und werden erst geladen, wenn man die Liste öffnet oder einen Groove wählt. */
-const GV=['kick','snare','stick','hat','ohat','ride','crash','tom1','tom2','tom3'];
+const GV=['kick','snare','stick','hat','ohat','ride','crash','tom1','tom2','tom3','rim','hatE','phat','hhat','ohatE','bell','rideE','crashE','crash2','crash2E','tom1r','tom2r','tom3r'];
 const GNAME={rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
 let gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
 const gJson=async f=>{const r=await fetch('gmd/'+f);if(!r.ok)throw new Error(f);return r.json();};
@@ -1161,6 +1197,30 @@ for(const d in DRUMS){
   const i=document.createElement('input');i.type='number';i.min=0;i.max=127;i.value=cfg.notes[d];
   i.addEventListener('change',()=>{cfg.notes[d]=Math.max(0,Math.min(127,+i.value||0));i.value=cfg.notes[d];save();});
   l.appendChild(i);$('notes').appendChild(l);
+}
+{const padOf=n=>{for(const k in SR_PADS){const i=SR_PADS[k].indexOf(n);if(i>=0)return k+' Pad '+(i+1);}return 'eigene Note';};
+ const nameOf=d=>(DRUMS[d]||XV[d])[0];
+ const build=()=>{
+  $('xtests').textContent='';$('xnotes').textContent='';
+  for(const d in XDEF){
+    const b=document.createElement('button');b.textContent=nameOf(d);
+    b.addEventListener('click',()=>{if(cfg.audio)initAudio();hit(d,105,performance.now());});$('xtests').appendChild(b);
+    const l=document.createElement('label'),sm=document.createElement('small');l.textContent=nameOf(d);
+    const i=document.createElement('input');i.type='number';i.min=0;i.max=127;i.value=cfg.xn[d];
+    const hint=()=>{sm.textContent=padOf(cfg.xn[d])+' · '+XHINT[d];};hint();sm.style.cssText='display:block;color:var(--dim)';
+    i.addEventListener('change',()=>{cfg.xn[d]=Math.max(0,Math.min(127,+i.value||0));i.value=cfg.xn[d];hint();save();});
+    l.appendChild(i);l.appendChild(sm);$('xnotes').appendChild(l);
+  }};
+ build();
+ const show=()=>{$('extChk').checked=cfg.ext;$('extBox').hidden=!cfg.ext;$('kitChk').checked=cfg.kitOn;$('kitBox').hidden=!cfg.kitOn;$('kitBank').value=cfg.kitBank;$('kitNo').value=cfg.kitNo;};
+ show();
+ $('extChk').addEventListener('change',e=>{cfg.ext=e.target.checked;save();show();});
+ $('btnXReset').addEventListener('click',()=>{for(const d in XDEF)cfg.xn[d]=XDEF[d];save();build();});
+ const kit=say=>{const ok=sendKit();if(say){const m=$('kitMsg');m.textContent=ok?'Gesendet.':'Kein MIDI-Ausgang verbunden.';m.className='msg '+(ok?'ok':'bad');}};
+ $('kitChk').addEventListener('change',e=>{cfg.kitOn=e.target.checked;save();show();if(!run)kit(false);});
+ $('kitBank').addEventListener('change',e=>{cfg.kitBank=+e.target.value?1:0;save();if(!run)kit(false);});
+ $('kitNo').addEventListener('change',e=>{cfg.kitNo=Math.max(0,Math.min(99,Math.round(+e.target.value)||0));e.target.value=cfg.kitNo;save();if(!run)kit(false);});
+ $('btnKit').addEventListener('click',()=>kit(true));
 }
 $('btnExport').addEventListener('click',()=>{const t=$('cfgText');t.hidden=false;t.value=JSON.stringify(cfg,null,1);t.select();t.blur();$('cfgMsg').textContent='Text markiert. Kopiere ihn und füge ihn auf dem anderen Gerät hier ein.';$('cfgMsg').className='msg';});
 $('btnImport').addEventListener('click',()=>{

@@ -9,21 +9,30 @@ from collections import defaultdict
 import mido
 
 root, out = sys.argv[1], sys.argv[2]
-VOICES = ['kick', 'snare', 'stick', 'hat', 'ohat', 'ride', 'crash', 'tom1', 'tom2', 'tom3']
-MAP = {36: 0, 38: 1, 40: 1, 37: 2, 42: 3, 22: 3, 44: 3, 46: 4, 26: 4, 51: 5, 59: 5, 53: 5, 49: 6, 55: 6, 57: 6, 52: 6, 48: 7, 50: 7, 45: 8, 47: 8, 43: 9, 58: 9}
+# Die ersten zehn sind die Grundklänge; danach die feineren Spielweisen des Roland TD-11, die die App auf eigene Noten legen kann.
+VOICES = ['kick', 'snare', 'stick', 'hat', 'ohat', 'ride', 'crash', 'tom1', 'tom2', 'tom3',
+          'rim', 'hatE', 'phat', 'hhat', 'ohatE', 'bell', 'rideE', 'crashE', 'crash2', 'crash2E', 'tom1r', 'tom2r', 'tom3r']
+MAP = {36: 0, 38: 1, 40: 10, 37: 2, 42: 3, 22: 11, 44: 12, 46: 4, 26: 14, 51: 5, 59: 16, 53: 15, 49: 6, 55: 17, 57: 18, 52: 19,
+       48: 7, 50: 20, 45: 8, 47: 21, 43: 9, 58: 22}
+HALF = 16   # Controller 4 (Hi-Hat-Pedal): 0 = ganz offen, etwa 90 = geschlossen. Ab diesem Wert gilt ein "offener" Schlag als halb offen.
 GROUP = {'rock': 'rock', 'punk': 'rock', 'pop': 'pop', 'funk': 'funk', 'soul': 'soul', 'hiphop': 'hiphop', 'reggae': 'reggae', 'latin': 'latin', 'afrocuban': 'latin',
          'blues': 'blues', 'jazz': 'jazz', 'neworleans': 'neworleans', 'country': 'andere', 'dance': 'andere', 'gospel': 'andere', 'afrobeat': 'afrobeat',
          'highlife': 'afrobeat', 'middleeastern': 'andere'}
 
 def load(path):
-    m = mido.MidiFile(path); tpb = m.ticks_per_beat; ev = []
+    m = mido.MidiFile(path); tpb = m.ticks_per_beat; raw = []; n = 0
     for tr in m.tracks:
         t = 0
         for msg in tr:
-            t += msg.time
-            if msg.type == 'note_on' and msg.velocity > 0 and msg.note in MAP:
-                v = msg.velocity if msg.note != 44 else max(1, round(msg.velocity * .6))     # getretene Hi-Hat leiser
-                ev.append((t / tpb, MAP[msg.note], v))
+            t += msg.time; n += 1
+            if msg.type == 'control_change' and msg.control == 4: raw.append((t, n, None, msg.value))
+            elif msg.type == 'note_on' and msg.velocity > 0 and msg.note in MAP: raw.append((t, n, msg.note, msg.velocity))
+    raw.sort(); ev = []; cc = 0
+    for t, _, note, v in raw:
+        if note is None: cc = v; continue
+        d = MAP[note]
+        if note in (46, 26) and cc >= HALF: d = 13                      # halb offene Hi-Hat
+        ev.append((t / tpb, d, v))
     ev.sort(); return ev
 
 index = []; files = defaultdict(dict); fills = defaultdict(list); nev = 0
