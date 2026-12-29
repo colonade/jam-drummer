@@ -412,7 +412,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 26';
+const VERSION='29.12.2026, Stand 27';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -1529,12 +1529,14 @@ $('gmdMin').value=cfg.gmdMin;$('gmdMin').addEventListener('change',e=>{cfg.gmdMi
 $('cymSel').value=cfg.cym;$('cymSel').addEventListener('change',e=>{cfg.cym=e.target.value;save();});
 /* Auf der Bühne zum vorigen oder nächsten echten Groove der gerade gewählten Liste blättern */
 async function gStep(dir){
-  if(!S.real||!gmd.A)return;const idx=await gLoadIndex(),cur=gQueued||gmd.A.id;   // mehrmals tippen blättert weiter, auch wenn der Wechsel erst am Taktende kommt
+  if(!S.real||!gmd.A)return;const idx=await gLoadIndex(),cur=(pendingStyle==='gmd'&&gQueued)||gmd.A.id;   // mehrmals tippen blättert weiter, auch wenn der Wechsel erst am Taktende kommt
   let list=idx.filter(e=>gFilter==='fav'?cfg.gmdFav.includes(e[0]):e[1]===gFilter);
   if(!list.some(e=>e[0]===cur))list=idx.filter(e=>e[1]===gmd.A.grp);             // läuft ein Groove aus einer anderen Gruppe, in dessen Gruppe blättern
   if(list.length<2)return;const i=list.findIndex(e=>e[0]===cur),n=list[(i+dir+list.length)%list.length];
   gQueued=n[0];
-  if(await gPick(n[0],false,true)){flash(n[2]+' · '+n[3]);paint();if(view==='real')paintReal();}
+  if(await gPick(n[0],false,true)){
+    if(run&&pendingStyle==='gmd'&&gQueued===n[0]){step=0;nextT=performance.now()+70;pend=null;fill=null;modeNext=null;}   // beim Blättern sofort umschalten, nicht erst am Taktende
+    flash(n[2]+' · '+n[3]);paint();if(view==='real')paintReal();}
 }
 $('stPrev').addEventListener('click',()=>gStep(-1));$('stNext').addEventListener('click',()=>gStep(1));
 $('stFav').addEventListener('click',()=>{const g=S.real&&(gmd[part]||gmd.A);if(!g)return;const f=cfg.gmdFav.includes(g.id);cfg.gmdFav=f?cfg.gmdFav.filter(x=>x!==g.id):[...cfg.gmdFav,g.id];save();paint();flash(f?'Nicht mehr gemerkt':'Gemerkt');if(view==='real')paintReal();});
