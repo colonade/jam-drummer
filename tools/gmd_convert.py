@@ -2,7 +2,7 @@
 # Jam-Drummer – Copyright (C) 2026 colonade – SPDX-License-Identifier: GPL-3.0-or-later
 """Wandelt das Groove MIDI Dataset (Google LLC, CC BY 4.0) in kompakte JSON-Dateien für den Jam-Drummer um.
 Aufruf: python3 tools/gmd_convert.py <Ordner mit info.csv> gmd/
-Grooves: Kennzeichnung "beat", 4/4, mindestens 4 ganze Takte. Je Takt eine flache Liste [Position, Instrument, Anschlag, ...],
+Grooves: Kennzeichnung "beat", 4/4, mindestens 4 Takte. Je Takt eine flache Liste [Position, Instrument, Anschlag, ...],
 Position in 1/384 Takt (24 je Sechzehntel), Instrument als Index in VOICES. Fills: [Länge in Sechzehnteln, Position, Instrument, Anschlag, ...]."""
 import sys, csv, json, os
 from collections import defaultdict
@@ -53,12 +53,15 @@ for r in csv.DictReader(open(os.path.join(root, 'info.csv'))):
         L = (end - start) * 4; a = [L]
         for t, d, v in ev: a += [min(L * 24 - 1, max(0, round((t - start) * 96))), d, v]
         fills[g].append(a); continue
-    nb = int(ev[-1][0] // 4)
+    nb = int(-(-(ev[-1][0] + .05) // 4))                                 # auch der letzte, nicht ganz gefüllte Takt gehört zur Aufnahme
+    tail = [e for e in ev if e[0] >= (nb - 1) * 4 - .12]
+    if nb > 1 and all(e[0] < (nb - 1) * 4 + .5 for e in tail): nb -= 1; ev = [e for e in ev if e[0] < nb * 4 - .12]   # nur ein Schlussschlag auf der Eins: weglassen
     if nb < 4: continue
     bars = [[] for _ in range(nb)]
     for t, d, v in ev:
         p = round(t * 96); b = p // 384
         if 0 <= b < nb: bars[b] += [p - b * 384, d, v]
+        elif b == nb and p - b * 384 < 12 and nb: bars[nb - 1] += [383, d, v]
     while bars and not bars[0]: bars.pop(0)
     while bars and not bars[-1]: bars.pop()
     if len(bars) < 4: continue
