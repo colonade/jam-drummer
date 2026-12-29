@@ -10,10 +10,11 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 - Aufruf der Seite über `https://` (lokal geöffnete Dateien bekommen auf Android keinen MIDI-Zugriff)
 - Ein USB-MIDI-Interface; der Stecker „OUT" des Kabels gehört in die Buchse MIDI IN des Drumcomputers. Beim Roland UM-ONE muss der Schalter für Android auf TAB stehen.
 
-## Die vier Ansichten
+## Die fünf Ansichten
 
 - **Spielen:** Die Bühnenanzeige trägt die Farbe des Teils (A gelb, B blau) und zeigt Takt in der Phrase, Zählzeit und was als Nächstes kommt. Daneben Tempo, Dichte, Halftime/Doubletime und Stilwahl, darunter die Aktionen.
 - **Songs:** 55 Songvorlagen (The Doors, The Beatles, The Rolling Stones, The Police, Pixies, The Velvet Underground, Air, B.B. King, Stevie Wonder, Herbie Hancock). Eine Vorlage stellt nur Stil, Tempo, Swing, Energie, Komplexität und Fill-Abstand ein; sie spielt keine Aufnahme nach. Tempi stammen überwiegend aus Tempo-Datenbanken, Stilzuordnung und Swing sind Einschätzungen.
+- **Echte Grooves:** 409 Aufnahmen echter Schlagzeuger aus dem Groove MIDI Dataset, nach Stil sortiert, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge; ein zweiter lässt sich als Teil B wählen, der Stern merkt Favoriten. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie sonst, die Fills stammen ebenfalls aus den Aufnahmen. Komplexität, Swing und Halftime gibt es in diesem Modus nicht. Die Daten werden beim ersten Öffnen nachgeladen.
 - **Groove:** Swing oder Shuffle-Tiefe, Timing (exakt, leicht menschlich, menschlich), Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen.
 - **Einrichten:** in drei Schritten verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden.
 
@@ -75,7 +76,7 @@ Copyright (C) 2026 colonade
 
 Dieses Programm ist freie Software unter der GNU General Public License, Version 3 oder (nach Ihrer Wahl) jeder späteren Version (`GPL-3.0-or-later`). Es wird ohne jede Gewährleistung bereitgestellt. Der vollständige Lizenztext steht in [LICENSE](LICENSE).
 
-Lautstärke-Verhältnisse, Timing-Versätze und Teile der Komplexitätsstufen sind an einer Auszählung des Groove MIDI Dataset (Google LLC, CC BY 4.0; Gillick et al., ICML 2019) geeicht; siehe [docs/groove-midi-auswertung.md](docs/groove-midi-auswertung.md). Dateien aus dem Datensatz sind nicht enthalten.
+Lautstärke-Verhältnisse, Timing-Versätze und Teile der Komplexitätsstufen sind an einer Auszählung des Groove MIDI Dataset (Google LLC, CC BY 4.0; Gillick et al., ICML 2019) geeicht; siehe [docs/groove-midi-auswertung.md](docs/groove-midi-auswertung.md). Die Aufnahmen für die Ansicht „Echte Grooves" liegen umgewandelt im Ordner `gmd/` und stehen unter CC BY 4.0; siehe [gmd/LIZENZ.md](gmd/LIZENZ.md).
 
 Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) und steht unter der SIL Open Font License 1.1, siehe [OFL-Roboto.txt](OFL-Roboto.txt).
 

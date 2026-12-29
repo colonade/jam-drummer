@@ -9,7 +9,7 @@ Projektseite: https://magenta.tensorflow.org/datasets/groove
 
 Zitat laut Projektseite: Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck, David Bamman: „Learning to Groove with Inverse Sequence Transformations", International Conference on Machine Learning (ICML), 2019.
 
-Im Repository liegen keine Dateien aus dem Datensatz, nur die hier genannten, daraus errechneten Kennzahlen. Das Skript `tools/gmd_stats.py` erzeugt sie neu: `python3 tools/gmd_stats.py <Ordner mit info.csv> ausgabe.json` (benötigt das Python-Paket `mido`).
+Die hier genannten Kennzahlen sind aus dem Datensatz errechnet. Die Aufnahmen selbst liegen für die Ansicht „Echte Grooves" umgewandelt im Ordner `gmd/` (siehe `gmd/LIZENZ.md`). Das Skript `tools/gmd_stats.py` erzeugt sie neu: `python3 tools/gmd_stats.py <Ordner mit info.csv> ausgabe.json` (benötigt das Python-Paket `mido`).
 
 ## Was gezählt wurde
 
@@ -112,4 +112,4 @@ Swing der Sechzehntel (Lage der ungeraden Sechzehntel, 50 % = gerade, 67 % = Tri
 5. Etwas mehr Ghost Notes auf den Stufen 4 und 5.
 6. Fills beginnen leiser.
 
-Nicht übernommen: aufgezeichnete Grooves als solche. Die App erzeugt ihre Figuren weiter selbst.
+Die erzeugten Stile spielen weiter eigene Figuren. Die aufgezeichneten Grooves selbst lassen sich seit dem 29.12.2026 in der Ansicht „Echte Grooves" auswählen und abspielen.
