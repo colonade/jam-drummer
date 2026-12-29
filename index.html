@@ -298,7 +298,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div class="row">
       <label class="fld">Start<select id="start"><option value="now">sofort auf die Eins</option><option value="count">ein Takt einzählen</option><option value="pickup">kurzer Auftakt-Fill</option></select></label>
       <label class="fld">Klang beim Einzählen<select id="countSnd"><option value="hat">Hi-Hat</option><option value="stick">Sidestick</option><option value="snare">Snare</option></select></label>
-      <label class="fld">Schluss<select id="endType"><option value="fill">Fill, dann Schlussschlag</option><option value="bar">Takt ausspielen, dann Schlussschlag</option></select></label>
+      <label class="fld">Schluss<select id="endType"><option value="fill">Fill über einen ganzen Takt, dann Schlussschlag</option><option value="bar">Takt ausspielen, dann Schlussschlag</option></select></label>
     </div>
     <label class="chk"><input type="checkbox" id="tapStart"><span>Tap-Tempo startet den Drummer nach dem vierten Tipp</span></label>
   </div>
@@ -412,7 +412,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 30';
+const VERSION='29.12.2026, Stand 31';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -1063,8 +1063,11 @@ function request(kind){
     else{pend=null;fill=null;flash('Zurückgenommen');}
     paint();return;
   }
-  if(pend){if(kind!=='fill')pend.kind=kind;pend.auto=false;pend.t=now;flash(NAME[pend.kind]);paint();return;}
+  if(pend){if(kind!=='fill')pend.kind=kind;pend.auto=false;pend.t=now;
+    if(kind==='end'&&cfg.endType!=='bar'&&!(pend.from!==null&&step>pend.from)){pend.size='full';pend.from=null;fill=null;}   // Schluss immer über einen ganzen Takt
+    flash(NAME[pend.kind]);paint();return;}
   if(kind==='end'&&cfg.endType==='bar')pend={kind,size:'none',from:S.steps,auto:false,t:now};
+  else if(kind==='end')pend={kind,size:'full',from:null,auto:false,t:now};      // Schluss-Fill füllt den ganzen nächsten Takt
   else{
     const big=kind!=='fill',late=step>S.fe.tiny;
     let size=step<=S.fe.half?'half':late?(big?'full':'half'):'tiny';
