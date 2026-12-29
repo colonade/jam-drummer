@@ -6,7 +6,7 @@ Quellen (jeweils mit: git clone --filter=blob:none --no-checkout https://github.
   karoryfer.big-rusty-drums, karoryfer.unruly-drums
 Je Spielweise werden drei Anschlagstufen (leise, mittel, laut) der ersten Aufnahme genommen, mehrere Mikrofone gemischt,
 auf Mono gebracht, vorn beschnitten, gekürzt, ausgeblendet, auf gleichen Spitzenpegel gebracht und als Ogg Vorbis gespeichert.
-Ergebnis: <id>.bin (alle Klänge hintereinander) und <id>.json (Name, Quelle, je Spielweise [Anfang, Länge] der drei Stufen)."""
+Ergebnis: <id>.bin (alle Klänge hintereinander) und <id>.json (Name, Quelle, je Spielweise die Anschlagstufen, je Stufe eine oder mehrere Aufnahmen als [Anfang, Länge])."""
 import sys, os, re, json, subprocess, collections, tempfile
 src, out = sys.argv[1], sys.argv[2]
 LEN = {'kick': .9, 'snare': 1.1, 'rim': 1.2, 'stick': .6, 'hat': .5, 'hatE': .6, 'phat': .5, 'hhat': 1.0, 'ohat': 1.8, 'ohatE': 2.0, 'ride': 2.6, 'bell': 2.6, 'rideE': 3.0,
@@ -24,6 +24,8 @@ KITS = {
           ohatE='hh_loose_brush', ride='ride_brush', bell='ride_bell', rideE='ride_edge', crash='cr_brush', crashE='cr_brush', crash2='cr_bow', crash2E='cr_bow',
           tom1='s13_b_center', tom2='s22_b_center', tom3='s22_b_edge', tom1r='s13_rctip', tom2r='s14_rctip', tom3r='s22_rctip')),
 }
+RR = {'snare': 4, 'rim': 2, 'hat': 3, 'hatE': 3, 'phat': 2, 'kick': 2, 'tom1': 2, 'tom2': 2, 'tom3': 2, 'ride': 2}   # mehrere Aufnahmen desselben Schlags, damit Wirbel nicht nach Maschine klingen
+NL = {'snare': 5, 'hat': 4, 'hatE': 4}                                                                              # Anschlagstufen (sonst 3)
 MIC = {'cl': 1.0, 'oh': .7}      # Mischung, wenn eine Aufnahme mit mehreren Mikrofonen vorliegt
 def run(*a, **k): return subprocess.run(a, check=True, capture_output=True, **k)
 for kid, K in KITS.items():
@@ -32,23 +34,25 @@ for kid, K in KITS.items():
     tree = run('git', '-C', repo, 'ls-tree', '-r', '--name-only', 'HEAD').stdout.decode().split('\n')
     plan = {}
     for voice, base in K['v'].items():
-        rx = re.compile(r'(^|/)' + re.escape(base) + r'_vl(\d+)_rr1\.(flac|wav)$'); by = collections.defaultdict(list)
+        rx = re.compile(r'(^|/)' + re.escape(base) + r'_vl(\d+)_rr(\d+)\.(flac|wav)$'); by = collections.defaultdict(lambda: collections.defaultdict(list))
         for p in tree:
             m = rx.search(p)
-            if m and '/wet' not in p: by[int(m.group(2))].append(p)
+            if m and '/wet' not in p: by[int(m.group(2))][int(m.group(3))].append(p)
         if not by: sys.exit(f'{kid}: keine Aufnahme für {voice} ({base})')
-        vls = sorted(by); n = len(vls); pick = sorted({vls[max(0, round(n * .28) - 1)], vls[max(0, round(n * .62) - 1)], vls[max(0, n - 2)] if n > 3 else vls[-1]})
-        while len(pick) < 3: pick.append(pick[-1])
-        plan[voice] = [by[v] for v in pick]
-    need = sorted({p for ls in plan.values() for l in ls for p in l})
+        vls = sorted(by); n = len(vls); k = NL.get(voice, 3)
+        pick = sorted({vls[min(n - 1, max(0, round(n * (.2 + .72 * i / (k - 1))) - 1))] for i in range(k)})
+        plan[voice] = [[by[v][r] for r in sorted(by[v])[:RR.get(voice, 1)]] for v in pick]
+    need = sorted({p for ls in plan.values() for l in ls for r in l for p in r})
     with tempfile.NamedTemporaryFile('w', delete=False) as f: f.write('\n'.join(need))
     run('git', '-C', repo, 'checkout', 'HEAD', '--pathspec-from-file=' + f.name)
     blob = bytearray(); idx = {}; done = {}
     for voice, layers in plan.items():
         idx[voice] = []
-        for files in layers:
+        for rrs in layers:
+          lay = []; idx[voice].append(lay)
+          for files in rrs:
             key = (tuple(files), LEN[voice])
-            if key in done: idx[voice].append(done[key]); continue       # derselbe Klang für zwei Spielweisen: nur einmal ablegen
+            if key in done: lay.append(done[key]); continue       # derselbe Klang für zwei Spielweisen: nur einmal ablegen
             ins = []; w = []
             for p in files:
                 ins += ['-i', os.path.join(repo, p)]; mic = os.path.basename(os.path.dirname(p)); w.append(MIC.get(mic, 1.0))
@@ -70,7 +74,7 @@ for kid, K in KITS.items():
                 os.remove(tmp)
             peak = float(m.group(1)); og = tempfile.mktemp(suffix='.ogg')
             run('ffmpeg', '-y', '-v', 'error', '-i', tmp, '-af', f'volume={-1.5 - peak:.2f}dB', '-c:a', 'libvorbis', '-q:a', '4', og)
-            b = open(og, 'rb').read(); done[key] = [len(blob), len(b)]; idx[voice].append(done[key]); blob += b; os.remove(tmp); os.remove(og)
+            b = open(og, 'rb').read(); done[key] = [len(blob), len(b)]; lay.append(done[key]); blob += b; os.remove(tmp); os.remove(og)
     open(os.path.join(out, kid + '.bin'), 'wb').write(blob)
     json.dump({'name': K['name'], 'quelle': K['quelle'], 'voices': idx}, open(os.path.join(out, kid + '.json'), 'w'), separators=(',', ':'))
     print(kid, len(idx), 'Spielweisen,', len(blob) // 1024, 'KB')

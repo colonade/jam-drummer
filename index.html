@@ -407,7 +407,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 19';
+const VERSION='29.12.2026, Stand 20';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -710,9 +710,9 @@ async function loadKit(id){
   kitLoading=id;kitNote('Lade Schlagzeug „'+KITS[id]+'“ …');
   try{
     const [j,b]=await Promise.all([fetch('kits/'+id+'.json').then(r=>{if(!r.ok)throw 0;return r.json();}),fetch('kits/'+id+'.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})]);
-    const buf={};await Promise.all(Object.keys(j.voices).map(async v=>{buf[v]=await Promise.all(j.voices[v].map(([o,l])=>ac.decodeAudioData(b.slice(o,o+l))));}));
+    const buf={};await Promise.all(Object.keys(j.voices).map(async v=>{buf[v]=await Promise.all(j.voices[v].map(lay=>Promise.all(lay.map(([o,l])=>ac.decodeAudioData(b.slice(o,o+l))))));}));
     if(kitLoading!==id)return;
-    kit={id,buf};kitLoading='';kitNote('');
+    kit={id,buf,rr:{}};kitLoading='';kitNote('');
   }catch(e){if(kitLoading===id){kitLoading='';kitNote('Das Schlagzeug „'+KITS[id]+'“ ließ sich nicht laden (beim ersten Mal ist eine Netzverbindung nötig). Bis dahin spielt der einfache Testton.','bad');}}
 }
 function kitNote(t,c){const m=document.getElementById('kitNote');if(m){m.textContent=t;m.className='msg'+(c?' '+c:'');}}
@@ -720,7 +720,8 @@ function sample(d,v,t){
   let b=kit.buf[d];if(!b&&XV[d])b=kit.buf[XV[d][1]];if(!b)return false;
   if(!kitOut){const c=ac.createDynamicsCompressor();c.threshold.value=-10;c.ratio.value=4;c.attack.value=.003;c.release.value=.12;kitOut=ac.createGain();kitOut.gain.value=.9;kitOut.connect(c);c.connect(ac.destination);}
   const at=ac.currentTime+Math.max(0,(t-performance.now())/1000),s=ac.createBufferSource(),g=ac.createGain();
-  s.buffer=b[v<52?0:v<96?1:2];s.playbackRate.value=1+(Math.random()-.5)*.012;
+  const lay=b[Math.min(b.length-1,Math.floor(v/128*b.length))],k=d+lay.length,i=kit.rr[k]=((kit.rr[k]||0)+1+(lay.length>2&&Math.random()<.3?1:0))%lay.length;   // nie zweimal dieselbe Aufnahme hintereinander
+  s.buffer=lay[i];s.playbackRate.value=1+(Math.random()-.5)*.012;
   g.gain.value=(KMIX[d]||KMIX[XV[d]&&XV[d][1]]||.6)*Math.pow(v/127,1.7);
   s.connect(g);g.connect(kitOut);s.start(at);
   if(KHAT.has(d)){if(hatLast){try{hatLast.g.gain.setTargetAtTime(0,at,.012);hatLast.s.stop(at+.12);}catch(e){}}hatLast={s,g};}     // Hi-Hats schneiden sich gegenseitig ab
@@ -934,12 +935,13 @@ const GV=['kick','snare','stick','hat','ohat','ride','crash','tom1','tom2','tom3
 const GNAME={rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
 let gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
 const gJson=async f=>{const r=await fetch('gmd/'+f);if(!r.ok)throw new Error(f);return r.json();};
-async function gLoadIndex(){if(!gIndex)gIndex=(await gJson('index.json')).grooves;return gIndex;}
+let gRes=1;
+async function gLoadIndex(){if(!gIndex){const j=await gJson('index.json');gRes=j.res||1;gIndex=j.grooves;}return gIndex;}
 async function gLoad(id){
   const e=(await gLoadIndex()).find(x=>x[0]===id);if(!e)return null;
-  if(!gFiles[e[1]])gFiles[e[1]]=await gJson(e[1]+'.json');
+  if(!gFiles[e[1]]){const f=await gJson(e[1]+'.json');if(gRes>1)for(const k in f)for(const b of f[k])for(let i=0;i<b.length;i+=3)b[i]/=gRes;gFiles[e[1]]=f;}   // Positionen sind feiner gespeichert als 1/384 Takt
   const bars=gFiles[e[1]][id];if(!Array.isArray(bars)||!bars.length)return null;
-  if(!gFills)gJson('fills.json').then(f=>{gFills=f;}).catch(()=>{});
+  if(!gFills)gJson('fills.json').then(f=>{if(gRes>1)for(const k in f)for(const a of f[k])for(let i=1;i<a.length;i+=3)a[i]/=gRes;gFills=f;}).catch(()=>{});
   const vs=bars.flatMap(b=>b.filter((x,i)=>i%3===2)).sort((x,y)=>x-y),p90=vs[Math.floor(vs.length*.9)]||100;
   const ks=bars.flatMap(b=>b.filter((x,i)=>i%3===2&&b[i-1]===0)).sort((x,y)=>x-y),k90=ks[Math.floor(ks.length*.9)]||p90;
   return{id,grp:e[1],bpm:e[3],bars,k90,tri:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name:e[2]+' · Drummer '+e[5]};   // lauteste Schläge der Aufnahme auf etwa 112 heben
@@ -949,7 +951,7 @@ function gTri(a,from){let t=0,q=0;for(let i=from;i+2<a.length;i+=3){const r=a[i]
   return t+q<4?-1:t/(t+q)>.55?1:0;}                                       // 1 = triolisch, 0 = gerade, -1 = zu wenig Schläge
 const gScale=()=>[.8,1,1.15][effInt()-1];
 function gHit(b,p,d,v,gain,g,tri){
-  if(cfg.gmdQ){const u=tri===1?32:24,near=Math.round(p/u)*u;p=Math.max(0,Math.min(383,Math.round(p+(near-p)*cfg.gmdQ/100)));}      // näher ans Raster: Triolen oder Sechzehntel
+  if(cfg.gmdQ){const u=tri===1?32:24,near=Math.round(p/u)*u;p=Math.max(0,Math.min(383.75,p+(near-p)*cfg.gmdQ/100));}      // näher ans Raster: Triolen oder Sechzehntel
   const kg=d!==0?1:cfg.gmdKick?Math.min(4,Math.max(1.2,[0,92,110][cfg.gmdKick]/(g.k90*gain))):1.2;                                 // Bassdrum: leise gespielte Aufnahmen anheben
   const s=Math.min(15,Math.floor(p/24)),voice=GV[d],vv=v*gain*kg;if(!voice||s<0)return;
   if(d!==0&&vv<cfg.gmdMin*1.3)return;                                   // Schwelle gilt für die fertige Lautstärke; die Bassdrum bleibt immer erhalten, sonst entstehen Löcher

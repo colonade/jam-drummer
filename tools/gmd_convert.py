@@ -3,12 +3,14 @@
 """Wandelt das Groove MIDI Dataset (Google LLC, CC BY 4.0) in kompakte JSON-Dateien für den Jam-Drummer um.
 Aufruf: python3 tools/gmd_convert.py <Ordner mit info.csv> gmd/
 Grooves: Kennzeichnung "beat", 4/4, mindestens 4 Takte. Je Takt eine flache Liste [Position, Instrument, Anschlag, ...],
-Position in 1/384 Takt (24 je Sechzehntel), Instrument als Index in VOICES. Fills: [Länge in Sechzehnteln, Position, Instrument, Anschlag, ...]."""
+Position in 1/(384*RES) Takt (24*RES je Sechzehntel), Instrument als Index in VOICES. Fills: [Länge in Sechzehnteln, Position, Instrument, Anschlag, ...]."""
 import sys, csv, json, os
 from collections import defaultdict
 import mido
 
 root, out = sys.argv[1], sys.argv[2]
+RES = 4                                   # Positionen in 1/(384*RES) Takt: fein genug für Vorschläge und Wirbel
+BAR = 384 * RES
 # Die ersten zehn sind die Grundklänge; danach die feineren Spielweisen des Roland TD-11, die die App auf eigene Noten legen kann.
 VOICES = ['kick', 'snare', 'stick', 'hat', 'ohat', 'ride', 'crash', 'tom1', 'tom2', 'tom3',
           'rim', 'hatE', 'phat', 'hhat', 'ohatE', 'bell', 'rideE', 'crashE', 'crash2', 'crash2E', 'tom1r', 'tom2r', 'tom3r']
@@ -51,7 +53,7 @@ for r in csv.DictReader(open(os.path.join(root, 'info.csv'))):
         ev = [e for e in ev if e[0] >= start]
         if len(ev) < 3: continue
         L = (end - start) * 4; a = [L]
-        for t, d, v in ev: a += [min(L * 24 - 1, max(0, round((t - start) * 96))), d, v]
+        for t, d, v in ev: a += [min(L * 24 * RES - 1, max(0, round((t - start) * 96 * RES))), d, v]
         fills[g].append(a); continue
     nb = int(-(-(ev[-1][0] + .05) // 4))                                 # auch der letzte, nicht ganz gefüllte Takt gehört zur Aufnahme
     tail = [e for e in ev if e[0] >= (nb - 1) * 4 - .12]
@@ -59,14 +61,14 @@ for r in csv.DictReader(open(os.path.join(root, 'info.csv'))):
     if nb < 4: continue
     bars = [[] for _ in range(nb)]
     for t, d, v in ev:
-        p = round(t * 96); b = p // 384
-        if 0 <= b < nb: bars[b] += [p - b * 384, d, v]
-        elif b == nb and p - b * 384 < 12 and nb: bars[nb - 1] += [383, d, v]
+        p = round(t * 96 * RES); b = p // BAR
+        if 0 <= b < nb: bars[b] += [p - b * BAR, d, v]
+        elif b == nb and p - b * BAR < 12 * RES and nb: bars[nb - 1] += [BAR - 1, d, v]
     while bars and not bars[0]: bars.pop(0)
     while bars and not bars[-1]: bars.pop()
     # Schleife ohne Loch: ein letzter Takt, der vor Schlag 3,75 abbricht, und ein erster Takt, der erst nach Schlag 2,9 einsetzt (Auftakt), fallen weg
-    if len(bars) > 4 and max(bars[-1][0::3]) < 264: bars.pop()
-    if len(bars) > 4 and min(bars[0][0::3]) >= 180: bars.pop(0)
+    if len(bars) > 4 and max(bars[-1][0::3]) < 264 * RES: bars.pop()
+    if len(bars) > 4 and min(bars[0][0::3]) >= 180 * RES: bars.pop(0)
     if len(bars) < 4: continue
     gid = r['id'].replace('drummer', 'd').replace('/eval_session/', '-e').replace('/session', '-s').replace('/', '-')
     files[g][gid] = bars; nev += sum(len(b) for b in bars) // 3
@@ -75,7 +77,7 @@ for r in csv.DictReader(open(os.path.join(root, 'info.csv'))):
 os.makedirs(out, exist_ok=True)
 dump = lambda o, n: json.dump(o, open(os.path.join(out, n), 'w'), separators=(',', ':'))
 for g, d in files.items(): dump(d, g + '.json')
-dump({'voices': VOICES, 'grooves': sorted(index, key=lambda e: (e[1], e[3], e[0]))}, 'index.json')
+dump({'voices': VOICES, 'res': RES, 'grooves': sorted(index, key=lambda e: (e[1], e[3], e[0]))}, 'index.json')
 dump(fills, 'fills.json')
 print(len(index), 'Grooves,', nev, 'Schläge,', sum(len(v) for v in fills.values()), 'Fills')
 for n in sorted(os.listdir(out)): print(' ', n, os.path.getsize(os.path.join(out, n)) // 1024, 'KB')
