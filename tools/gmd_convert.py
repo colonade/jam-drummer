@@ -64,6 +64,9 @@ for r in csv.DictReader(open(os.path.join(root, 'info.csv'))):
         elif b == nb and p - b * 384 < 12 and nb: bars[nb - 1] += [383, d, v]
     while bars and not bars[0]: bars.pop(0)
     while bars and not bars[-1]: bars.pop()
+    # Schleife ohne Loch: ein letzter Takt, der vor Schlag 3,75 abbricht, und ein erster Takt, der erst nach Schlag 2,9 einsetzt (Auftakt), fallen weg
+    if len(bars) > 4 and max(bars[-1][0::3]) < 264: bars.pop()
+    if len(bars) > 4 and min(bars[0][0::3]) >= 180: bars.pop(0)
     if len(bars) < 4: continue
     gid = r['id'].replace('drummer', 'd').replace('/eval_session/', '-e').replace('/session', '-s').replace('/', '-')
     files[g][gid] = bars; nev += sum(len(b) for b in bars) // 3

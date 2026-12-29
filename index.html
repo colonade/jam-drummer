@@ -405,7 +405,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 17';
+const VERSION='29.12.2026, Stand 18';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -946,10 +946,11 @@ function gTri(a,from){let t=0,q=0;for(let i=from;i+2<a.length;i+=3){const r=a[i]
   return t+q<4?-1:t/(t+q)>.55?1:0;}                                       // 1 = triolisch, 0 = gerade, -1 = zu wenig Schläge
 const gScale=()=>[.8,1,1.15][effInt()-1];
 function gHit(b,p,d,v,gain,g,tri){
-  if(v<cfg.gmdMin)return;
   if(cfg.gmdQ){const u=tri===1?32:24,near=Math.round(p/u)*u;p=Math.max(0,Math.min(383,Math.round(p+(near-p)*cfg.gmdQ/100)));}      // näher ans Raster: Triolen oder Sechzehntel
   const kg=d!==0?1:cfg.gmdKick?Math.min(4,Math.max(1.2,[0,92,110][cfg.gmdKick]/(g.k90*gain))):1.2;                                 // Bassdrum: leise gespielte Aufnahmen anheben
-  const s=Math.min(15,Math.floor(p/24)),voice=GV[d];if(!voice||s<0)return;b[s].push([voice,Math.max(1,Math.min(127,v*gain*gScale()*kg)),(p-s*24)/24]);}
+  const s=Math.min(15,Math.floor(p/24)),voice=GV[d],vv=v*gain*kg;if(!voice||s<0)return;
+  if(d!==0&&vv<cfg.gmdMin*1.3)return;                                   // Schwelle gilt für die fertige Lautstärke; die Bassdrum bleibt immer erhalten, sonst entstehen Löcher
+  b[s].push([voice,Math.max(1,Math.min(127,vv*gScale())),(p-s*24)/24]);}
 const gLen=g=>cfg.gmdLen?Math.min(cfg.gmdLen,g.bars.length):g.bars.length;
 function gmdBar(){
   const g=gmd[part]||gmd.A,b=Array.from({length:16},()=>[]);
