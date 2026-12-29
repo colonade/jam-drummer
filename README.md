@@ -14,7 +14,7 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 
 - **Spielen:** Die Bühnenanzeige trägt die Farbe des Teils (A gelb, B blau) und zeigt Takt in der Phrase, Zählzeit und was als Nächstes kommt. Daneben Tempo, Dichte, Halftime/Doubletime und Stilwahl, darunter die Aktionen.
 - **Songs:** 55 Songvorlagen (The Doors, The Beatles, The Rolling Stones, The Police, Pixies, The Velvet Underground, Air, B.B. King, Stevie Wonder, Herbie Hancock). Eine Vorlage stellt nur Stil, Tempo, Swing, Energie, Komplexität und Fill-Abstand ein; sie spielt keine Aufnahme nach. Tempi stammen überwiegend aus Tempo-Datenbanken, Stilzuordnung und Swing sind Einschätzungen.
-- **Groove:** Swing oder Shuffle-Tiefe, Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen.
+- **Groove:** Swing oder Shuffle-Tiefe, Timing (exakt, leicht menschlich, menschlich), Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen.
 - **Einrichten:** in drei Schritten verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden.
 
 ## Einrichtung an der Alesis SR18
@@ -38,8 +38,8 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
   |---|---|---|---|---|
   | 1 simpel | Viertel | Grundfigur | nur Backbeat | sparsam, nur Snare |
   | 2 | Achtel, gelegentlich offene Hi-Hat | Grundfigur | nur Backbeat | sparsam, nur Snare |
-  | 3 | verzierte Achtel, in Funk und Disco Sechzehntel | + 1 Zusatzschlag | nur Backbeat | mit Toms |
-  | 4 | wie 3 | + 1, gelegentlich Abwandlung am Phrasenende | Ghost Notes | mit Toms und Bassdrum |
+  | 3 | verzierte Achtel, in Disco Sechzehntel | + 1 Zusatzschlag | nur Backbeat | mit Toms |
+  | 4 | wie 3, in Funk jetzt Sechzehntel | + 1, gelegentlich Abwandlung am Phrasenende | Ghost Notes | mit Toms und Bassdrum |
   | 5 komplex | wie 3, die Hi-Hat weicht der Snare auf Zwischenschlägen | + 2 | viele Ghost Notes, in jedem zweiten Takt ein zusätzlicher Akzent an fester Stelle | mit Toms und Bassdrum |
 
   Die Reihenfolge folgt Schlagzeug-Lehrplänen und dem, was Bassisten brauchen: zuerst wächst das Becken, dann kommen Ghost Notes, die Bassdrum zuletzt und am wenigsten. Backbeat und Grundfigur bleiben auf jeder Stufe stehen.
@@ -74,6 +74,8 @@ Leertaste Start/Stopp · Enter Fill · Esc Schluss · B Break · P Pause · A Ak
 Copyright (C) 2026 colonade
 
 Dieses Programm ist freie Software unter der GNU General Public License, Version 3 oder (nach Ihrer Wahl) jeder späteren Version (`GPL-3.0-or-later`). Es wird ohne jede Gewährleistung bereitgestellt. Der vollständige Lizenztext steht in [LICENSE](LICENSE).
+
+Lautstärke-Verhältnisse, Timing-Versätze und Teile der Komplexitätsstufen sind an einer Auszählung des Groove MIDI Dataset (Google LLC, CC BY 4.0; Gillick et al., ICML 2019) geeicht; siehe [docs/groove-midi-auswertung.md](docs/groove-midi-auswertung.md). Dateien aus dem Datensatz sind nicht enthalten.
 
 Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) und steht unter der SIL Open Font License 1.1, siehe [OFL-Roboto.txt](OFL-Roboto.txt).
 

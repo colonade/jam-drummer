@@ -241,6 +241,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <input type="range" id="swing" min="50" max="75" step="1"></label>
     <label class="chk"><input type="checkbox" id="swingTempo"><span>Bei hohem Tempo gerader spielen<br><small style="color:var(--dim)">Schlagzeuger swingen schnelle Stücke flacher als langsame.</small></span></label>
     <div class="row">
+      <label class="fld">Timing<select id="human"><option value="off">exakt auf dem Raster</option><option value="light">leicht menschlich</option><option value="human">menschlich</option></select></label>
       <label class="fld">Lautstärke<select id="energy"><option value="auto">folgt der Dichte</option><option value="soft">leise</option><option value="mid">mittel</option><option value="loud">laut</option></select></label>
       <label class="fld">Automatischer Fill<select id="auto"><option value="0">aus</option><option value="4">alle 4 Takte</option><option value="8">alle 8 Takte</option><option value="12">alle 12 Takte</option><option value="16">alle 16 Takte</option><option value="32">alle 32 Takte</option></select></label>
     </div>
@@ -348,15 +349,15 @@ const STYLES={
   funk:{name:'Funk',...G16,sw:2,bpm:96,snare:[4,12],
     kicks:{A:[[0,7,10],[0,3,10],[0,6,7,10],[0,10,13]],B:[[0,3,6,10],[0,7,10,14],[0,2,7,10]]},
     extra:[3,6,13,14,15],ghosts:[2,6,9,11,14,15],gp:.2,acc:[7,9,14],
-    cym(b,p,I,r){const o=I>=2&&r<.2*I?14:-1;
+    cym(b,p,I,r,E,C){const o=I>=2&&r<.2*I?14:-1,x16=s=>I===3&&(C>=4||s%4===3);   // durchgehende Sechzehntel erst ab Stufe 4, davor nur Vorschläge
       for(let s=0;s<16;s++){const q=s%4===0,e=s%2===0;
         if(p==='B'){
           if(s%4===2)b[s].push(I===1?['hat',75]:['ohat',100]);
           else if(q)b[s].push(['hat',95]);
-          else if(I===3)b[s].push(['hat',58]);}
+          else if(x16(s))b[s].push(['hat',58]);}
         else if(s===o)b[s].push(['ohat',95]);
         else if(q||(e&&I>=2))b[s].push(['hat',q?100:78]);
-        else if(!e&&I===3)b[s].push(['hat',60]);}}},
+        else if(!e&&x16(s))b[s].push(['hat',60]);}}},
   shuf16:{name:'16tel-Shuffle',steps:24,spb:6,sw:0,tri:true,swDef:67,fe:{tiny:18,half:12},cells:'g24',bpm:90,snare:[6,18],
     kicks:{A:[[0,12],[0,12,17],[0,11,12],[0,5,12],[0,9,12],[0,12,23]],B:[[0,12,15],[0,9,12],[0,5,12,17],[0,12,21]]},
     extra:[5,11,17,23,9,21],ghosts:[1,4,7,10,13,16,19,22],gp:.27,acc:[23,11],
@@ -503,7 +504,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},swing:{},presets:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -521,7 +522,7 @@ function mergeCfg(s,imported){
   cfg.bpm=num(cfg.bpm,40,220,100);cfg.int=num(cfg.int,1,3,2);cfg.cx=num(cfg.cx,1,5,3);cfg.ch=num(cfg.ch,1,16,10);
   cfg.bOff=cfg.bOff===-9?-9:num(cfg.bOff,-2,2,-9);cfg.songSwing=cfg.songSwing?num(cfg.songSwing,50,75,0):0;
   cfg.auto=one(cfg.auto,AUTO,8);cfg.energy=one(cfg.energy,['auto','soft','mid','loud'],'auto');
-  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');
+  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.swing&&typeof s.swing==='object')for(const k in STYLES)if(Number.isFinite(s.swing[k]))cfg.swing[k]=num(s.swing[k],50,75,STYLES[k].swDef);
   const p=s.pedal;
@@ -620,7 +621,11 @@ const stepDur=()=>60000/cfg.bpm/S.spb;
 /* Energie (1–3) bestimmt Lautstärke, Becken und Crash-Häufigkeit; Komplexität (1–5) bestimmt Figuren, Ghost Notes und Unterteilung */
 const effInt=()=>part!=='B'?cfg.int:Math.max(1,Math.min(3,cfg.int+(cfg.bOff>-9?cfg.bOff:cfg.bUp?1:0)));
 const velScale=()=>({auto:[.72,.88,1][effInt()-1],soft:.7,mid:.86,loud:1})[cfg.energy];
-const OFFS={snare:2,stick:2,hat:-1,ohat:-1,ride:-1,tom1:1,tom2:1,tom3:1};
+/* Versatz je Instrument in Millisekunden relativ zur Hi-Hat auf der Zählzeit, Streuung je Schlag und langsame Drift.
+   Die Verhältnisse stammen aus einer Auszählung des Groove MIDI Dataset (siehe docs/groove-midi-auswertung.md). */
+const OFFS={kick:3,snare:5,stick:5,tom1:5,tom2:5,tom3:5};
+const TIMING={off:[0,0,0],light:[1,3,4],human:[1,7,9]};          // [Versatz an/aus, Streuung je Schlag, Drift] in ms
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 const HANDS=new Set(['snare','stick','hat','ohat','ride','crash','tom1','tom2','tom3']);
 
 /* Kerntakte: je Teil zwei feste Takte, damit die Bassdrum-Figur vorhersehbar bleibt.
@@ -637,16 +642,16 @@ function newCore(){
     const o1=Math.random()<.5?o0:[o0[0],...ord().filter(s=>s!==o0[0])].filter(s=>s!==undefined);   // Takt 2 teilt den ersten Zusatz mit Takt 1
     core[p]={ax:Math.random(),ord:[o0,o1],g:[0,1].map(()=>z.ghosts.map(()=>Math.random())),o:[Math.random(),Math.random()]};}
 }
-const CX_LVL=[1,2,3,3,3],CX_GHOST=[0,0,0,1.4,2.6],CX_KICK=[0,0,1,1,2],CX_NAME=['','sehr einfach','einfach','mittel','verspielt','komplex'];
+const CX_LVL=[1,2,3,3,3],CX_GHOST=[0,0,0,1.5,3.2],CX_KICK=[0,0,1,1,2],CX_NAME=['','sehr einfach','einfach','mittel','verspielt','komplex'];
 const effCx=()=>Math.max(1,Math.min(5,cfg.cx+jamOff));
 /* Jede Stufe behält alle Schläge der Stufe darunter und fügt nur hinzu: Grundfigur, dann 1, 2, 3 Zusatzschläge */
 function kickOf(z,p,ci,C){return z.kicks[p][0].concat(core[p].ord[C<=2?0:ci].slice(0,CX_KICK[C-1]));}
 function coreEv(ci,C){
   const z=styleOf(part),sn=snareOf(z,part),c=core[part],k=kickOf(z,part,ci,C),ev=[];
   const base=z.kicks[part][0];
-  k.forEach(s=>ev.push([s,'kick',s%S.spb===0?118:base.includes(s)?104:94]));   // Zusatzschläge leiser als die Grundfigur
+  k.forEach(s=>ev.push([s,'kick',s%S.spb===0?118:base.includes(s)?98:92]));   // Zusatzschläge leiser als die Grundfigur
   sn.forEach(s=>ev.push([s,z.sv||'snare',118]));
-  z.ghosts.forEach((s,i)=>{if(!k.includes(s)&&!sn.includes(s)&&c.g[ci][i]<z.gp*CX_GHOST[C-1])ev.push([s,'snare',46+c.g[ci][i]*40]);});
+  z.ghosts.forEach((s,i)=>{if(!k.includes(s)&&!sn.includes(s)&&c.g[ci][i]<z.gp*CX_GHOST[C-1])ev.push([s,'snare',30+c.g[ci][i]*24]);});
   // Stufe 5: ein einzelner zusätzlicher Snare-Akzent neben dem Backbeat, nur im zweiten Kerntakt und immer an derselben Stelle
   if(C===5&&ci===1&&z.acc){const s=z.acc[Math.floor(c.ax*z.acc.length)];if(!k.includes(s)&&!sn.includes(s))ev.push([s,'snare',96]);}
   return ev;
@@ -662,7 +667,7 @@ function playable(h){
 }
 function makeBar(){
   const E=effInt(),C=effCx(),vs=velScale(),n=S.steps,b=Array.from({length:n},()=>[]);
-  const L=Math.min(CX_LVL[C-1],stepDur()<95?2:3);                  // sehr schnelle Sechzehntel spielt die Becken-Hand nicht mehr durch
+  const L=Math.min(CX_LVL[C-1],cfg.bpm>135&&S.spb===4?2:3);         // über 135 spielen echte Drummer kaum noch Sechzehntel auf dem Becken
   if(barNo<0){if(cfg.start==='count')for(let s=0;s<n;s+=S.spb)b[s].push([cfg.countSnd,s===0?112:92]);return b;}
   if(mode==='pause')return b;
   if(mode==='break'){for(let s=0;s<n;s+=S.spb){b[s].push(['kick',100*vs]);b[s].push(['hat',72*vs]);}return b;}
@@ -675,11 +680,12 @@ function makeBar(){
   const z=styleOf(part),px=barNo%4!==3?0:C===4?.4:C===5?.6:0;   // Zufallszusatz nur am Phrasenende und nur auf den oberen Stufen
   if(px&&z.extra.length&&Math.random()<px){const c=pick(z.extra);if(!ev.some(e=>e[0]===c))ev.push([c,'kick',100]);}
   ev.forEach(e=>b[e[0]].push([e[1],e[2]]));
-  z.cym(b,part,L,core[part].o[barNo%2],E);
+  z.cym(b,part,L,core[part].o[barNo%2],E,C);
   if(C===5&&n===16)for(let s=1;s<n;s+=2)if(b[s].some(x=>x[0]==='snare'))b[s]=b[s].filter(x=>x[0]!=='hat');   // Stufe 5: Hi-Hat weicht der Snare auf den Zwischenschlägen
   if(crashNext||(E===3&&barNo%(part==='B'?2:4)===0)||(E===2&&part==='B'&&barNo%4===0))b[0].push(['crash',118]);
   crashNext=false;
-  for(let s=0;s<n;s++){b[s]=playable(b[s]);b[s].forEach(x=>{x[1]*=vs;});}
+  // Becken: unbetonte Schläge liegen bei echten Drummern näher an den betonten (rund 0,84 und 0,76 statt 0,72 und 0,58)
+  for(let s=0;s<n;s++){b[s]=playable(b[s]);b[s].forEach(x=>{if((x[0]==='hat'||x[0]==='ride')&&x[1]<100)x[1]=100-(100-x[1])*.6;x[1]*=vs;});}
   return b;
 }
 const entry=size=>size==='full'?0:S.fe[size];
@@ -695,7 +701,7 @@ function buildFill(from,size){
     else{
       alt=prev?alt^1:0;prev=true;
       if(c==='k')h.push(['kick',105*vs]);
-      else{let v=c==='S'?Math.max(112,80+38*pos):80+38*pos;if(alt)v-=9;
+      else{let v=c==='S'?Math.max(110,74+40*pos):74+40*pos;if(alt)v-=9;
         h.push([C<=2?'snare':{s:'snare',S:'snare',h:'tom1',m:'tom2',f:'tom3'}[c],v*vs]);}
     }
     if(C>=4&&s%S.spb===0&&c!=='k')h.push(['kick',96*vs]);
@@ -758,9 +764,10 @@ function tick(){
     if(step===0&&ending===2){hit('kick',118,nextT);hit('crash',122,nextT);const t=nextT;stopRun();later(()=>flash('Schluss'),t);return;}
     if(step===0)startBar();
     const inFill=pend&&pend.from!==null&&fill&&step>=pend.from,hits=inFill?fill[step]||[]:bar[step];
-    const t=nextT+swingOff(step)+drift;
-    drift=drift*.97+(Math.random()-.5)*4;
-    hits.forEach(h=>hit(h[0],h[1],t+(OFFS[h[0]]||0)+(step===0?0:(Math.random()-.5)*3)));
+    const t=nextT+swingOff(step)+((TIMING[cfg.human]||TIMING.light)[2]?drift:0);
+    const T=TIMING[cfg.human]||TIMING.light,late16=S.spb===4&&step%2?4:0;
+    drift=drift*.97+gauss()*T[2]*.243;
+    hits.forEach(h=>hit(h[0],h[1],t+T[0]*((OFFS[h[0]]||late16)+(h[0]==='snare'&&h[1]<60?5:0))+gauss()*T[1]));
     const pp=S.pp||S.spb;
     if(step%pp===0){const bt=step/pp;later(()=>{if(run){light(bt);paint();}},t);}
     nextT+=stepDur();step++;
@@ -1021,10 +1028,10 @@ $('btnTap').addEventListener('click',tap);
 
 /* Groove-Seite */
 function syncGroove(){
-  ['energy','auto','start','countSnd','endType'].forEach(k=>{$(k).value=cfg[k];});
+  ['energy','human','auto','start','countSnd','endType'].forEach(k=>{$(k).value=cfg[k];});
   ['swingTempo','bUp','autoJam','tapStart'].forEach(k=>{$(k).checked=cfg[k];});
 }
-['energy','start','countSnd','endType'].forEach(k=>$(k).addEventListener('change',e=>{cfg[k]=e.target.value;save();paint();}));
+['energy','human','start','countSnd','endType'].forEach(k=>$(k).addEventListener('change',e=>{cfg[k]=e.target.value;save();paint();}));
 $('auto').addEventListener('change',e=>{cfg.auto=+e.target.value;save();paint();});
 ['swingTempo','bUp','autoJam','tapStart'].forEach(k=>$(k).addEventListener('change',e=>{cfg[k]=e.target.checked;save();paint();}));
 $('swing').addEventListener('input',e=>{if(cfg.song||presetIdx>=0)cfg.songSwing=+e.target.value;else cfg.swing[cfg.style]=+e.target.value;$('swLbl').textContent=swText(+e.target.value);save();});
