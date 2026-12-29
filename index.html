@@ -280,6 +280,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <label class="chk"><input type="checkbox" id="swingTempo"><span>Bei hohem Tempo gerader spielen<br><small style="color:var(--dim)">Schlagzeuger swingen schnelle Stücke flacher als langsame.</small></span></label>
     <div class="row">
       <label class="fld">Timing<select id="human"><option value="off">exakt auf dem Raster</option><option value="light">leicht menschlich</option><option value="human">menschlich</option></select></label>
+      <label class="fld">Becken<select id="cymSel"><option value="soft">dezent</option><option value="mid">normal</option><option value="loud">kräftig</option></select></label>
       <label class="fld">Lautstärke<select id="energy"><option value="auto">folgt der Dichte</option><option value="soft">leise</option><option value="mid">mittel</option><option value="loud">laut</option></select></label>
       <label class="fld">Automatischer Fill<select id="auto"><option value="0">aus</option><option value="2">alle 2 Takte</option><option value="4">alle 4 Takte</option><option value="6">alle 6 Takte</option><option value="8">alle 8 Takte</option><option value="12">alle 12 Takte</option><option value="16">alle 16 Takte</option><option value="24">alle 24 Takte</option><option value="32">alle 32 Takte</option></select></label>
     </div>
@@ -404,7 +405,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 15';
+const VERSION='29.12.2026, Stand 16';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -412,14 +413,14 @@ const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:
    sw = Länge eines Swing-Paars in Schritten (0 = kein Swing), tri = Triolenraster, swDef = Swing-Vorgabe in Prozent,
    fe = Fill-Einstiege, cells = Fill-Vokabular, kicks = Bassdrum-Muster je Teil (das erste ist das einfachste),
    extra = Zusatzschläge am Phrasenende, ghosts/gp = leise Snare-Schläge und ihre Wahrscheinlichkeit, cym = Becken-Schicht */
+const CYMS=new Set(['hat','ohat','ride','crash']),CYMVOL={soft:.72,mid:.86,loud:1};   // Becken-Lautstärke der eigenen Stile gegenüber Snare und Bassdrum
 function eighthCym(b,p,I,r,E){
-  const n=b.length,o=I>=2&&r<.15*I+.1*E?n-2:-1;
+  const n=b.length,o=I>=2&&r<.08*I+.05*E?n-2:-1;                       // offene Hi-Hat vor der Eins: gelegentlich, nicht in fast jedem Takt
   for(let s=0;s<n;s++){const q=s%4===0,e=s%2===0;
     if(p==='B'){
-      if(E===3){if(q)b[s].push(['ohat',105]);else if(e&&I>=2)b[s].push(['hat',70]);else if(!e&&I===3&&s%8===7)b[s].push(['hat',52]);}
-      else if(q||(e&&I>=2))b[s].push(['ride',q?100:72]);
+      if(q||(e&&I>=2))b[s].push(['ride',q?(E===3?106:100):E===3?80:72]);                // laute Teile: Ride mit kräftigen Vierteln statt offener Hi-Hat auf jedem Schlag
       else if(I===3&&s%4===3)b[s].push(['ride',56]);}
-    else if(s===o)b[s].push(['ohat',95]);
+    else if(s===o)b[s].push(['ohat',86]);
     else if(q)b[s].push(['hat',100]);
     else if(e&&I>=2)b[s].push(['hat',I===3&&s%4===2?84:72]);
     else if(!e&&I===3&&s%8===7)b[s].push(['hat',56]);}
@@ -428,7 +429,7 @@ function tripCym(all){return(b,p,I,r)=>{
   const c=p==='B'?'ride':'hat',o=p==='A'&&I===3&&r<.5;
   for(let s=0;s<12;s++){const m=s%3;
     if(m===0)b[s].push([c,100]);
-    else if(m===2&&I>=2)b[s].push(o&&s===11?['ohat',98]:[c,I===3?80:68]);
+    else if(m===2&&I>=2)b[s].push(o&&s===11&&r<.25?['ohat',86]:[c,I===3?80:68]);
     else if(m===1&&all&&I>=2)b[s].push([c,I===3?58:48]);}};}
 const G16={steps:16,spb:4,sw:4,swDef:50,fe:{tiny:12,half:8},cells:'g16'};
 const G12={steps:12,spb:3,sw:0,tri:true,swDef:67,fe:{tiny:9,half:6},cells:'g12'};
@@ -442,10 +443,10 @@ const STYLES={
     cym(b,p,I,r,E,C){const o=I>=2&&r<.2*I?14:-1,x16=s=>I===3&&(C>=4||s%4===3);   // durchgehende Sechzehntel erst ab Stufe 4, davor nur Vorschläge
       for(let s=0;s<16;s++){const q=s%4===0,e=s%2===0;
         if(p==='B'){
-          if(s%4===2)b[s].push(I===1?['hat',75]:['ohat',100]);
+          if(s%4===2)b[s].push(I>=2&&(s===6||s===14)?['ohat',88]:['hat',80]);              // offen nur auf 2-und und 4-und
           else if(q)b[s].push(['hat',95]);
           else if(x16(s))b[s].push(['hat',58]);}
-        else if(s===o)b[s].push(['ohat',95]);
+        else if(s===o)b[s].push(['ohat',86]);
         else if(q||(e&&I>=2))b[s].push(['hat',q?100:78]);
         else if(!e&&x16(s))b[s].push(['hat',60]);}}},
   shuf16:{name:'16tel-Shuffle',steps:24,spb:6,sw:0,tri:true,swDef:67,fe:{tiny:18,half:12},cells:'g24',bpm:90,snare:[6,18],
@@ -453,7 +454,7 @@ const STYLES={
     extra:[11,17,5,23,9,21],ghosts:[5,17,2,14,8,20,11,23],gp:.16,acc:[23,11],      // Bassdrum und Ghost Notes auf den geshuffelten Sechzehnteln, nicht auf der mittleren Triole
     cym(b,p,I,r){const c=p==='B'?'ride':'hat',o=p==='A'&&I>=2&&r<.3?21:-1;
       for(let s=0;s<24;s++){const m=s%6;
-        if(s===o)b[s].push(['ohat',94]);
+        if(s===o)b[s].push(['ohat',86]);
         else if(m===0)b[s].push([c,100]);
         else if(m===3)b[s].push([c,78]);
         else if(m===2||m===5)b[s].push([c,I===3?66:I===2?56:44]);}}},                // die geshuffelte Sechzehntel ist immer da, sonst wäre es kein Shuffle
@@ -461,7 +462,7 @@ const STYLES={
     kicks:{A:[[0,4,8,12]],B:[[0,4,8,12]]},
     extra:[14,15,7],ghosts:[7,15],gp:.08,acc:[14],
     cym(b,p,I){for(let s=0;s<16;s++){const m=s%4;
-      if(m===2)b[s].push(I>=2?['ohat',p==='B'?108:98]:['hat',85]);
+      if(m===2)b[s].push(I>=2?['ohat',p==='B'?94:86]:['hat',85]);
       else if(m===0)b[s].push(['hat',I===1?95:75]);
       else if(I===3)b[s].push(['hat',55]);}}},
   soul:{name:'Soul',...G16,bpm:112,snare:[0,4,8,12],
@@ -477,9 +478,8 @@ const STYLES={
     kicks:{A:[[8]],B:[[8],[8,14]]},
     extra:[14,15,6],ghosts:[3,7,11,15],gp:.1,
     cym(b,p,I,r){for(let s=0;s<16;s++){const m=s%4;
-      if(m===2)b[s].push((p==='B'||I>=2)&&s===14&&r<.6?['ohat',95]:['hat',98]);
-      else if(m===0&&I>=2)b[s].push(['hat',58]);
-      else if(I===3)b[s].push(['hat',44]);}}},
+      if(m===2)b[s].push((p==='B'||I>=2)&&s===14&&r<.35?['ohat',84]:['hat',I===1?80:90]);     // betonte Achtel zwischen den Schlägen
+      else if(m===0&&I>=2)b[s].push(['hat',I===3?62:52]);}}},                                    // keine durchlaufenden Sechzehntel: bei diesem Tempo wird das zum Rattern
   bossa:{name:'Bossa',...G16,bpm:124,snare:[],
     kicks:{A:[[0,6,8,14]],B:[[0,6,8,14]]},
     extra:[],ghosts:[2,5,9,12,15],gp:.12,
@@ -597,7 +597,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -619,7 +619,7 @@ function mergeCfg(s,imported){
   cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
-  cfg.sound=one(cfg.sound,['rock','trocken','besen','synth'],'rock');cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
+  cfg.cym=one(cfg.cym,['soft','mid','loud'],'mid');cfg.sound=one(cfg.sound,['rock','trocken','besen','synth'],'rock');cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
   if(s.swing&&typeof s.swing==='object')for(const k in STYLES)if(Number.isFinite(s.swing[k]))cfg.swing[k]=num(s.swing[k],50,75,STYLES[k].swDef);
   const p=s.pedal;
   if(p&&Array.isArray(p.slots)&&Array.isArray(p.tap)&&Array.isArray(p.hold))for(let i=0;i<4;i++){
@@ -820,10 +820,10 @@ function makeBar(){
   ev.forEach(e=>b[e[0]].push([e[1],e[2]]));
   z.cym(b,part,L,core[part].o[barNo%2],E,C);
   if(C===5&&n===16)for(let s=1;s<n;s+=2)if(b[s].some(x=>x[0]==='snare'))b[s]=b[s].filter(x=>x[0]!=='hat');   // Stufe 5: Hi-Hat weicht der Snare auf den Zwischenschlägen
-  if(crashNext||(E===3&&barNo%(part==='B'?2:4)===0)||(E===2&&part==='B'&&barNo%4===0))b[0].push(['crash',118]);
+  if(crashNext||(E===3&&barNo>0&&barNo%(part==='B'?4:8)===0))b[0].push(['crash',crashNext?112:104]);   // Crash nach Fills und Wechseln; sonst nur in lauten Teilen alle 4 oder 8 Takte
   crashNext=false;
   // Becken: unbetonte Schläge liegen bei echten Drummern näher an den betonten (rund 0,84 und 0,76 statt 0,72 und 0,58)
-  for(let s=0;s<n;s++){b[s]=playable(b[s]);b[s].forEach(x=>{if((x[0]==='hat'||x[0]==='ride')&&x[1]<100)x[1]=100-(100-x[1])*.6;x[1]*=vs;});}
+  for(let s=0;s<n;s++){b[s]=playable(b[s]);b[s].forEach(x=>{if((x[0]==='hat'||x[0]==='ride')&&x[1]<100)x[1]=100-(100-x[1])*.8;if(CYMS.has(x[0]))x[1]*=CYMVOL[cfg.cym]||.86;x[1]*=vs;});}
   return b;
 }
 const entry=size=>size==='full'?0:S.fe[size];
@@ -1494,6 +1494,7 @@ $('btnUpdate').addEventListener('click',async()=>{
 });
 for(const k of['gmdKick','gmdQ']){$(k).value=cfg[k];$(k).addEventListener('change',e=>{cfg[k]=+e.target.value||0;save();});}
 $('gmdMin').value=cfg.gmdMin;$('gmdMin').addEventListener('change',e=>{cfg.gmdMin=+e.target.value||0;save();});
+$('cymSel').value=cfg.cym;$('cymSel').addEventListener('change',e=>{cfg.cym=e.target.value;save();});
 $('gmdLen').value=cfg.gmdLen;
 $('gmdLen').addEventListener('change',e=>{cfg.gmdLen=+e.target.value||0;save();paint();});
 /* Rand nach dem Antippen nicht stehen lassen: der Fokusrahmen ist nur für die Bedienung mit der Tabulatortaste gedacht */
