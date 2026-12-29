@@ -363,7 +363,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   </div>
   <div class="card">
     <h2>Speicher der SR18 auslesen (Versuch)</h2>
-    <p>Nimmt den Speicherabzug auf, den die SR18 über MIDI sendet, und zeigt, was darin zu finden ist. Dafür muss der zweite Stecker des MIDI-Kabels in der Buchse MIDI OUT der SR18 stecken. Erst hier „Aufnahme starten" antippen und die Abfrage des Browsers erlauben, dann an der SR18 im System Setup auf Seite 17 das Senden auslösen. An der SR18 wird dabei nichts verändert.</p>
+    <p>Nimmt den Speicherabzug auf, den die SR18 über MIDI sendet, und zeigt, was darin zu finden ist. Dafür muss der zweite Stecker des MIDI-Kabels in der Buchse MIDI OUT der SR18 stecken. Erst hier „Aufnahme starten" antippen und die Abfrage des Browsers erlauben, dann an der SR18 im System Setup auf Seite 17 das Senden auslösen. An der SR18 wird dabei nichts verändert. Enthält der Abzug Benutzer-Drum-Sets, zeigt die App ihre Belegung Pad für Pad und was für das erweiterte Set nicht passt.</p>
     <div class="row"><button id="btnDump">Aufnahme starten</button><button id="btnDumpSyx" hidden>Rohdaten speichern (.syx)</button><button id="btnDumpBin" hidden>Entschlüsselt speichern (.bin)</button></div>
     <div class="msg" id="dumpMsg"></div>
     <pre id="dumpOut" hidden style="white-space:pre-wrap;max-height:22em;overflow:auto;font-size:13px;user-select:text;-webkit-user-select:text"></pre>
@@ -390,7 +390,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 7';
+const VERSION='29.12.2026, Stand 8';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -1387,11 +1387,31 @@ addEventListener('beforeunload',e=>{if(run){e.preventDefault();e.returnValue='';
  const msg=(t,c)=>{const m=$('dumpMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');};
  const unpack=a=>{const o=[];for(let i=0;i+7<a.length;i+=8)for(let k=0;k<7;k++)o.push(a[i+1+k]|((a[i]>>(6-k))&1)<<7);return o;};
  const save2=(name,bytes)=>{const u=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);};
+ /* Drum-Sets im Abzug: 64-Byte-Blöcke mit 4 Byte Kopf; ein Set = 16 Byte Kopf (Format, -, 24 Pads, 14 Byte je Pad, EQ, Hall, Lautstärken, Name) + 24 Pads */
+ const kits=()=>{const out=[];blocks.forEach((b,i)=>{if(!(b[4]>=1&&b[4]<=3&&b[6]===24&&b[7]===14))return;
+   const raw=blocks.slice(i,i+6).flatMap(x=>x.slice(4)).slice(0,353);if(raw.length<353)return;
+   const str=a=>{let t='';for(const c of a){if(!c)break;t+=String.fromCharCode(c);}return t;};
+   const pads=[];for(let n=0;n<24;n++){const r=raw.slice(16+14*n,30+14*n),w=r[10]|r[11]<<8,a=(w>>7)&15;pads.push({name:str(r.slice(0,8)),lvl:r[8]&127,pan:r[9]&127,asn:a,tune:((w>>11)&31)>15?((w>>11)&31)-32:(w>>11)&31});}
+   out.push({name:str(raw.slice(8,16)),vol:[raw[6],raw[7]],pads});});return out;};
+ const kitText=k=>{
+   const order=[...SR_PADS.Drums,...SR_PADS.Perc],asn=a=>a===0?'Single':a===1?'Multi':'Gruppe '+(a-1),L=[],W=[];
+   const want={hat:/hat/i,tom:/tom/i,crash:/cr/i,ride:/ri?d|bel|cym|siz/i,bell:/bel/i,kick:/ki?k|kck|bd/i,snare:/sn/i,rim:/rim/i,stick:/sti|rim/i};
+   k.pads.forEach((p,n)=>{const d=Object.keys(XDEF).find(x=>XDEF[x]===order[n]),nm=d?(DRUMS[d]||XV[d])[0]:'frei';p.d=d;p.lab=(n<12?'DRUM':'PERC')+' '+(n%12+1);
+     L.push((p.lab+':').padEnd(9)+nm.padEnd(22)+p.name.padEnd(9)+' Pegel '+String(p.lvl).padStart(2)+'  Pan '+String(p.pan).padStart(3)+'  '+asn(p.asn)+(p.tune?'  Stimmung '+(p.tune>0?'+':'')+p.tune:''));
+     if(!d)return;const fam=/hat/i.test(d)?'hat':/^tom/.test(d)?'tom':/crash/.test(d)?'crash':d==='bell'?'bell':/ride/.test(d)?'ride':d;
+     if(want[fam]&&!want[fam].test(p.name))W.push(p.lab+' ('+nm+'): „'+p.name+'" klingt dem Namen nach nicht passend. Bitte anhören.');});
+   const hats=k.pads.filter(p=>p.d&&/hat/i.test(p.d)),g=hats[0]?hats[0].asn:0;
+   if(hats.some(p=>p.asn<2||p.asn!==g))W.push('Hi-Hats nicht in einer gemeinsamen Gruppe: '+hats.map(p=>p.lab+' '+asn(p.asn)).join(', ')+'. Alle sechs auf dieselbe Gruppe stellen (Seite 11), sonst schneiden sie sich nicht ab.');
+   const pans=hats.map(p=>p.pan);if(Math.max(...pans)-Math.min(...pans)>10)W.push('Hi-Hats liegen im Stereobild auseinander (Pan '+pans.join(', ')+'). Auf Seite 5 alle auf denselben Wert stellen, sonst springt die Hi-Hat hin und her.');
+   const grp={};k.pads.forEach(p=>{if(p.asn>=2&&p.d&&!/hat/i.test(p.d))(grp[p.asn]=grp[p.asn]||[]).push(p);});
+   for(const a in grp){const hatG=hats.some(p=>p.asn===+a);if(hatG||grp[a].length>1)W.push(asn(+a)+' enthält '+(hatG?'neben den Hi-Hats ':'')+grp[a].map(p=>p.lab+' ('+(DRUMS[p.d]||XV[p.d])[0]+')').join(', ')+'. Diese Klänge schneiden sich gegenseitig ab; besser auf Multi stellen.');}
+   if(Math.abs(k.vol[0]-k.vol[1])>15)W.push('Lautstärke der Ebenen sehr unterschiedlich: DRUM '+k.vol[0]+', PERC '+k.vol[1]+'.');
+   return 'Drum-Set „'+k.name+'" (Lautstärke DRUM '+k.vol[0]+', PERC '+k.vol[1]+')\n'+L.join('\n')+'\n\n'+(W.length?'Auffällig für das erweiterte Set:\n- '+W.join('\n- '):'Nichts Auffälliges für das erweiterte Set.');};
  const report=fin=>{
    const data=blocks.flat(),names={};let cur='';
    for(const b of data.concat([0])){if(b>=32&&b<127)cur+=String.fromCharCode(b);else{if(cur.length>=4&&/[A-Za-z]{2}/.test(cur))names[cur]=(names[cur]||0)+1;cur='';}}
    const list=Object.keys(names);
-   $('dumpOut').hidden=false;$('dumpOut').textContent=(head?'Kopf: '+head+'\n':'')+blocks.length+' Pakete, '+data.length+' Bytes entschlüsselt, '+bad+' mit falscher Prüfsumme'+(fin?'':' (läuft noch)')+'\n\nGefundene Texte ('+list.length+'):\n'+list.map(n=>n+(names[n]>1?' ×'+names[n]:'')).join('   ');
+   $('dumpOut').hidden=false;$('dumpOut').textContent=(head?'Kopf: '+head+'\n':'')+blocks.length+' Pakete, '+data.length+' Bytes entschlüsselt, '+bad+' mit falscher Prüfsumme'+(fin?'':' (läuft noch)')+(fin?'\n\n'+(kits().map(kitText).join('\n\n')||'Kein Drum-Set im Abzug gefunden.'):'')+'\n\nGefundene Texte ('+list.length+'):\n'+list.map(n=>n+(names[n]>1?' ×'+names[n]:'')).join('   ');
    $('btnDumpSyx').hidden=$('btnDumpBin').hidden=!raw.length;
  };
  const onMsg=e=>{const d=e.data;if(!d||d[0]!==0xF0||d[1]!==0||d[2]!==0||d[3]!==0x0E||d[4]!==0x2D)return;
