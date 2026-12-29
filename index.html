@@ -61,7 +61,7 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 #stage.pause{background:color-mix(in srgb,var(--pc) 32%,var(--panel));color:var(--ink)}
 #stage.brk{background:repeating-linear-gradient(135deg,var(--pc) 0 26px,color-mix(in srgb,var(--pc) 70%,#000) 26px 52px)}
 #stage.toEnd{--tc:var(--end)}#stage.toA{--tc:var(--A)}#stage.toB{--tc:var(--B)}#stage.toBrk{--tc:var(--brk)}
-#stTop span:last-child{text-align:right;font-weight:600;font-size:.8em}
+#stFeel{text-align:right;font-weight:600;font-size:.8em;flex:1}
 #stTop{display:flex;justify-content:space-between;gap:12px;font-size:clamp(1.3rem,3.4vh,2.2rem);font-weight:700}
 #stMid{flex:1;min-height:0;display:flex;align-items:center;gap:4%}
 #stLetter{font-size:clamp(6rem,40vh,24rem);line-height:.78;font-weight:900;letter-spacing:-.02em}
@@ -200,6 +200,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   #tempoBox button{font-size:1.5rem}
   #acts button{min-height:clamp(56px,11vh,84px)}
 }
+#stFav{flex:none;min-width:56px;min-height:48px;padding:0 10px;font-size:1.9rem;line-height:1;background:rgba(0,0,0,.18);color:var(--dark);border:2px solid rgba(0,0,0,.35);border-radius:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -214,7 +215,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 
 <main id="vPlay" class="view">
   <section id="stage" class="A idle" aria-live="off">
-    <div id="stTop"><span id="stStyle">Rock</span><span id="stFeel"></span></div>
+    <div id="stTop"><span id="stStyle">Rock</span><span id="stFeel"></span><button id="stFav" hidden aria-label="Merken">☆</button></div>
     <div id="stMid">
       <div id="stLetter">A</div>
       <div id="stInfo"><div id="stBar">Bereit</div><div id="stInt"></div><div id="flash"></div></div>
@@ -407,7 +408,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 22';
+const VERSION='29.12.2026, Stand 23';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -1109,6 +1110,7 @@ function paint(){
   st.className=part+(run?'':' idle')+(run&&mode==='break'?' brk':'')+(run&&mode==='pause'?' pause':'')+(arm?' '+arm:'');
   st.dataset.arm=arm;
   $('stLetter').textContent=part;
+  {const g=S.real&&(gmd[part]||gmd.A),b=$('stFav');b.hidden=!g;if(g){const f=cfg.gmdFav.includes(g.id);b.textContent=f?'★':'☆';b.setAttribute('aria-label',f?'Nicht mehr merken':'Diesen Groove merken');}}
   {const zb=styleOf('B');$('stStyle').textContent=S.name+(zb!==S?' / '+zb.name:'');}
   $('stFeel').textContent=[cfg.song,feel==='half'?'Halftime':feel==='double'?'Doubletime':''].filter(Boolean).join(' · ');
   $('stBar').textContent=!run?(S.steps/S.spb===2?'6/8':S.name==='3/4'?'3/4':'4/4'):barNo<0?(cfg.start==='count'?'Einzählen':'Auftakt'):'Takt '+(cur+1)+' von '+n;
@@ -1502,6 +1504,7 @@ $('btnUpdate').addEventListener('click',async()=>{
 for(const k of['gmdKick','gmdQ']){$(k).value=cfg[k];$(k).addEventListener('change',e=>{cfg[k]=+e.target.value||0;save();});}
 $('gmdMin').value=cfg.gmdMin;$('gmdMin').addEventListener('change',e=>{cfg.gmdMin=+e.target.value||0;save();});
 $('cymSel').value=cfg.cym;$('cymSel').addEventListener('change',e=>{cfg.cym=e.target.value;save();});
+$('stFav').addEventListener('click',()=>{const g=S.real&&(gmd[part]||gmd.A);if(!g)return;const f=cfg.gmdFav.includes(g.id);cfg.gmdFav=f?cfg.gmdFav.filter(x=>x!==g.id):[...cfg.gmdFav,g.id];save();paint();flash(f?'Nicht mehr gemerkt':'Gemerkt');if(view==='real')paintReal();});
 $('gmdLen').value=cfg.gmdLen;
 $('gmdLen').addEventListener('change',e=>{cfg.gmdLen=+e.target.value||0;save();paint();});
 /* Rand nach dem Antippen nicht stehen lassen: der Fokusrahmen ist nur für die Bedienung mit der Tabulatortaste gedacht */
