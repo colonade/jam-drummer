@@ -50,7 +50,7 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
   Zusatzschläge sind leiser als die Grundfigur, damit der Bass sich an der Grundfigur orientieren kann.
 - **Halftime / Doubletime:** für alle Stile im 4/4-Sechzehntelraster.
 
-Stile: Rock, Funk, 16tel-Shuffle, Disco, Soul, Train, Reggae, Bossa, Tom-Groove, Shuffle, Slow Blues, 6/8, 3/4. Der 16tel-Shuffle läuft auf einem Sextolenraster (Hi-Hat auf dem ersten und dritten Teilschlag jeder Achteltriole, Ghost Notes auf dem mittleren); die Shuffle-Tiefe ist einstellbar. Ein Halftime-Gefühl gibt der Schalter Halftime in allen Stilen mit Sechzehntelraster. In Songvorlagen kann Teil B einen anderen Stil spielen als Teil A (zum Beispiel Reggae-Strophe und Rock-Refrain).
+Stile: Rock, Funk, 16tel-Shuffle, Halftime-Shuffle, Disco, Soul, Train, Reggae, Bossa, Tom-Groove, Shuffle, Slow Blues, 6/8, 3/4. Der 16tel-Shuffle läuft auf einem Sextolenraster (Hi-Hat auf dem ersten und dritten Teilschlag jeder Achteltriole, Ghost Notes auf dem mittleren); die Shuffle-Tiefe ist einstellbar. Ein Halftime-Gefühl gibt der Schalter Halftime in allen Stilen mit Sechzehntelraster. In Songvorlagen kann Teil B einen anderen Stil spielen als Teil A (zum Beispiel Reggae-Strophe und Rock-Refrain).
 
 ## Pedal
 

@@ -201,6 +201,8 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   #acts button{min-height:clamp(56px,11vh,84px)}
 }
 #stFav{flex:none;min-width:56px;min-height:48px;padding:0 10px;font-size:1.9rem;line-height:1;background:rgba(0,0,0,.18);color:var(--dark);border:2px solid rgba(0,0,0,.35);border-radius:12px}
+#stTop{align-items:center}
+.stNav{flex:none;min-width:56px;min-height:48px;padding:0 10px;font:800 2.1rem/1 var(--cond);background:rgba(0,0,0,.18);color:var(--dark);border:2px solid rgba(0,0,0,.35);border-radius:12px}
 #stFav.on{background:var(--dark);border-color:var(--dark);color:#ffd21f}
 .favOn{color:#ffd21f!important;border-color:#ffd21f!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -217,7 +219,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 
 <main id="vPlay" class="view">
   <section id="stage" class="A idle" aria-live="off">
-    <div id="stTop"><span id="stStyle">Rock</span><span id="stFeel"></span><button id="stFav" hidden aria-label="Merken">☆</button></div>
+    <div id="stTop"><span id="stStyle">Rock</span><span id="stFeel"></span><button id="stPrev" class="stNav" hidden aria-label="Voriger Groove">‹</button><button id="stNext" class="stNav" hidden aria-label="Nächster Groove">›</button><button id="stFav" hidden aria-label="Merken">☆</button></div>
     <div id="stMid">
       <div id="stLetter">A</div>
       <div id="stInfo"><div id="stBar">Bereit</div><div id="stInt"></div><div id="flash"></div></div>
@@ -410,7 +412,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 24';
+const VERSION='29.12.2026, Stand 25';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -454,15 +456,32 @@ const STYLES={
         else if(s===o)b[s].push(['ohat',86]);
         else if(q||(e&&I>=2))b[s].push(['hat',q?100:78]);
         else if(!e&&x16(s))b[s].push(['hat',60]);}}},
-  shuf16:{name:'16tel-Shuffle',steps:24,spb:6,sw:0,tri:true,swDef:67,fe:{tiny:18,half:12},cells:'g24',bpm:90,snare:[6,18],
-    kicks:{A:[[0,12],[0,11,12],[0,12,17],[0,5,12],[0,12,23],[0,11,12,17]],B:[[0,11,12],[0,5,12,17],[0,12,23],[0,11,12,21]]},
-    extra:[11,17,5,23,9,21],ghosts:[5,17,2,14,8,20,11,23],gp:.16,acc:[23,11],      // Bassdrum und Ghost Notes auf den geshuffelten Sechzehnteln, nicht auf der mittleren Triole
-    cym(b,p,I,r){const c=p==='B'?'ride':'hat',o=p==='A'&&I>=2&&r<.3?21:-1;
+  /* 16tel-Shuffle in der Funk- und Hip-Hop-Spielweise: Hi-Hat in geraden Achteln, der Shuffle kommt aus leisen Bassdrum-Auftakten und Ghost Notes
+     auf den kurzen Sechzehnteln (Schritte 2 und 5 je Viertel). Swing unter der Triole und mit dem Tempo abnehmend (Auszählung Groove MIDI Dataset). */
+  shuf16:{name:'16tel-Shuffle',steps:24,spb:6,sw:0,tri:true,swDef:62,swT:true,fe:{tiny:18,half:12},cells:'g24',bpm:90,snare:[6,18],
+    kicks:{A:[[0,11,12]],B:[[0,9,15]]},add:{A:[15,5],B:[20,23]},kv:{11:72,5:66,23:70,20:86,9:100,15:98},
+    extra:[],ghosts:[],gp:0,
+    cym(b,p,I,r,E,C){const c=p==='B'?'ride':'hat',o=p==='A'&&E>=2&&r<(E===3?.4:.2)?21:-1,free=s=>!b[s].some(x=>x[0]==='kick'||x[0]==='snare');
       for(let s=0;s<24;s++){const m=s%6;
-        if(s===o)b[s].push(['ohat',86]);
+        if(s===o)b[s].push(['ohat',84]);
         else if(m===0)b[s].push([c,100]);
-        else if(m===3)b[s].push([c,78]);
-        else if(m===2||m===5)b[s].push([c,I===3?66:I===2?56:44]);}}},                // die geshuffelte Sechzehntel ist immer da, sonst wäre es kein Shuffle
+        else if(m===3)b[s].push([c,p==='B'?84:90]);
+        else if(m===5&&C>=2)b[s].push([c,p==='B'?46:30]);}                                 // sehr leises "a": die Hi-Hat deutet den Shuffle nur an
+      const g=C>=5?[14,23,2,8,20,17]:C===4?[14,23,2,8,20]:C===3?[14,23]:[];
+      g.slice(0,E===1?Math.ceil(g.length/2):g.length).forEach((s,i)=>{if(free(s))b[s].push(['snare',26+(i*5)%11]);});
+      if(C===5&&barNo%4===3&&free(22))b[22].push(['snare',24]);}},                          // Doppelschlag vor der nächsten Phrase
+  /* Halftime-Shuffle nach Purdie, Porcaro und Bonham, langsam gezählt (Snare auf 2 und 4): Hi-Hat spielt die Shuffle-Figur,
+     Ghost Notes auf der mittleren Sextole (Schritte 1 und 4 je Viertel), sehr leise. */
+  hshuf:{name:'Halftime-Shuffle',steps:24,spb:6,sw:0,tri:true,swDef:65,fe:{tiny:18,half:12},cells:'g24',bpm:84,snare:[6,18],
+    kicks:{A:[[0,12]],B:[[0,9,17]]},add:{A:[5,17,23,11,14],B:[5,23,14]},ck:[0,2,3,4,5],kv:{5:70,17:70,23:66,11:66,14:82,9:98},
+    extra:[],ghosts:[],gp:0,
+    cym(b,p,I,r,E,C){const c=p==='B'?'ride':'hat',open=p==='A'&&C>=4&&E>=2&&r<.6,busy=s=>b[s].some(x=>x[0]==='kick'||x[0]==='snare');
+      for(let s=0;s<24;s++){const m=s%6;
+        if(open&&s===23)b[s].push(['ohat',66]);
+        else if(m===0||m===3)b[s].push([c,busy(s)?100:m===0?96:90]);
+        else if(m===2||m===5)b[s].push([c,busy(s)?50:40]);}                                // kurze Sechzehntel etwa halb so laut
+      const g=E===1?[]:C>=5?[4,10,16,22,1,13,7,19]:C===4?[4,10,16,22,1,13]:C===3?[4,10,16,22]:[];
+      g.forEach((s,i)=>{if(!busy(s))b[s].push(['snare',20+(i*3)%8]);});}},
   disco:{name:'Disco',...G16,bpm:118,snare:[4,12],
     kicks:{A:[[0,4,8,12]],B:[[0,4,8,12]]},
     extra:[14,15,7],ghosts:[7,15],gp:.08,acc:[14],
@@ -528,7 +547,7 @@ const CELLS={
   g12:{tiny:['sss','s.s','..s','shf','S.k'],
        half:['sssmmf','s.ss.s','ssshhf','S.kS.k','s.sm.f','..ssff'],
        pre:['s..s..','S.....','s.ss..','...s.s']},
-  g24:{tiny:['s.ss.s','s..s..','s.ss.f','..ss.s','S..k.k'],
+  g24:{tiny:['s.ss.s','s..s..','s.ss.f','..ss.s','S..k.k','S...ss','S.mm.f'],
        half:['s.ss.sm.mm.f','s..s..s.ss.s','s.sh.hm.mf.f','S..k.kS..k.k','...s.sh.hf.f'],
        pre:['s.....s.....','S..........s','s..s..s..s..']},
   g68:{tiny:['s.s.','ssss','s.ff','..ss'],
@@ -784,16 +803,17 @@ function newCore(){
     const cls=s=>s%z.spb===0?0:z.spb%2===0&&s%(z.spb/2)===0?1:2;            // Zählzeit, Achtel-Offbeat, feiner
     const ord=()=>shuffled(fig).sort((a,b)=>cls(a)-cls(b)).concat(shuffled(ext).sort((a,b)=>cls(a)-cls(b))),o0=ord();
     const o1=Math.random()<.5?o0:[o0[0],...ord().filter(s=>s!==o0[0])].filter(s=>s!==undefined);   // Takt 2 teilt den ersten Zusatz mit Takt 1
-    core[p]={ax:Math.random(),ord:[o0,o1],g:[0,1].map(()=>z.ghosts.map(()=>Math.random())),o:[Math.random(),Math.random()]};}
+    const fix=z.add&&z.add[p];                                             // Stile mit fester Reihenfolge der Zusatzschläge
+    core[p]={ax:Math.random(),ord:fix?[fix,fix]:[o0,o1],g:[0,1].map(()=>z.ghosts.map(()=>Math.random())),o:[Math.random(),Math.random()]};}
 }
 const CX_LVL=[1,2,3,3,3],CX_GHOST=[0,0,0,1.5,3.2],CX_KICK=[0,0,1,1,2],CX_NAME=['','sehr einfach','einfach','mittel','verspielt','komplex'];
 const effCx=()=>Math.max(1,Math.min(5,cfg.cx+jamOff));
 /* Jede Stufe behält alle Schläge der Stufe darunter und fügt nur hinzu: Grundfigur, dann 1, 2, 3 Zusatzschläge */
-function kickOf(z,p,ci,C){return z.kicks[p][0].concat(core[p].ord[C<=2?0:ci].slice(0,CX_KICK[C-1]));}
+function kickOf(z,p,ci,C){return z.kicks[p][0].concat(core[p].ord[C<=2?0:ci].slice(0,(z.ck||CX_KICK)[C-1]));}
 function coreEv(ci,C){
   const z=styleOf(part),sn=snareOf(z,part),c=core[part],k=kickOf(z,part,ci,C),ev=[];
   const base=z.kicks[part][0];
-  k.forEach(s=>ev.push([s,'kick',s%S.spb===0?118:base.includes(s)?98:92]));   // Zusatzschläge leiser als die Grundfigur
+  k.forEach(s=>ev.push([s,'kick',z.kv&&z.kv[s]?z.kv[s]:s%S.spb===0?118:base.includes(s)?98:92]));   // Zusatzschläge leiser als die Grundfigur
   sn.forEach(s=>ev.push([s,z.sv||'snare',118]));
   z.ghosts.forEach((s,i)=>{if(!k.includes(s)&&!sn.includes(s)&&c.g[ci][i]<z.gp*CX_GHOST[C-1])ev.push([s,'snare',30+c.g[ci][i]*24]);});
   // Stufe 5: ein einzelner zusätzlicher Snare-Akzent neben dem Backbeat, nur im zweiten Kerntakt und immer an derselben Stelle
@@ -893,8 +913,9 @@ function endBar(){
   if(jamInt){jamInt=false;jamOff=Math.max(-1,Math.min(1,jamOff+(Math.random()<.5?-1:1)));}
   barNo++;
 }
+const swDefault=()=>S.swT?Math.round(Math.max(54,Math.min(66,78-.176*cfg.bpm))):S.swDef;   // 16tel-Shuffle: je schneller, desto gerader
 function swingA(){
-  let a=(cfg.songSwing||cfg.swing[cfg.style]||S.swDef)/100;
+  let a=(cfg.songSwing||cfg.swing[cfg.style]||swDefault())/100;
   if(cfg.swingTempo)a=.5+(a-.5)*Math.max(.35,Math.min(1,1-(cfg.bpm-90)/150));
   return a;
 }
@@ -936,7 +957,7 @@ function clockRun(on){
    Die Daten liegen in gmd/ und werden erst geladen, wenn man die Liste öffnet oder einen Groove wählt. */
 const GV=['kick','snare','stick','hat','ohat','ride','crash','tom1','tom2','tom3','rim','hatE','phat','hhat','ohatE','bell','rideE','crashE','crash2','crash2E','tom1r','tom2r','tom3r'];
 const GNAME={rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
-let gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
+let gNextName='',gQueued=null,gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
 const gJson=async f=>{const r=await fetch('gmd/'+f);if(!r.ok)throw new Error(f);return r.json();};
 let gRes=1;
 async function gLoadIndex(){if(!gIndex){const j=await gJson('index.json');gRes=j.res||1;gIndex=j.grooves;}return gIndex;}
@@ -983,10 +1004,10 @@ function gmdFill(from){
 async function gPick(id,onlyB,quiet){
   let g=null;try{g=await gLoad(id);}catch(e){}
   if(!g){if(!quiet){const m=$('realMsg');m.textContent='Dieser Groove ließ sich nicht laden. Beim ersten Mal braucht die Sammlung eine Netzverbindung.';m.className='msg bad';}return false;}
-  remember();
+  remember();gNextName=g.name+' · '+g.bpm;
   setStyle('gmd',{next:!(onlyB&&gmd.A),fn(){
     if(onlyB&&gmd.A){gmd.B=g;cfg.gmdB=id;}
-    else{gRestart=run;gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
+    else{gRestart=run;if(gQueued===id)gQueued=null;gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
     songIdx=-1;presetIdx=-1;cfg.auto=0;cfg.bOff=0;cfg.songSwing=0;
     cfg.song=gmd.A.name+(gmd.B?' / B: '+gmd.B.name:'');}});
   if(!quiet){show('play');flash(onlyB&&gmd.A!==g?'Teil B gewählt':g.name);}
@@ -1103,7 +1124,7 @@ function paint(){
     else if(modeNext==='break'||modeNext==='pause'){arm='toBrk';txt='Gleich: '+(modeNext==='break'?'Break':'Pause');}
     else if(modeNext==='play'){arm='to'+part;txt='Gleich: weiter';}
     else if(pend&&pend.kind==='fill'){arm='to'+part;txt=pend.auto?'Fill':'Gleich: Fill';}
-    else if(pendingStyle){arm='to'+part;txt='Gleich: '+STYLES[pendingStyle].name;}
+    else if(pendingStyle){arm='to'+part;txt='Gleich: '+(pendingStyle==='gmd'&&gNextName||STYLES[pendingStyle].name);}
     else if(feelNext!==null){arm='to'+part;txt='Gleich: '+(feelNext==='normal'?'normal':feelNext==='half'?'Halftime':'Doubletime');}
     else if(mode==='break')txt='Break';
     else if(mode==='pause')txt='Pause – Takt läuft weiter';
@@ -1112,7 +1133,7 @@ function paint(){
   st.className=part+(run?'':' idle')+(run&&mode==='break'?' brk':'')+(run&&mode==='pause'?' pause':'')+(arm?' '+arm:'');
   st.dataset.arm=arm;
   $('stLetter').textContent=part;
-  {const g=S.real&&(gmd[part]||gmd.A),b=$('stFav');b.hidden=!g;if(g){const f=cfg.gmdFav.includes(g.id);b.textContent=f?'★':'☆';b.classList.toggle('on',f);b.setAttribute('aria-label',f?'Nicht mehr merken':'Diesen Groove merken');}}
+  {const g=S.real&&(gmd[part]||gmd.A),b=$('stFav');b.hidden=!g;$('stPrev').hidden=$('stNext').hidden=!g;if(g){const f=cfg.gmdFav.includes(g.id);b.textContent=f?'★':'☆';b.classList.toggle('on',f);b.setAttribute('aria-label',f?'Nicht mehr merken':'Diesen Groove merken');}}
   {const zb=styleOf('B');$('stStyle').textContent=S.name+(zb!==S?' / '+zb.name:'');}
   $('stFeel').textContent=[cfg.song,feel==='half'?'Halftime':feel==='double'?'Doubletime':''].filter(Boolean).join(' · ');
   $('stBar').textContent=!run?(S.steps/S.spb===2?'6/8':S.name==='3/4'?'3/4':'4/4'):barNo<0?(cfg.start==='count'?'Einzählen':'Auftakt'):'Takt '+(cur+1)+' von '+n;
@@ -1146,7 +1167,7 @@ function paintStyle(){
   [...$('styles').children].forEach(b=>{b.classList.toggle('sel',b.dataset.k===cfg.style);b.classList.toggle('next',b.dataset.k===pendingStyle);});
   buildBeats();
   const sw=$('swing'),has=S.tri||S.sw>0;
-  sw.disabled=!has;sw.value=cfg.songSwing||cfg.swing[cfg.style]||S.swDef;
+  sw.disabled=!has;sw.value=cfg.songSwing||cfg.swing[cfg.style]||swDefault();
   $('swName').textContent=S.tri?'Shuffle-Tiefe':'Swing';
   $('swLbl').textContent=has?swText(+sw.value):'bei diesem Stil ohne Wirkung';
   $('bpmUnit').textContent=S.spb===6&&S.steps===12?'punktierte Viertel pro Minute':'Schläge pro Minute';
@@ -1278,7 +1299,7 @@ function presetSave(){
   const name=$('presetName').value.trim().slice(0,60),m=$('presetMsg');
   if(S.real){m.textContent='Echte Grooves merkst du dir mit dem Stern in der Liste „Echte Grooves".';m.className='msg bad';return;}
   if(!name){m.textContent='Gib der Voreinstellung zuerst einen Namen.';m.className='msg bad';$('presetName').focus();return;}
-  const p={name,style:cfg.style,b:cfg.styleB,bOff:cfg.bOff,bpm:cfg.bpm,int:cfg.int,cx:cfg.cx,auto:cfg.auto,start:cfg.start,swing:cfg.songSwing||cfg.swing[cfg.style]||S.swDef},i=cfg.presets.findIndex(x=>x.name===name);
+  const p={name,style:cfg.style,b:cfg.styleB,bOff:cfg.bOff,bpm:cfg.bpm,int:cfg.int,cx:cfg.cx,auto:cfg.auto,start:cfg.start,swing:cfg.songSwing||cfg.swing[cfg.style]||swDefault()},i=cfg.presets.findIndex(x=>x.name===name);
   if(i>=0)cfg.presets[i]=p;else cfg.presets.push(p);
   presetIdx=i>=0?i:cfg.presets.length-1;songIdx=-1;cfg.song='';cfg.songSwing=p.swing;$('presetName').value='';
   m.textContent='„'+name+'" gespeichert.';m.className='msg ok';save();paintPresets();paintSongs();paint();
@@ -1506,6 +1527,16 @@ $('btnUpdate').addEventListener('click',async()=>{
 for(const k of['gmdKick','gmdQ']){$(k).value=cfg[k];$(k).addEventListener('change',e=>{cfg[k]=+e.target.value||0;save();});}
 $('gmdMin').value=cfg.gmdMin;$('gmdMin').addEventListener('change',e=>{cfg.gmdMin=+e.target.value||0;save();});
 $('cymSel').value=cfg.cym;$('cymSel').addEventListener('change',e=>{cfg.cym=e.target.value;save();});
+/* Auf der Bühne zum vorigen oder nächsten echten Groove der gerade gewählten Liste blättern */
+async function gStep(dir){
+  if(!S.real||!gmd.A)return;const idx=await gLoadIndex(),cur=gQueued||gmd.A.id;   // mehrmals tippen blättert weiter, auch wenn der Wechsel erst am Taktende kommt
+  let list=idx.filter(e=>gFilter==='fav'?cfg.gmdFav.includes(e[0]):e[1]===gFilter);
+  if(!list.some(e=>e[0]===cur))list=idx.filter(e=>e[1]===gmd.A.grp);             // läuft ein Groove aus einer anderen Gruppe, in dessen Gruppe blättern
+  if(list.length<2)return;const i=list.findIndex(e=>e[0]===cur),n=list[(i+dir+list.length)%list.length];
+  gQueued=n[0];
+  if(await gPick(n[0],false,true)){flash(n[2]+' · '+n[3]);paint();if(view==='real')paintReal();}
+}
+$('stPrev').addEventListener('click',()=>gStep(-1));$('stNext').addEventListener('click',()=>gStep(1));
 $('stFav').addEventListener('click',()=>{const g=S.real&&(gmd[part]||gmd.A);if(!g)return;const f=cfg.gmdFav.includes(g.id);cfg.gmdFav=f?cfg.gmdFav.filter(x=>x!==g.id):[...cfg.gmdFav,g.id];save();paint();flash(f?'Nicht mehr gemerkt':'Gemerkt');if(view==='real')paintReal();});
 $('gmdLen').value=cfg.gmdLen;
 $('gmdLen').addEventListener('change',e=>{cfg.gmdLen=+e.target.value||0;save();paint();});
