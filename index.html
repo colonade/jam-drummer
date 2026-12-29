@@ -390,7 +390,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 10';
+const VERSION='29.12.2026, Stand 11';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -1260,12 +1260,12 @@ for(const d in DRUMS){
  show();
  $('extChk').addEventListener('change',e=>{cfg.ext=e.target.checked;save();show();});
  $('btnXReset').addEventListener('click',()=>{for(const d in XDEF)cfg.xn[d]=XDEF[d];save();build();});
- const kit=say=>{const ok=sendKit();if(say){const m=$('kitMsg');m.textContent=ok?'Gesendet.':'Kein MIDI-Ausgang verbunden.';m.className='msg '+(ok?'ok':'bad');}};
+ const kit=say=>{const ok=sendKit();if(say){const m=$('kitMsg');m.textContent=ok?'Gesendet um '+new Date().toLocaleTimeString()+': '+(cfg.kitBank?'Benutzer-Set ':'Werks-Set ')+cfg.kitNo+' auf Kanal '+cfg.ch+'.':!out?'Kein MIDI-Ausgang verbunden. Oben „MIDI verbinden“ antippen.':'Nicht gesendet.';m.className='msg '+(ok?'ok':'bad');m.style.opacity=.3;setTimeout(()=>{m.style.opacity=1;},150);}};
  $('kitChk').addEventListener('change',e=>{cfg.kitOn=e.target.checked;save();show();if(!run)kit(false);});
  $('kitBank').addEventListener('change',e=>{cfg.kitBank=+e.target.value?1:0;save();if(!run)kit(false);});
  $('kitNo').addEventListener('change',e=>{cfg.kitNo=Math.max(0,Math.min(99,Math.round(+e.target.value)||0));e.target.value=cfg.kitNo;save();if(!run)kit(false);});
  $('btnKit').addEventListener('click',()=>kit(true));
- $('btnKitPc').addEventListener('click',()=>{const m=$('kitMsg');let ok=false;if(out){try{out.send([0xC0|(cfg.ch-1),cfg.kitNo]);ok=true;}catch(e){}}m.textContent=ok?'Nur Programmnummer '+cfg.kitNo+' gesendet.':'Kein MIDI-Ausgang verbunden.';m.className='msg '+(ok?'ok':'bad');});
+ $('btnKitPc').addEventListener('click',()=>{const m=$('kitMsg');let ok=false;if(out){try{out.send([0xC0|(cfg.ch-1),cfg.kitNo]);ok=true;}catch(e){}}m.textContent=ok?'Gesendet um '+new Date().toLocaleTimeString()+': nur Programmnummer '+cfg.kitNo+' auf Kanal '+cfg.ch+'.':'Kein MIDI-Ausgang verbunden.';m.className='msg '+(ok?'ok':'bad');});
  /* Geführter Aufbau des erweiterten Sets, in der Reihenfolge der Pads */
  const guide=()=>{
    const done=new Set(cfg.xdone.split(',').filter(Boolean)),box=$('guide');box.textContent='';
