@@ -412,7 +412,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 29';
+const VERSION='29.12.2026, Stand 30';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -621,7 +621,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -1018,7 +1018,7 @@ async function gPick(id,onlyB,quiet){
   remember();gNextName=g.name+' · '+g.bpm;
   setStyle('gmd',{next:!(onlyB&&gmd.A),fn(){
     if(onlyB&&gmd.A){gmd.B=g;cfg.gmdB=id;}
-    else{gRestart=run;jamOff=0;jamInt=false;if(gQueued===id)gQueued=null;gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
+    else{cfg.gmdLast=id;gRestart=run;jamOff=0;jamInt=false;if(gQueued===id)gQueued=null;gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
     songIdx=-1;presetIdx=-1;cfg.auto=0;cfg.bOff=0;cfg.songSwing=0;
     cfg.song=gmd.A.name+(gmd.B?' / B: '+gmd.B.name:'');}});
   if(!quiet){show('play');flash(onlyB&&gmd.A!==g?'Teil B gewählt':g.name);}
@@ -1032,14 +1032,15 @@ async function paintReal(){
   chips.innerHTML='';
   [['fav','★ Gemerkt'],...groups.map(g=>[g,GNAME[g]])].forEach(([k,n])=>{
     const c=document.createElement('button');c.textContent=n+(k==='fav'?'':' '+gIndex.filter(e=>e[1]===k).length);if(k===gFilter)c.className='sel';
-    c.addEventListener('click',()=>{gFilter=k;paintReal();});chips.appendChild(c);});
+    c.addEventListener('click',()=>{gFilter=k;cfg.gmdGrp=k;save();paintReal();});chips.appendChild(c);});
   const list=gIndex.filter(e=>gFilter==='fav'?cfg.gmdFav.includes(e[0]):e[1]===gFilter);
   box.innerHTML='';
   if(!list.length){const p=document.createElement('p');p.textContent='Noch nichts gemerkt. Tippe bei einem Groove auf den Stern.';box.appendChild(p);return;}
   list.forEach(e=>{
     const row=document.createElement('div'),a=document.createElement('button'),bb=document.createElement('button'),st=document.createElement('button');
-    a.innerHTML='<b></b><small></small>';a.firstChild.textContent=e[2];a.lastChild.textContent='Tempo '+e[3]+' · '+e[4]+' Takte · Drummer '+e[5];
+    a.innerHTML='<b></b><small></small>';a.firstChild.textContent=e[2];a.lastChild.textContent='Tempo '+e[3]+' · '+e[4]+' Takte · Drummer '+e[5]+(e[0]===cfg.gmdLast?' · zuletzt gespielt':'');
     if(cfg.gmdA===e[0]&&S.real)a.className='sel';
+    if(e[0]===cfg.gmdLast){row.id='gLastRow';if(!(cfg.gmdA===e[0]&&S.real))a.style.borderColor='var(--ink)';}
     a.addEventListener('click',()=>gPick(e[0],false));
     bb.textContent='als Teil B';bb.disabled=!(S.real&&gmd.A);if(cfg.gmdB===e[0]&&S.real)bb.className='sel';
     bb.addEventListener('click',()=>gPick(e[0],true));
@@ -1176,6 +1177,7 @@ function paint(){
 }
 function paintStyle(){
   [...$('styles').children].forEach(b=>{b.classList.toggle('sel',b.dataset.k===cfg.style);b.classList.toggle('next',b.dataset.k===pendingStyle);});
+  $('btnLast').hidden=!cfg.gmdLast;                                      // zurück zum zuletzt gespielten echten Groove
   buildBeats();
   const sw=$('swing'),has=S.tri||S.sw>0;
   sw.disabled=!has;sw.value=cfg.songSwing||cfg.swing[cfg.style]||swDefault();
@@ -1261,7 +1263,7 @@ function show(v){
   [...$('tabs').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===v));
   if(v!=='setup'&&!cfg.intro){cfg.intro=true;save();}
   $('runTop').hidden=!run||v==='play';
-  if(v==='real')paintReal();
+  if(v==='real'){const r=paintReal();Promise.resolve(r).then(()=>{const el=document.getElementById('gLastRow');if(el)el.scrollIntoView({block:'center'});});}
   if(v==='play'&&run)focusPlay();else if(v!=='play')scrollTo(0,0);
 }
 [...$('tabs').children].forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
@@ -1272,6 +1274,7 @@ $('btnFull').addEventListener('click',()=>{try{if(document.fullscreenElement)doc
 document.addEventListener('fullscreenchange',()=>{$('btnFull').textContent=document.fullscreenElement?'Vollbild beenden':'Vollbild';});
 
 STYLE_KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=STYLES[k].name;b.dataset.k=k;b.addEventListener('click',()=>setStyle(k));$('styles').appendChild(b);});
+{const b=document.createElement('button');b.id='btnLast';b.dataset.k='gmd';b.textContent='Letzter Groove';b.addEventListener('click',()=>{if(cfg.gmdLast&&!(S.real&&gmd.A&&gmd.A.id===cfg.gmdLast))gPick(cfg.gmdLast,false,true).then(ok=>{if(!ok)flash('Nicht ladbar');});});$('styles').appendChild(b);}
 [...$('intBox').children].forEach(b=>b.addEventListener('click',()=>setInt(+b.dataset.i)));
 [...$('cxBox').children].forEach(b=>b.addEventListener('click',()=>setCx(+b.dataset.c)));
 $('aPause').addEventListener('click',()=>setMode('pause'));
@@ -1563,6 +1566,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 try{navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect(true);}).catch(()=>{});}catch(e){}
 
 /* ---------- Start ---------- */
+if(cfg.gmdGrp)gFilter=cfg.gmdGrp;
 if(S.real){const a=cfg.gmdA,b=cfg.gmdB,t=cfg.bpm;cfg.style='rock';S=STYLES.rock;                      // gemerkten echten Groove nachladen
   if(a)gPick(a,false,true).then(ok=>{if(ok){setBpm(t);if(b)gPick(b,true,true);}});}
 newCore();setBpm(cfg.bpm);syncGroove();paintPresets();paintSongs();paintSlots();paintStyle();midiState();idleLoop();
