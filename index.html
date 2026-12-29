@@ -390,7 +390,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 8';
+const VERSION='29.12.2026, Stand 9';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -1402,7 +1402,7 @@ addEventListener('beforeunload',e=>{if(run){e.preventDefault();e.returnValue='';
      if(want[fam]&&!want[fam].test(p.name))W.push(p.lab+' ('+nm+'): „'+p.name+'" klingt dem Namen nach nicht passend. Bitte anhören.');});
    const hats=k.pads.filter(p=>p.d&&/hat/i.test(p.d)),g=hats[0]?hats[0].asn:0;
    if(hats.some(p=>p.asn<2||p.asn!==g))W.push('Hi-Hats nicht in einer gemeinsamen Gruppe: '+hats.map(p=>p.lab+' '+asn(p.asn)).join(', ')+'. Alle sechs auf dieselbe Gruppe stellen (Seite 11), sonst schneiden sie sich nicht ab.');
-   const pans=hats.map(p=>p.pan);if(Math.max(...pans)-Math.min(...pans)>10)W.push('Hi-Hats liegen im Stereobild auseinander (Pan '+pans.join(', ')+'). Auf Seite 5 alle auf denselben Wert stellen, sonst springt die Hi-Hat hin und her.');
+   const pans=hats.map(p=>p.pan);if(Math.max(...pans)-Math.min(...pans)>20)W.push('Hi-Hats liegen im Stereobild auseinander (Pan '+pans.join(', ')+'). Auf Seite 5 alle auf denselben Wert stellen, sonst springt die Hi-Hat hin und her.');
    const grp={};k.pads.forEach(p=>{if(p.asn>=2&&p.d&&!/hat/i.test(p.d))(grp[p.asn]=grp[p.asn]||[]).push(p);});
    for(const a in grp){const hatG=hats.some(p=>p.asn===+a);if(hatG||grp[a].length>1)W.push(asn(+a)+' enthält '+(hatG?'neben den Hi-Hats ':'')+grp[a].map(p=>p.lab+' ('+(DRUMS[p.d]||XV[p.d])[0]+')').join(', ')+'. Diese Klänge schneiden sich gegenseitig ab; besser auf Multi stellen.');}
    if(Math.abs(k.vol[0]-k.vol[1])>15)W.push('Lautstärke der Ebenen sehr unterschiedlich: DRUM '+k.vol[0]+', PERC '+k.vol[1]+'.');
