@@ -194,7 +194,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 <body>
 <div id="app">
 <header id="bar">
-  <nav id="tabs"><button data-v="play" class="sel">Spielen</button><button data-v="songs">Songs</button><button data-v="real">Echte Grooves</button><button data-v="groove">Groove</button><button data-v="setup">Einrichten</button></nav>
+  <nav id="tabs"><button data-v="play" class="sel">Spielen</button><button data-v="songs">Songs</button><button data-v="real">Echte Grooves</button><button data-v="groove">Feinheiten</button><button data-v="setup">Einrichten</button></nav>
   <div id="presetNav" hidden><button id="pPrev" aria-label="Vorige Voreinstellung">‹</button><span id="pName"></span><button id="pNext" aria-label="Nächste Voreinstellung">›</button></div>
   <div id="barRight"><button id="runTop" hidden>Läuft – Stopp</button><button id="midiDot">ohne MIDI</button><button id="btnFull">Vollbild</button></div>
 </header>
@@ -245,7 +245,8 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 <main id="vReal" class="view page" hidden><div>
   <div class="card">
     <h2>Echte Grooves</h2>
-    <p>433 Aufnahmen von zehn Schlagzeugern, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie gewohnt; Fills stammen ebenfalls aus den Aufnahmen. Komplexität, Swing und Halftime gibt es hier nicht, das Tempo lässt sich ändern.</p>
+    <p>433 Aufnahmen von zehn Schlagzeugern, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge oder über die ersten Takte, wenn du unten eine kürzere Schleife wählst. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie gewohnt; Fills stammen ebenfalls aus den Aufnahmen. Komplexität, Swing und Halftime gibt es hier nicht, das Tempo lässt sich ändern.</p>
+    <label class="fld" style="max-width:22em">Länge der Schleife<select id="gmdLen"><option value="0">ganze Aufnahme</option><option value="1">nur der 1. Takt</option><option value="2">die ersten 2 Takte</option><option value="4">die ersten 4 Takte</option><option value="8">die ersten 8 Takte</option><option value="12">die ersten 12 Takte</option><option value="16">die ersten 16 Takte</option><option value="32">die ersten 32 Takte</option></select></label>
     <div class="row" id="realChips"></div>
     <div class="msg" id="realMsg"></div>
     <div id="realList"></div>
@@ -262,7 +263,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div class="row">
       <label class="fld">Timing<select id="human"><option value="off">exakt auf dem Raster</option><option value="light">leicht menschlich</option><option value="human">menschlich</option></select></label>
       <label class="fld">Lautstärke<select id="energy"><option value="auto">folgt der Dichte</option><option value="soft">leise</option><option value="mid">mittel</option><option value="loud">laut</option></select></label>
-      <label class="fld">Automatischer Fill<select id="auto"><option value="0">aus</option><option value="4">alle 4 Takte</option><option value="8">alle 8 Takte</option><option value="12">alle 12 Takte</option><option value="16">alle 16 Takte</option><option value="32">alle 32 Takte</option></select></label>
+      <label class="fld">Automatischer Fill<select id="auto"><option value="0">aus</option><option value="2">alle 2 Takte</option><option value="4">alle 4 Takte</option><option value="6">alle 6 Takte</option><option value="8">alle 8 Takte</option><option value="12">alle 12 Takte</option><option value="16">alle 16 Takte</option><option value="24">alle 24 Takte</option><option value="32">alle 32 Takte</option></select></label>
     </div>
     <label class="chk"><input type="checkbox" id="bUp"><span>Teil B eine Stufe energischer spielen als Teil A</span></label>
     <label class="chk"><input type="checkbox" id="autoJam"><span>Auto-Jam<br><small style="color:var(--dim)">Am Ende jeder Phrase wechselt der Drummer gelegentlich von selbst den Teil oder spielt eine Stufe einfacher oder komplexer. Deine Einstellung bleibt dabei erhalten.</small></span></label>
@@ -349,6 +350,11 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <textarea id="cfgText" spellcheck="false" hidden></textarea>
     <div class="msg" id="cfgMsg"></div>
   </div>
+  <div class="card">
+    <h2>Neue Version holen</h2>
+    <p>Lädt die App frisch aus dem Netz. Deine Einstellungen bleiben erhalten. Diese Fassung: <b id="verLbl" style="color:var(--ink)"></b></p>
+    <div class="row"><button id="btnUpdate" class="pri">Jetzt neu laden</button><span class="msg" id="updMsg" style="margin:0"></span></div>
+  </div>
 </div></main>
 </div>
 
@@ -366,6 +372,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
+const VERSION='29.12.2026, Stand 3';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -558,7 +565,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -566,7 +573,7 @@ for(const d in XDEF)cfg.xn[d]=XDEF[d];
 const ACT={fill:'Start, danach Fill',part:'Teil wechseln',end:'Schluss',stop:'Start/Stopp sofort',break:'Break an/aus',pause:'Pause an/aus',accent:'Akzent (Crash)',int:'Energie weiterschalten',intUp:'Energie höher',intDown:'Energie niedriger',cx:'Komplexität weiterschalten',cxUp:'Komplexität höher',cxDown:'Komplexität niedriger',half:'Halftime an/aus',double:'Doubletime an/aus',tap:'Tap-Tempo',pNext:'Nächste Voreinstellung',pPrev:'Vorige Voreinstellung','':'nichts'};
 const num=(v,lo,hi,d)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d;
 const one=(v,list,d)=>list.includes(v)?v:d;
-const AUTO=[0,4,8,12,16,32],STARTS=['now','count','pickup'];
+const AUTO=[0,2,4,6,8,12,16,24,32],STARTS=['now','count','pickup'];
 function mergeCfg(s,imported){
   const skip=imported?['toneOk','pedalOk','outName','intro']:[];
   for(const k in DEF)if(!skip.includes(k)&&Object.hasOwn(s,k)&&typeof s[k]===typeof DEF[k])cfg[k]=s[k];
@@ -580,7 +587,7 @@ function mergeCfg(s,imported){
   cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
-  cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
+  cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
   if(s.swing&&typeof s.swing==='object')for(const k in STYLES)if(Number.isFinite(s.swing[k]))cfg.swing[k]=num(s.swing[k],50,75,STYLES[k].swDef);
   const p=s.pedal;
   if(p&&Array.isArray(p.slots)&&Array.isArray(p.tap)&&Array.isArray(p.hold))for(let i=0;i<4;i++){
@@ -871,9 +878,10 @@ async function gLoad(id){
 }
 const gScale=()=>[.8,1,1.15][effInt()-1];
 function gHit(b,p,d,v,gain){const s=Math.min(15,Math.floor(p/24)),voice=GV[d];if(!voice||s<0)return;b[s].push([voice,Math.max(1,Math.min(127,v*gain*gScale()*(d===0?1.2:1))),(p-s*24)/24]);}
+const gLen=g=>cfg.gmdLen?Math.min(cfg.gmdLen,g.bars.length):g.bars.length;
 function gmdBar(){
   const g=gmd[part]||gmd.A,b=Array.from({length:16},()=>[]);
-  if(g){const a=g.bars[barNo%g.bars.length];for(let i=0;i+2<a.length;i+=3)gHit(b,a[i],a[i+1],a[i+2],g.gain);}
+  if(g){const a=g.bars[barNo%gLen(g)];for(let i=0;i+2<a.length;i+=3)gHit(b,a[i],a[i+1],a[i+2],g.gain);}
   if(crashNext)b[0].push(['crash',112,0]);
   crashNext=false;return b;
 }
@@ -1001,9 +1009,9 @@ function idleLoop(){
   const n=$('beats').children.length;idleBeat=(idleBeat+1)%n;light(idleBeat);
   idleT=setTimeout(idleLoop,60000/cfg.bpm*((S.pp||S.spb)/S.spb));
 }
-function phraseLen(){const g=S.real&&(gmd[part]||gmd.A);return g?g.bars.length:cfg.auto||8;}
+function phraseLen(){const g=S.real&&(gmd[part]||gmd.A);return g?gLen(g):cfg.auto||8;}
 function paint(){
-  const st=$('stage'),other=part==='A'?'B':'A',n=phraseLen(),cur=barNo<0?-1:barNo%n,cells=Math.min(n,16),cc=cur<0?-1:Math.floor(cur*cells/n);
+  const st=$('stage'),other=part==='A'?'B':'A',n=phraseLen(),cur=barNo<0?-1:barNo%n,base=cur<0?0:Math.floor(cur/16)*16,cells=Math.min(16,n-base),cc=cur<0?-1:cur-base;   // lange Aufnahmen: Blöcke zeigen jeweils 16 Takte
   let arm='',txt='';
   if(run){
     if(ending===2||(pend&&pend.kind==='end')){arm='toEnd';txt='Gleich: Schluss';}
@@ -1329,6 +1337,20 @@ async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilitySt
 document.addEventListener('visibilitychange',keepAwake);
 addEventListener('pointerdown',keepAwake,{passive:true});
 addEventListener('beforeunload',e=>{if(run){e.preventDefault();e.returnValue='';}});
+$('verLbl').textContent=VERSION;
+$('btnUpdate').addEventListener('click',async()=>{
+  const m=$('updMsg');
+  if(run){m.textContent='Erst den Drummer stoppen.';m.className='msg bad';return;}
+  if(!navigator.onLine){m.textContent='Keine Netzverbindung.';m.className='msg bad';return;}
+  m.textContent='Lade …';m.className='msg';
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('jam-drummer-')).map(k=>caches.delete(k)));}
+      if('serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});}}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now());
+});
+$('gmdLen').value=cfg.gmdLen;
+$('gmdLen').addEventListener('change',e=>{cfg.gmdLen=+e.target.value||0;save();paint();});
+/* Rand nach dem Antippen nicht stehen lassen: der Fokusrahmen ist nur für die Bedienung mit der Tabulatortaste gedacht */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&e.detail>0)b.blur();});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect(true);}).catch(()=>{});}catch(e){}
 
