@@ -247,6 +247,10 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <h2>Echte Grooves</h2>
     <p>433 Aufnahmen von zehn Schlagzeugern, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge oder über die ersten Takte, wenn du unten eine kürzere Schleife wählst. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie gewohnt; Fills stammen ebenfalls aus den Aufnahmen. Komplexität, Swing und Halftime gibt es hier nicht, das Tempo lässt sich ändern.</p>
     <label class="fld" style="max-width:22em">Länge der Schleife<select id="gmdLen"><option value="0">ganze Aufnahme</option><option value="1">nur der 1. Takt</option><option value="2">die ersten 2 Takte</option><option value="4">die ersten 4 Takte</option><option value="8">die ersten 8 Takte</option><option value="12">die ersten 12 Takte</option><option value="16">die ersten 16 Takte</option><option value="32">die ersten 32 Takte</option></select></label>
+    <div class="row">
+      <label class="fld">Bassdrum<select id="gmdKick"><option value="0">wie gespielt</option><option value="1">anheben</option><option value="2">kräftig</option></select></label>
+      <label class="fld">Timing<select id="gmdQ"><option value="0">wie gespielt</option><option value="50">etwas gerader</option><option value="100">genau auf dem Raster</option></select></label>
+    </div>
     <label class="fld" style="max-width:22em">Sehr leise Schläge<select id="gmdMin"><option value="0">alle spielen</option><option value="10">die leisesten weglassen</option><option value="20">leise weglassen</option><option value="35">nur deutliche Schläge</option></select></label>
     <p style="margin-top:4px">Hilft, wenn der Drumcomputer leise Schläge fast so laut spielt wie laute und der Groove dadurch unruhig klingt.</p>
     <div class="row" id="realChips"></div>
@@ -374,7 +378,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 4';
+const VERSION='29.12.2026, Stand 5';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -567,7 +571,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -589,7 +593,7 @@ function mergeCfg(s,imported){
   cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
-  cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
+  cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
   if(s.swing&&typeof s.swing==='object')for(const k in STYLES)if(Number.isFinite(s.swing[k]))cfg.swing[k]=num(s.swing[k],50,75,STYLES[k].swDef);
   const p=s.pedal;
   if(p&&Array.isArray(p.slots)&&Array.isArray(p.tap)&&Array.isArray(p.hold))for(let i=0;i<4;i++){
@@ -876,17 +880,22 @@ async function gLoad(id){
   const bars=gFiles[e[1]][id];if(!Array.isArray(bars)||!bars.length)return null;
   if(!gFills)gJson('fills.json').then(f=>{gFills=f;}).catch(()=>{});
   const vs=bars.flatMap(b=>b.filter((x,i)=>i%3===2)).sort((x,y)=>x-y),p90=vs[Math.floor(vs.length*.9)]||100;
-  return{id,grp:e[1],bpm:e[3],bars,tri:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name:e[2]+' · Drummer '+e[5]};   // lauteste Schläge der Aufnahme auf etwa 112 heben
+  const ks=bars.flatMap(b=>b.filter((x,i)=>i%3===2&&b[i-1]===0)).sort((x,y)=>x-y),k90=ks[Math.floor(ks.length*.9)]||p90;
+  return{id,grp:e[1],bpm:e[3],bars,k90,tri:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name:e[2]+' · Drummer '+e[5]};   // lauteste Schläge der Aufnahme auf etwa 112 heben
 }
 function gTri(a,from){let t=0,q=0;for(let i=from;i+2<a.length;i+=3){const r=a[i]%96;
     if(r>=28&&r<36||r>=52&&r<68)t++;else if(r>=16&&r<28||r>=40&&r<52||r>=68&&r<80)q++;}       // Zwischenschläge: Triolen- und Swing-Lage gegen Sechzehntel- und Achtel-Lage
   return t+q<4?-1:t/(t+q)>.55?1:0;}                                       // 1 = triolisch, 0 = gerade, -1 = zu wenig Schläge
 const gScale=()=>[.8,1,1.15][effInt()-1];
-function gHit(b,p,d,v,gain){if(v<cfg.gmdMin)return;const s=Math.min(15,Math.floor(p/24)),voice=GV[d];if(!voice||s<0)return;b[s].push([voice,Math.max(1,Math.min(127,v*gain*gScale()*(d===0?1.2:1))),(p-s*24)/24]);}
+function gHit(b,p,d,v,gain,g,tri){
+  if(v<cfg.gmdMin)return;
+  if(cfg.gmdQ){const u=tri===1?32:24,near=Math.round(p/u)*u;p=Math.max(0,Math.min(383,Math.round(p+(near-p)*cfg.gmdQ/100)));}      // näher ans Raster: Triolen oder Sechzehntel
+  const kg=d!==0?1:cfg.gmdKick?Math.min(4,Math.max(1.2,[0,92,110][cfg.gmdKick]/(g.k90*gain))):1.2;                                 // Bassdrum: leise gespielte Aufnahmen anheben
+  const s=Math.min(15,Math.floor(p/24)),voice=GV[d];if(!voice||s<0)return;b[s].push([voice,Math.max(1,Math.min(127,v*gain*gScale()*kg)),(p-s*24)/24]);}
 const gLen=g=>cfg.gmdLen?Math.min(cfg.gmdLen,g.bars.length):g.bars.length;
 function gmdBar(){
   const g=gmd[part]||gmd.A,b=Array.from({length:16},()=>[]);
-  if(g){const a=g.bars[barNo%gLen(g)];for(let i=0;i+2<a.length;i+=3)gHit(b,a[i],a[i+1],a[i+2],g.gain);}
+  if(g){const a=g.bars[barNo%gLen(g)];for(let i=0;i+2<a.length;i+=3)gHit(b,a[i],a[i+1],a[i+2],g.gain,g,g.tri);}
   if(crashNext)b[0].push(['crash',112,0]);
   crashNext=false;return b;
 }
@@ -900,7 +909,7 @@ function gmdFill(from){
   const a=pick(pool),shift=(16-a[0])*24,f={};
   for(let s=from;s<16;s++)f[s]=[];
   const tmp=Array.from({length:16},()=>[]);
-  for(let i=1;i+2<a.length;i+=3){const p=a[i]+shift;if(p>=from*24&&p<384)gHit(tmp,p,a[i+1],a[i+2],g.gain);}
+  for(let i=1;i+2<a.length;i+=3){const p=a[i]+shift;if(p>=from*24&&p<384)gHit(tmp,p,a[i+1],a[i+2],g.gain,g,a.tri<0?g.tri:a.tri);}
   for(let s=from;s<16;s++)f[s]=tmp[s];
   return f;
 }
@@ -1354,6 +1363,7 @@ $('btnUpdate').addEventListener('click',async()=>{
       if('serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)await r.update().catch(()=>{});}}catch(e){}
   location.replace(location.pathname+'?v='+Date.now());
 });
+for(const k of['gmdKick','gmdQ']){$(k).value=cfg[k];$(k).addEventListener('change',e=>{cfg[k]=+e.target.value||0;save();});}
 $('gmdMin').value=cfg.gmdMin;$('gmdMin').addEventListener('change',e=>{cfg.gmdMin=+e.target.value||0;save();});
 $('gmdLen').value=cfg.gmdLen;
 $('gmdLen').addEventListener('change',e=>{cfg.gmdLen=+e.target.value||0;save();paint();});
