@@ -390,7 +390,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 12';
+const VERSION='29.12.2026, Stand 13';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -808,6 +808,8 @@ function startBar(){
   if(pendingStyle){
     cfg.style=pendingStyle;S=STYLES[pendingStyle];pendingStyle=null;if(pendingB!==null){cfg.styleB=pendingB;pendingB=null;}
     if(pendingFn){pendingFn();pendingFn=null;}
+    if(barNo>0)barNo=0;                                              // Neuer Stil, Song oder Groove beginnt bei Takt 1
+    if(gRestart){gRestart=false;part='A';crashNext=true;}
     newCore();if(S.steps!==16){feel='normal';feelNext=null;}
     if(pend&&pend.from!==null){const none=pend.size==='none';pend.from=none?S.steps:entry(pend.size);fill=none?null:buildFill(pend.from,pend.size);}   // Fill ans neue Raster anpassen
     afterApply();}
@@ -883,7 +885,7 @@ function clockRun(on){
    Die Daten liegen in gmd/ und werden erst geladen, wenn man die Liste öffnet oder einen Groove wählt. */
 const GV=['kick','snare','stick','hat','ohat','ride','crash','tom1','tom2','tom3','rim','hatE','phat','hhat','ohatE','bell','rideE','crashE','crash2','crash2E','tom1r','tom2r','tom3r'];
 const GNAME={rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
-let gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
+let gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
 const gJson=async f=>{const r=await fetch('gmd/'+f);if(!r.ok)throw new Error(f);return r.json();};
 async function gLoadIndex(){if(!gIndex)gIndex=(await gJson('index.json')).grooves;return gIndex;}
 async function gLoad(id){
@@ -929,9 +931,9 @@ async function gPick(id,onlyB,quiet){
   let g=null;try{g=await gLoad(id);}catch(e){}
   if(!g){if(!quiet){const m=$('realMsg');m.textContent='Dieser Groove ließ sich nicht laden. Beim ersten Mal braucht die Sammlung eine Netzverbindung.';m.className='msg bad';}return false;}
   remember();
-  setStyle('gmd',{fn(){
+  setStyle('gmd',{next:!(onlyB&&gmd.A),fn(){
     if(onlyB&&gmd.A){gmd.B=g;cfg.gmdB=id;}
-    else{gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
+    else{gRestart=run;gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
     songIdx=-1;presetIdx=-1;cfg.auto=0;cfg.bOff=0;cfg.songSwing=0;
     cfg.song=gmd.A.name+(gmd.B?' / B: '+gmd.B.name:'');}});
   if(!quiet){show('play');flash(onlyB&&gmd.A!==g?'Teil B gewählt':g.name);}
@@ -1110,7 +1112,7 @@ function setStyle(k,opt){
   if(!Object.hasOwn(STYLES,k))return;
   const b=opt?opt.b||'':'';
   const fn=opt?opt.fn:()=>{if(cfg.kAuto>=0){cfg.auto=cfg.kAuto;cfg.int=cfg.kInt;cfg.cx=cfg.kCx;cfg.kAuto=-1;}cfg.bOff=-9;cfg.song='';cfg.songSwing=0;songIdx=-1;presetIdx=-1;cfg.gmdA='';cfg.gmdB='';gmd.A=gmd.B=null;};
-  if(run&&(k!==cfg.style||b!==cfg.styleB)){pendingStyle=k;pendingB=b;pendingFn=fn;paintStyle();return;}
+  if(run&&(k!==cfg.style||b!==cfg.styleB||(opt&&opt.next))){pendingStyle=k;pendingB=b;pendingFn=fn;paintStyle();return;}
   if(run){pendingStyle=null;pendingB=null;pendingFn=null;fn();afterApply();return;}
   const old=S;cfg.styleB=b;cfg.style=k;S=STYLES[k];if(S.steps!==16)feel='normal';
   fn();if(!opt&&(cfg.bpm===old.bpm||old.real))setBpm(S.bpm);                 // Stil-Tempo nur übernehmen, wenn das Tempo noch unverändert war
