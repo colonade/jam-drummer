@@ -325,6 +325,8 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <label class="chk"><input type="checkbox" id="audioChk"><span>Schlagzeug aus diesem Gerät spielen<br><small style="color:var(--dim)">Zum Spielen ohne Drumcomputer, über Lautsprecher, Kopfhörer oder eine Box am Tablet.</small></span></label>
       <label class="fld" style="max-width:22em">Klang aus diesem Gerät<select id="soundSel"><option value="rock">Rock: großes, offenes Set</option><option value="trocken">Trocken: kleines, knappes Set</option><option value="besen">Besen: leise, mit Jazzbesen</option><option value="synth">einfacher Testton</option></select></label>
       <div class="msg" id="kitNote"></div>
+      <label class="fld" style="max-width:22em;margin-top:10px">Anschlag am Drumcomputer<select id="curveSel"><option value="0">unverändert</option><option value="1">leise Schläge leiser</option><option value="2">leise Schläge viel leiser</option></select></label>
+      <p style="margin-top:4px">Für Drumcomputer, die leise Schläge fast so laut spielen wie laute: Ghost Notes und Vorschläge treten dann zurück, laute Schläge bleiben laut. Gilt nur für MIDI, nicht für das eingebaute Schlagzeug.</p>
       <details style="margin-top:12px"><summary>Notennummern</summary><div id="notes"></div></details>
       <h3 style="margin:18px 0 6px">Feinere Klänge für „Echte Grooves"</h3>
       <label class="chk"><input type="checkbox" id="extChk"><span>Erweitertes Drum-Set mit 24 Klängen nutzen<br><small style="color:var(--dim)">Snare-Rand, getretene und halb offene Hi-Hat, Ride-Glocke, Tom-Ränder und ein zweites Crash bekommen eigene Noten. Dafür brauchst du an der Alesis SR18 ein eigenes Drum-Set, das auch die Percussion-Pads belegt. Ohne Haken spielen diese Schläge auf den nächstliegenden Grundklängen.</small></span></label>
@@ -405,7 +407,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='29.12.2026, Stand 18';
+const VERSION='29.12.2026, Stand 19';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Stile ----------
@@ -597,7 +599,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -619,7 +621,7 @@ function mergeCfg(s,imported){
   cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
-  cfg.cym=one(cfg.cym,['soft','mid','loud'],'mid');cfg.sound=one(cfg.sound,['rock','trocken','besen','synth'],'rock');cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
+  cfg.curve=one(cfg.curve,[0,1,2],0);cfg.cym=one(cfg.cym,['soft','mid','loud'],'mid');cfg.sound=one(cfg.sound,['rock','trocken','besen','synth'],'rock');cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
   if(s.swing&&typeof s.swing==='object')for(const k in STYLES)if(Number.isFinite(s.swing[k]))cfg.swing[k]=num(s.swing[k],50,75,STYLES[k].swDef);
   const p=s.pedal;
   if(p&&Array.isArray(p.slots)&&Array.isArray(p.tap)&&Array.isArray(p.hold))for(let i=0;i<4;i++){
@@ -745,7 +747,8 @@ function hit(d,v,t){
   v=Math.max(1,Math.min(127,Math.round(v+(Math.random()-.5)*Math.min(8,v*.15))));   // leise Schläge nur wenig streuen, sonst werden Ghost Notes zu laut
   const x=XV[d],d0=d,v0=v;let n;
   if(cfg.ext)n=cfg.xn[d];else{if(x){v=Math.max(1,Math.round(v*x[2]));d=x[1];}n=cfg.notes[d];}
-  if(out){const c=cfg.ch-1;try{out.send([0x90|c,n,v],t);out.send([0x80|c,n,0],t+30);}catch(e){}}
+  if(out){const c=cfg.ch-1,mv=cfg.curve?Math.max(1,Math.round(127*Math.pow(v/127,cfg.curve===2?2.4:1.6))):v;   // Anschlagskurve nur für den Drumcomputer: leise Schläge leiser
+    try{out.send([0x90|c,n,mv],t);out.send([0x80|c,n,0],t+30);}catch(e){}}
   if(cfg.audio){
     if(kit&&kit.id===cfg.sound&&ac&&sample(d0,v0,t))return;                       // eingebautes Set: kennt alle Spielweisen selbst
     synth(x&&cfg.ext?(d==='hhat'||d==='phat'||d==='bell'?d:x[1]):d,x&&cfg.ext&&d==='rim'?Math.min(127,v*1.1):v,t);}
@@ -1285,6 +1288,7 @@ $('btnMidi').addEventListener('click',()=>connect());
 $('outSel').addEventListener('change',()=>{if(midi)pickOut();});
 $('audioChk').checked=cfg.audio;
 $('audioChk').addEventListener('change',e=>{cfg.audio=e.target.checked;if(cfg.audio)initAudio();save();midiState();});
+$('curveSel').value=cfg.curve;$('curveSel').addEventListener('change',e=>{cfg.curve=+e.target.value||0;save();});
 $('soundSel').value=cfg.sound;
 $('soundSel').addEventListener('change',e=>{cfg.sound=e.target.value;save();kitNote('');if(cfg.audio){initAudio();if(cfg.sound!=='synth')loadKit(cfg.sound);}});
 for(const d in DRUMS){
