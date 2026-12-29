@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+# Jam-Drummer – Copyright (C) 2026 colonade – SPDX-License-Identifier: GPL-3.0-or-later
+"""Baut die eingebauten Schlagzeug-Sets des Jam-Drummers aus frei verfügbaren Aufnahmen (CC0, Karoryfer Samples).
+Aufruf: python3 tools/kit_build.py <Ordner mit den geklonten Quellen> kits/
+Quellen (jeweils mit: git clone --filter=blob:none --no-checkout https://github.com/sfzinstruments/<Name>):
+  karoryfer.big-rusty-drums, karoryfer.unruly-drums
+Je Spielweise werden drei Anschlagstufen (leise, mittel, laut) der ersten Aufnahme genommen, mehrere Mikrofone gemischt,
+auf Mono gebracht, vorn beschnitten, gekürzt, ausgeblendet, auf gleichen Spitzenpegel gebracht und als Ogg Vorbis gespeichert.
+Ergebnis: <id>.bin (alle Klänge hintereinander) und <id>.json (Name, Quelle, je Spielweise [Anfang, Länge] der drei Stufen)."""
+import sys, os, re, json, subprocess, collections, tempfile
+src, out = sys.argv[1], sys.argv[2]
+LEN = {'kick': .9, 'snare': 1.1, 'rim': 1.2, 'stick': .6, 'hat': .5, 'hatE': .6, 'phat': .5, 'hhat': 1.0, 'ohat': 1.8, 'ohatE': 2.0, 'ride': 2.6, 'bell': 2.6, 'rideE': 3.0,
+       'crash': 3.6, 'crashE': 3.6, 'crash2': 3.6, 'crash2E': 3.6, 'tom1': 1.3, 'tom2': 1.5, 'tom3': 1.9}
+KITS = {
+ 'rock': dict(name='Rock (Big Rusty Drums)', repo='karoryfer.big-rusty-drums', quelle='Big Rusty Drums, Karoryfer Samples, CC0',
+   v=dict(kick='k', snare='sn_center', rim='sn_rims', stick='sn_ss', hat='ht_cl', hatE='ht_cl_s', phat='ht_chik', hhat='ht_ho', ohat='ht_open', ride='rd', bell='rd_bl', rideE='rd_ed',
+          crash='cr', crash2='crs', tom1='t14', tom2='t15', tom3='t18')),
+ 'trocken': dict(name='Trocken (Unruly Drums)', repo='karoryfer.unruly-drums', quelle='Unruly Drums, Karoryfer Samples, CC0',
+   v=dict(kick='kick_clean', snare='s14_center', rim='s14_rimshot', stick='s14_sstick', hat='hh_closed_tip', hatE='hh_closed_shank', phat='hh_footchik', hhat='hh_half_tip', ohat='hh_open_tip',
+          ohatE='hh_open_shank', ride='ride_bow', bell='ride_bell', rideE='ride_edge', crash='cr_edge', crashE='cr_bow', tom1='s13_tom_clean', tom2='s14_tom_clean', tom3='s22_tom_clean')),
+ 'besen': dict(name='Besen (Unruly Drums)', repo='karoryfer.unruly-drums', quelle='Unruly Drums, Karoryfer Samples, CC0',
+   v=dict(kick='kick_clean', snare='s14_b_center', rim='s14_b_rimshot', stick='s14_sstick', hat='hh_closed_brush', hatE='hh_tight_brush', phat='hh_footchik', hhat='hh_half_brush', ohat='hh_open_brush',
+          ride='ride_brush', bell='ride_bell', crash='cr_brush', tom1='s13_b_center', tom2='s22_b_center', tom3='s22_b_edge')),
+}
+MIC = {'cl': 1.0, 'oh': .7}      # Mischung, wenn eine Aufnahme mit mehreren Mikrofonen vorliegt
+def run(*a, **k): return subprocess.run(a, check=True, capture_output=True, **k)
+for kid, K in KITS.items():
+    if len(sys.argv) > 3 and kid not in sys.argv[3:]: continue
+    repo = os.path.join(src, K['repo'])
+    tree = run('git', '-C', repo, 'ls-tree', '-r', '--name-only', 'HEAD').stdout.decode().split('\n')
+    plan = {}
+    for voice, base in K['v'].items():
+        rx = re.compile(r'(^|/)' + re.escape(base) + r'_vl(\d+)_rr1\.(flac|wav)$'); by = collections.defaultdict(list)
+        for p in tree:
+            m = rx.search(p)
+            if m and '/wet' not in p: by[int(m.group(2))].append(p)
+        if not by: sys.exit(f'{kid}: keine Aufnahme für {voice} ({base})')
+        vls = sorted(by); n = len(vls); pick = sorted({vls[max(0, round(n * .28) - 1)], vls[max(0, round(n * .62) - 1)], vls[max(0, n - 2)] if n > 3 else vls[-1]})
+        while len(pick) < 3: pick.append(pick[-1])
+        plan[voice] = [by[v] for v in pick]
+    need = sorted({p for ls in plan.values() for l in ls for p in l})
+    with tempfile.NamedTemporaryFile('w', delete=False) as f: f.write('\n'.join(need))
+    run('git', '-C', repo, 'checkout', 'HEAD', '--pathspec-from-file=' + f.name)
+    blob = bytearray(); idx = {}
+    for voice, layers in plan.items():
+        idx[voice] = []
+        for files in layers:
+            ins = []; w = []
+            for p in files:
+                ins += ['-i', os.path.join(repo, p)]; mic = os.path.basename(os.path.dirname(p)); w.append(MIC.get(mic, 1.0))
+            L = LEN[voice]
+            # Stereo oder Mono auf Mono; Stille vorn weg; kürzen; ausblenden; Spitzenpegel angleichen
+            def render(thr):
+                trim = f'silenceremove=start_periods=1:start_threshold={thr}dB:start_silence=0.002,' if thr else ''
+                fc = ''.join(f'[{i}:a]aformat=channel_layouts=mono,volume={w[i]}[m{i}];' for i in range(len(files))) + ''.join(f'[m{i}]' for i in range(len(files))) + \
+                     f'amix=inputs={len(files)}:normalize=0,{trim}atrim=0:{L},afade=t=out:st={L*.7:.3f}:d={L*.3:.3f}[a]'
+                tmp = tempfile.mktemp(suffix='.wav'); run('ffmpeg', '-y', '-v', 'error', *ins, '-filter_complex', fc, '-map', '[a]', '-ar', '44100', tmp)
+                vd = subprocess.run(['ffmpeg', '-v', 'info', '-i', tmp, '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True).stderr.decode()
+                return tmp, re.search(r'max_volume: (-?[\d.]+) dB', vd)
+            for thr in ((-26,) if voice == 'phat' else ()) + (-48, -62, 0):                                     # sehr leise Aufnahmen: Schwelle senken, notfalls nicht beschneiden
+                tmp, m = render(thr)
+                if m: break
+                os.remove(tmp)
+            peak = float(m.group(1)); og = tempfile.mktemp(suffix='.ogg')
+            run('ffmpeg', '-y', '-v', 'error', '-i', tmp, '-af', f'volume={-1.5 - peak:.2f}dB', '-c:a', 'libvorbis', '-q:a', '4', og)
+            b = open(og, 'rb').read(); idx[voice].append([len(blob), len(b)]); blob += b; os.remove(tmp); os.remove(og)
+    open(os.path.join(out, kid + '.bin'), 'wb').write(blob)
+    json.dump({'name': K['name'], 'quelle': K['quelle'], 'voices': idx}, open(os.path.join(out, kid + '.json'), 'w'), separators=(',', ':'))
+    print(kid, len(idx), 'Spielweisen,', len(blob) // 1024, 'KB')
