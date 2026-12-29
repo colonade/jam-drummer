@@ -12,8 +12,8 @@ Umgewandelt mit `tools/gmd_convert.py`:
 
 - Enthalten sind nur Aufnahmen im 4/4-Takt: 409 Grooves (Kennzeichnung „beat", mindestens vier ganze Takte) und 646 Fills.
 - Die MIDI-Dateien wurden in JSON umgeschrieben: je Takt eine Liste aus Position (in 1/384 Takt), Instrument und Anschlagstärke.
-- Die Notennummern des Roland-Schlagzeugs wurden auf zehn Instrumente zusammengefasst (zum Beispiel Snare-Fell und Snare-Rand zu „Snare"); die getretene Hi-Hat ist um 40 % leiser eingetragen.
+- Die 22 Notennummern des Roland-Schlagzeugs sind als 23 Spielweisen eingetragen: Die Unterscheidungen des Originals (Fell und Rand, Fläche und Kante, Glocke, getretene Hi-Hat) bleiben erhalten. Zusätzlich gilt ein als offen notierter Hi-Hat-Schlag als „halb offen“, wenn der Controller 4 (Hi-Hat-Pedal) unmittelbar davor bei 16 oder höher stand.
 - Unvollständige Takte am Ende und leere Takte am Anfang wurden entfernt. Bei Fills wurde ein Schlussschlag auf der folgenden Eins entfernt.
-- Tempoangabe, Stilbezeichnung und Drummer-Nummer stammen aus `info.csv`. Controller-Daten (Öffnungsgrad der Hi-Hat) und Audiodateien sind nicht enthalten.
+- Tempoangabe, Stilbezeichnung und Drummer-Nummer stammen aus `info.csv`. Die Controller-Daten selbst und die Audiodateien sind nicht enthalten.
 
 Diese Daten stehen weiter unter CC BY 4.0. Der Programmcode des Jam-Drummers steht unter GPL-3.0-or-later.
