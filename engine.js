@@ -7,7 +7,7 @@
    Kontext x: S = Stil von Teil A, styleB = Stil von Teil B (oder null), part 'A'|'B', barNo (unter 0 = Vorlauf),
    mode 'play'|'break'|'pause', feel 'normal'|'half'|'double', E Energie 1–3, C Komplexität 1–5, vs Lautstärkefaktor,
    bpm, cym 'soft'|'mid'|'loud', start, countSnd, crash (Crash auf der Eins vorgemerkt),
-   groove und fills (aufgezeichneter Groove des Teils und Fill-Sammlung), gset {q, kick, min, len}.
+   groove und fills (aufgezeichneter Groove des Teils und Fill-Sammlung), gset {q, kick, min, len}, gfill (Fills von selbst, 0–3).
    Ein aufgezeichneter Groove muss einmal durch weigh() gelaufen sein, damit die Komplexität auf ihn wirkt.
 
    Ein Takt ist ein Feld mit einem Eintrag je Rasterschritt; jeder Eintrag ist eine Liste von Schlägen
@@ -188,7 +188,9 @@ function gTri(a,from){let t=0,q=0;for(let i=from;i+2<a.length;i+=3){const r=a[i]
     if(r>=28&&r<36||r>=52&&r<68)t++;else if(r>=16&&r<28||r>=40&&r<52||r>=68&&r<80)q++;}       // Zwischenschläge: Triolen- und Swing-Lage gegen Sechzehntel- und Achtel-Lage
   return t+q<4?-1:t/(t+q)>.55?1:0;}                                       // 1 = triolisch, 0 = gerade, -1 = zu wenig Schläge
 const gScale=E=>[.8,1,1.15][E-1];
-const gLen=(g,len)=>len?Math.min(len,g.bars.length):g.bars.length;
+/* Länge der Schleife in Takten und der Takt der Aufnahme, der an Stelle n der Schleife spielt */
+const gLen=(g,len)=>{const n=(g.core||g.bars).length;return len?Math.min(len,n):n;};
+const gBarAt=(g,len,n)=>{const k=n%gLen(g,len);return g.core?g.core[k]:k;};
 function gHit(x,b,p,d,v,gain,g,tri){
   const G=x.gset;
   if(G.q){const u=tri===1?32:24,near=Math.round(p/u)*u;p=Math.max(0,Math.min(383.75,p+(near-p)*G.q/100));}      // näher ans Raster: Triolen oder Sechzehntel
@@ -208,7 +210,8 @@ function gHit(x,b,p,d,v,gain,g,tri){
    - Bassdrum: kräftige Schläge auf den Zählzeiten bleiben immer; die übrigen zählen 1,3-fach, gehen also zuletzt.
    - Crash bleibt immer.
    Stufe 4 nimmt damit vor allem Ghost Notes weg, Stufe 3 die Sechzehntel im Becken und leise Bassdrum-Vorschläge,
-   Stufe 2 weitere Zwischenschläge von Bassdrum und Snare, Stufe 1 lässt das Gerüst mit Vierteln im Becken. */
+   Stufe 2 weitere Zwischenschläge von Bassdrum und Snare, Stufe 1 lässt das Gerüst mit Vierteln im Becken.
+   Gezählt wird über die Takte der Schleife (g.core, siehe shape). */
 const THIN=[.68,.55,.42,.30],THIN_KICK=[.70,.42,.25,.20];                   // Schwellen der Stufen 1 bis 4; die Bassdrum gibt erst auf den unteren Stufen ab
 const G_KEEP=new Set([6,17,18,19]),G_TIME=new Set([3,4,5,11,12,13,14,15,16]),G_OPEN=new Set([4,13,14]),G_SNARE=new Set([1,2,10]);   // Nummern wie in GV
 const p90=a=>{a=[...a].sort((x,y)=>x-y);return a[Math.floor(a.length*.9)]||100;};
@@ -228,11 +231,36 @@ function weigh(g){
     return w;});
   /* Becken dürfen nicht verschwinden: Bleiben auf einer Stufe im Schnitt weniger als zwei Zeit-Schläge pro Takt übrig
      (etwa bei einer Hi-Hat nur auf den Achteln dazwischen), gilt für die Becken dieses Grooves die Schwelle der Stufe darüber. */
-  const t=[];g.bars.forEach((a,b)=>{for(let i=0;i+2<a.length;i+=3)if(G_TIME.has(a[i+1]))t.push(g.w[b][i/3]);});
-  const per=T=>t.filter(x=>x>=T).length/g.bars.length;
+  shape(g);
+  const t=[];g.core.forEach(b=>{const a=g.bars[b];for(let i=0;i+2<a.length;i+=3)if(G_TIME.has(a[i+1]))t.push(g.w[b][i/3]);});
+  const per=T=>t.filter(x=>x>=T).length/g.core.length;
   g.tk=[0,0,0,0];
   for(let c=3;c>=0;c--){const up=c===3?0:g.tk[c+1];g.tk[c]=per(0)>=3&&per(THIN[c])<2?up:THIN[c];}
   return g;
+}
+/* Kerntakte und Fill-Takte einer Aufnahme. Ein Schlagzeuger streut in eine Aufnahme Fills und Ausbrüche ein; läuft die Aufnahme
+   als Schleife, kehren sie an immer derselben, oft unpassenden Stelle wieder. Deshalb bekommt jeder Takt eine Neuheit:
+   wie stark er vom üblichen Takt der Aufnahme abweicht, gemessen an Snare- und Tom-Schlägen (mehr = Fill) und am Becken (fehlt = Fill).
+   Takte mit hoher Neuheit (g.own) laufen nicht in der Schleife mit, sondern dienen als Fills am Phrasenende; die übrigen (g.core)
+   bilden in ihrer Reihenfolge die Schleife. Weicht mehr als die Hälfte der Takte ab, gibt es keinen üblichen Takt: Dann bleibt alles in der Schleife. */
+function shape(g){
+  const n=g.bars.map(a=>{let t=0,f=0;for(let i=0;i+2<a.length;i+=3){const d=a[i+1];if(G_TIME.has(d))t++;else if(d!==0&&!G_KEEP.has(d))f++;}return{t,f};});
+  const med=k=>{const v=n.map(x=>x[k]).sort((a,b)=>a-b);return v[v.length>>1];},mt=med('t'),mf=med('f');
+  g.nov=n.map(x=>Math.max(0,(x.f-mf)/Math.max(4,mf),mt>=3?(mt-x.t)/mt:0));
+  let fb=n.map(x=>(x.f>=mf+3&&x.f>=1.6*mf)||(mt>=3&&x.t<=.4*mt&&x.f>=4));
+  if(fb.filter(f=>!f).length<Math.max(2,g.bars.length/2))fb=fb.map(()=>false);
+  g.core=[];g.own=[];fb.forEach((f,b)=>(f?g.own:g.core).push(b));
+  // Fallen Fill-Takte heraus, soll die Schleife trotzdem eine gerade Form haben: unter acht Takten 1, 2 oder 4, darüber ein Vielfaches von vier
+  if(g.own.length){const c=g.core.length;g.core=g.core.slice(0,c>=8?c-c%4:c>=4?4:c>=2?2:1);}
+  return g;
+}
+/* Wie heftig ist ein Fill aus der Sammlung? Schläge pro Schritt, gewichtet mit Anschlag und Tom-Anteil. Damit wählt die Engine
+   an kleinen Phrasengrenzen ruhige und an großen kräftige Fills. Der Wert wird am Fill gemerkt. */
+const G_TOM=new Set([7,8,9,20,21,22]);
+function fillInt(a){
+  if(a.int===undefined){let n=0,v=0,t=0;for(let i=1;i+2<a.length;i+=3){n++;v+=a[i+2];if(G_TOM.has(a[i+1]))t++;}
+    a.int=n?n/Math.max(1,a[0])*(.6+.4*v/n/127)*(1+.5*t/n):0;}
+  return a.int;
 }
 /* Spielt dieser Schlag auf Stufe C mit? */
 const gKeeps=(g,b,i,d,C)=>C>=5||!g.w||g.w[b][i]>=(d===0?THIN_KICK:G_TIME.has(d)?g.tk:THIN)[C-1];
@@ -272,7 +300,7 @@ function create(seed){
   }
   function gmdBar(x){
     const g=x.groove,b=Array.from({length:16},()=>[]);
-    if(g){const n=x.barNo%gLen(g,x.gset.len),a=g.bars[n];for(let i=0;i+2<a.length;i+=3)if(gKeeps(g,n,i/3,a[i+1],x.C))gHit(x,b,a[i],a[i+1],a[i+2],g.gain,g,g.tri);}
+    if(g){const n=gBarAt(g,x.gset.len,x.barNo),a=g.bars[n];for(let i=0;i+2<a.length;i+=3)if(gKeeps(g,n,i/3,a[i+1],x.C))gHit(x,b,a[i],a[i+1],a[i+2],g.gain,g,g.tri);}
     if(x.crash)b[0].push(['crash',112,0]);
     return{bar:b,crashUsed:true};
   }
@@ -300,13 +328,26 @@ function create(seed){
     for(let s=0;s<n;s++){b[s]=playable(b[s]);b[s].forEach(h=>{if((h[0]==='hat'||h[0]==='ride')&&h[1]<100)h[1]=100-(100-h[1])*.8;if(CYMS.has(h[0]))h[1]*=CYMVOL[x.cym]||.86;h[1]*=vs;});}
     return{bar:b,crashUsed:true};
   }
-  /* Fill aus dem Datensatz, ans Taktende gelegt; ohne geladene Fills erzeugt die Engine selbst einen */
-  function gmdFill(x,from){
-    const g=x.groove,F=x.fills;if(!F||!g)return null;
+  /* Fill zu einem aufgezeichneten Groove, ans Taktende gelegt. Hat die Aufnahme eigene Fill-Takte, kommt in der Hälfte der Fälle
+     das Ende eines solchen Takts: derselbe Schlagzeuger, dasselbe Gefühl. Sonst ein Fill aus der Sammlung; want wählt daraus
+     das ruhige (0), mittlere (1) oder kräftige (2) Drittel, ohne want irgendeines. Ohne geladene Sammlung erzeugt die Engine selbst einen. */
+  function gmdFill(x,from,want){
+    const g=x.groove,F=x.fills;if(!g)return null;
+    const tail=b=>{let n=0;const a=g.bars[b];for(let i=0;i+2<a.length;i+=3)if(a[i]>=from*24&&a[i+1]!==0&&!G_TIME.has(a[i+1])&&!G_KEEP.has(a[i+1]))n++;return n;};
+    const mine=(g.own||[]).filter(b=>tail(b)>=3);
+    if(mine.length&&(!F||rnd()<.5)){
+      const a=g.bars[pick(mine)],f={},tmp=Array.from({length:16},()=>[]);
+      for(let i=0;i+2<a.length;i+=3)if(a[i]>=from*24)gHit(x,tmp,a[i],a[i+1],a[i+2],g.gain,g,g.tri);
+      for(let s=from;s<16;s++)f[s]=tmp[s];
+      return f;
+    }
+    if(!F)return null;
     const need=16-from,fits=a=>{if(a.tri===undefined)a.tri=gTri(a,1);return g.tri<0||a.tri<0||a.tri===g.tri;};
     const own=(F[g.grp]||[]).filter(fits),any=Object.values(F).flat();
     const all=own.length>=4?own:any.filter(fits).length>=4?any.filter(fits):any;      // Fills müssen zum Gefühl passen: triolisch oder gerade
-    const fit=all.filter(a=>a[0]>=need&&a[0]<=16),pool=fit.length?fit:all;if(!pool.length)return null;
+    const sounds=a=>{let n=0;for(let i=1;i+2<a.length;i+=3)if(a[i]+(16-a[0])*24>=from*24)n++;return n>=2;};   // im gespielten Stück muss etwas zu hören sein
+    const fit=all.filter(a=>a[0]>=need&&a[0]<=16&&sounds(a));let pool=fit.length?fit:all;if(!pool.length)return null;
+    if(want!==undefined&&pool.length>=6){const by=[...pool].sort((p,q)=>fillInt(p)-fillInt(q)),k=Math.floor(by.length/3);pool=by.slice(want*k,want===2?by.length:(want+1)*k);}
     const a=pick(pool),shift=(16-a[0])*24,f={};
     for(let s=from;s<16;s++)f[s]=[];
     const tmp=Array.from({length:16},()=>[]);
@@ -315,9 +356,9 @@ function create(seed){
     return f;
   }
   /* Liefert ein Objekt Schritt -> Schläge für die Schritte ab from */
-  function buildFill(x,from,size){
+  function buildFill(x,from,size,want){
     const S=x.S;
-    if(S.real){const f=gmdFill(x,from);if(f)return f;}
+    if(S.real){const f=gmdFill(x,from,want);if(f)return f;}
     const C=x.C,vs=x.vs,lib=CELLS[S.cells],len=S.steps-from;
     const cand=l=>{const c=C<=2?l.filter(t=>t.includes('.')):l;return pick(c.length?c:l);};
     let str=size==='full'?cand(S.pre||lib.pre)+cand(lib.half):cand(lib[size]);
@@ -337,13 +378,24 @@ function create(seed){
     }
     return f;
   }
+  /* Phrasenbogen für aufgezeichnete Grooves: Phrasen von vier Takten, die sich zu acht und sechzehn gruppieren. Am Ende einer Phrase
+     kommt mit einer Wahrscheinlichkeit ein Fill, die mit der Bedeutung der Grenze steigt (nach 4, 8, 16 Takten) und mit x.gfill
+     (0 aus, 1 selten, 2 öfter, 3 oft). Größere Grenzen bekommen längere und kräftigere Fills. Liefert null oder {size, want}
+     für den Takt x.barNo, der gleich beginnt. */
+  const FILL_P=[[0,.35,1],[.15,.7,1],[.4,1,1]];
+  function autoFill(x){
+    if(!x.S.real||!x.groove||!x.gfill||x.barNo<0||(x.barNo+1)%4)return null;
+    const lvl=(x.barNo+1)%16===0?2:(x.barNo+1)%8===0?1:0,p=FILL_P[x.gfill-1][lvl];
+    if(!p||rnd()>=p)return null;
+    return{size:lvl===0||x.E===1?'tiny':'half',want:lvl};
+  }
   return{
     get seed(){return seed;},
     reseed(s){seed=s>>>0;rnd=rng(seed);core={};},
     hasCore:()=>!!core.A,
-    newCore,makeBar,buildFill
+    newCore,makeBar,buildFill,autoFill
   };
 }
 
-return{STYLES,STYLE_KEYS,CELLS,GV,CX_NAME,CX_REAL,THIN,rng,gTri,gLen,weigh,gKeeps,playable,create};
+return{STYLES,STYLE_KEYS,CELLS,GV,CX_NAME,CX_REAL,THIN,rng,gTri,gLen,gBarAt,weigh,fillInt,gKeeps,playable,create};
 });

@@ -85,33 +85,47 @@ for (const k of E.STYLE_KEYS) {
       const g = { id: e[0], grp, bars: bars.map(b => b.map((v, i) => i % 3 ? v : v / res)), k90: 100, gain: 1 }; g.tri = E.gTri(g.bars.slice(0, 8).flat(), 0);
       E.weigh(g);
       const eng = E.create(1), o = { groove: g, fills, C: 5 }; n++;
-      g.bars.forEach((a, barNo) => {
-        const bar = eng.makeBar(ctx('gmd', { ...o, barNo })).bar, count = bar.reduce((t, h) => t + h.length, 0);
+      // Kerntakte und Fill-Takte teilen die Aufnahme auf; die Schleife hat eine gerade Form
+      ok([...g.core, ...g.own].every(b => b >= 0 && b < g.bars.length) && new Set([...g.core, ...g.own]).size === g.core.length + g.own.length && g.core.length >= 1 && g.nov.length === g.bars.length, `Groove ${e[0]}: Kern- und Fill-Takte stimmen nicht`);
+      if (g.own.length) ok(g.core.length % 4 === 0 || [1, 2].includes(g.core.length), `Groove ${e[0]}: Schleife aus ${g.core.length} Takten`); else ok(g.core.length === g.bars.length, `Groove ${e[0]}: ohne Fill-Takte fehlen Takte in der Schleife`);
+      ok(E.gLen(g, 0) === g.core.length && E.gLen(g, 2) === Math.min(2, g.core.length), `Groove ${e[0]}: Länge der Schleife`);
+      g.core.forEach((src, barNo) => {
+        const a = g.bars[src], bar = eng.makeBar(ctx('gmd', { ...o, barNo })).bar, count = bar.reduce((t, h) => t + h.length, 0);
         if (n % 20 === 0) hash.update(JSON.stringify(bar));
         ok(bar.length === 16 && count === a.length / 3, `Groove ${e[0]}, Takt ${barNo}: ${count} statt ${a.length / 3} Schläge`);
         bar.forEach(hits => hits.forEach(h => ok(VOICES.has(h[0]) && h[1] >= 1 && h[1] <= 127 && h[2] >= 0 && h[2] < 1, `Groove ${e[0]}, Takt ${barNo}: ${JSON.stringify(h)}`)));
       });
       // Ausdünnen: Stufe 5 spielt alles, jede Stufe darunter nimmt nur weg, und es bleibt ein Gerüst stehen
       ok(g.w.length === g.bars.length && g.w.every((w, b) => w.length === g.bars[b].length / 3 && w.every(v => v >= 0 && v <= 1)), `Groove ${e[0]}: Wichtigkeiten passen nicht zu den Schlägen`);
-      const kept = C => g.bars.map((a, barNo) => eng.makeBar(ctx('gmd', { ...o, C, barNo })).bar.map(h => h.map(x => x[0] + x[2]).sort().join()));
+      const kept = C => g.core.map((a, barNo) => eng.makeBar(ctx('gmd', { ...o, C, barNo })).bar.map(h => h.map(x => x[0] + x[2]).sort().join()));
       const isTime = d => /hat|ride|bell/.test(d), count = (k, f) => k.reduce((t, bar) => t + bar.reduce((u, h) => u + (h ? h.split(',').filter(f).length : 0), 0), 0);
       let above = kept(5); const full = above, all = count(full, () => true);
       for (let C = 4; C >= 1; C--) {
         const now = kept(C);
         ok(now.every((bar, b) => bar.every((h, s) => !h || h.split(',').every(x => above[b][s].split(',').includes(x)))), `Groove ${e[0]}: Stufe ${C} spielt Schläge, die Stufe ${C + 1} nicht spielt`);
-        if (count(full, isTime) / g.bars.length >= 3) ok(count(now, isTime) / g.bars.length >= 2, `Groove ${e[0]}: auf Stufe ${C} bleibt vom Becken zu wenig übrig`);
+        if (count(full, isTime) / g.core.length >= 3) ok(count(now, isTime) / g.core.length >= 2, `Groove ${e[0]}: auf Stufe ${C} bleibt vom Becken zu wenig übrig`);
         above = now;
       }
       const least = count(above, () => true); thin.push(least / all);
-      ok(least > 0 && count(above, d => d.startsWith('kick')) + count(above, d => /^(snare|rim|stick)/.test(d)) > 0, `Groove ${e[0]}: auf Stufe 1 bleibt weder Bassdrum noch Snare`);
-      if (n % 20 === 0) for (const from of [8, 12]) {
-        const f = eng.buildFill(ctx('gmd', o), from, 'half'), steps = Object.keys(f).map(Number);
+      const drums = k => count(k, d => d.startsWith('kick')) + count(k, d => /^(snare|rim|stick)/.test(d));
+      ok(least > 0 && (drums(above) > 0 || drums(full) === 0), `Groove ${e[0]}: auf Stufe 1 bleibt weder Bassdrum noch Snare`);
+      if (n % 5 === 0) for (const from of [8, 12]) for (const want of [undefined, 0, 1, 2]) {
+        const f = eng.buildFill(ctx('gmd', o), from, 'half', want), steps = Object.keys(f).map(Number);
         ok(steps.length === 16 - from && steps.every(s => s >= from && s < 16) && steps.some(s => f[s].length), `Groove ${e[0]}: Fill ab Schritt ${from} stimmt nicht`);
       }
     }
   }
   sums.gmd = hash.digest('hex').slice(0, 16);
   ok(n === idx.grooves.length, 'nicht alle Grooves geprüft');
+  // Sammlung: kräftig gewählte Fills sind im Mittel heftiger als ruhig gewählte
+  { const all = Object.values(fills).flat().map(E.fillInt).sort((a, b) => a - b); ok(all.every(v => v >= 0) && all[all.length - 1] > all[0], 'Heftigkeit der Fills fehlt'); }
+  // Phrasenbogen: Fills nur am Phrasenende, an großen Grenzen häufiger, ohne Einstellung keine
+  { const g = { id: 't', grp: 'rock', bars: [[0, 0, 100, 96, 1, 100]], k90: 100, gain: 1, tri: 0 }; E.weigh(g);
+    for (const gfill of [0, 1, 2, 3]) { const eng = E.create(11), hits = [0, 0, 0];
+      for (let barNo = 0; barNo < 1600; barNo++) { const r = eng.autoFill(ctx('gmd', { groove: g, gfill, barNo }));
+        if (r) { ok((barNo + 1) % 4 === 0, `Fill mitten in der Phrase (Takt ${barNo})`); ok(['tiny', 'half'].includes(r.size) && r.want === ((barNo + 1) % 16 === 0 ? 2 : (barNo + 1) % 8 === 0 ? 1 : 0), 'Fill-Größe passt nicht zur Grenze'); hits[r.want]++; } }
+      ok(gfill ? hits[2] === 100 && hits[1] / 100 >= hits[0] / 200 : hits.every(h => !h), `Fills von selbst, Einstellung ${gfill}: ${hits}`);
+      ok(eng.autoFill(ctx('rock', { gfill: 3, barNo: 15 })) === null && eng.autoFill(ctx('gmd', { groove: g, gfill: 3, barNo: -1 })) === null, 'Fill von selbst außerhalb echter Grooves'); } }
   thin.sort((a, b) => a - b); console.log(`Ausdünnen: Auf Stufe 1 bleiben im Mittel ${Math.round(thin[thin.length >> 1] * 100)} % der Schläge (kleinster Wert ${Math.round(thin[0] * 100)} %).`); }
 
 // 6. Vergleich mit den festgehaltenen Takten: fällt auf, sobald sich das Erzeugte ändert
