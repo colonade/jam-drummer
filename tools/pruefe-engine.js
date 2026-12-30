@@ -74,22 +74,36 @@ for (const k of E.STYLE_KEYS) {
   r = eng.makeBar(ctx(k, { mode: 'break', crash: true })); ok(!r.crashUsed && r.bar.every((h, s) => (s % z.spb === 0) === (h.length === 2)), `${k}: Break stimmt nicht`);
 }
 
-// 5. Aufgezeichnete Grooves: jeder Schlag der Aufnahme kommt an, mit Versatz innerhalb seines Schritts
+// 5. Aufgezeichnete Grooves: auf Stufe 5 kommt jeder Schlag der Aufnahme an, mit Versatz innerhalb seines Schritts
 { const G = path.join(__dirname, '..', 'gmd'), idx = JSON.parse(fs.readFileSync(path.join(G, 'index.json'), 'utf8')), res = idx.res || 1;
   const fills = JSON.parse(fs.readFileSync(path.join(G, 'fills.json'), 'utf8')); for (const g in fills) for (const a of fills[g]) for (let i = 1; i < a.length; i += 3) a[i] /= res;
-  const hash = crypto.createHash('sha256'); let n = 0;
+  const hash = crypto.createHash('sha256'), thin = []; let n = 0;
   for (const grp of [...new Set(idx.grooves.map(e => e[1]))]) {
     const file = JSON.parse(fs.readFileSync(path.join(G, grp + '.json'), 'utf8'));
     for (const e of idx.grooves.filter(e => e[1] === grp)) {
       const bars = file[e[0]]; ok(Array.isArray(bars) && bars.length > 0, `Groove ${e[0]} fehlt in ${grp}.json`); if (!Array.isArray(bars)) continue;
       const g = { id: e[0], grp, bars: bars.map(b => b.map((v, i) => i % 3 ? v : v / res)), k90: 100, gain: 1 }; g.tri = E.gTri(g.bars.slice(0, 8).flat(), 0);
-      const eng = E.create(1), o = { groove: g, fills }; n++;
+      E.weigh(g);
+      const eng = E.create(1), o = { groove: g, fills, C: 5 }; n++;
       g.bars.forEach((a, barNo) => {
         const bar = eng.makeBar(ctx('gmd', { ...o, barNo })).bar, count = bar.reduce((t, h) => t + h.length, 0);
         if (n % 20 === 0) hash.update(JSON.stringify(bar));
         ok(bar.length === 16 && count === a.length / 3, `Groove ${e[0]}, Takt ${barNo}: ${count} statt ${a.length / 3} Schläge`);
         bar.forEach(hits => hits.forEach(h => ok(VOICES.has(h[0]) && h[1] >= 1 && h[1] <= 127 && h[2] >= 0 && h[2] < 1, `Groove ${e[0]}, Takt ${barNo}: ${JSON.stringify(h)}`)));
       });
+      // Ausdünnen: Stufe 5 spielt alles, jede Stufe darunter nimmt nur weg, und es bleibt ein Gerüst stehen
+      ok(g.w.length === g.bars.length && g.w.every((w, b) => w.length === g.bars[b].length / 3 && w.every(v => v >= 0 && v <= 1)), `Groove ${e[0]}: Wichtigkeiten passen nicht zu den Schlägen`);
+      const kept = C => g.bars.map((a, barNo) => eng.makeBar(ctx('gmd', { ...o, C, barNo })).bar.map(h => h.map(x => x[0] + x[2]).sort().join()));
+      const isTime = d => /hat|ride|bell/.test(d), count = (k, f) => k.reduce((t, bar) => t + bar.reduce((u, h) => u + (h ? h.split(',').filter(f).length : 0), 0), 0);
+      let above = kept(5); const full = above, all = count(full, () => true);
+      for (let C = 4; C >= 1; C--) {
+        const now = kept(C);
+        ok(now.every((bar, b) => bar.every((h, s) => !h || h.split(',').every(x => above[b][s].split(',').includes(x)))), `Groove ${e[0]}: Stufe ${C} spielt Schläge, die Stufe ${C + 1} nicht spielt`);
+        if (count(full, isTime) / g.bars.length >= 3) ok(count(now, isTime) / g.bars.length >= 2, `Groove ${e[0]}: auf Stufe ${C} bleibt vom Becken zu wenig übrig`);
+        above = now;
+      }
+      const least = count(above, () => true); thin.push(least / all);
+      ok(least > 0 && count(above, d => d.startsWith('kick')) + count(above, d => /^(snare|rim|stick)/.test(d)) > 0, `Groove ${e[0]}: auf Stufe 1 bleibt weder Bassdrum noch Snare`);
       if (n % 20 === 0) for (const from of [8, 12]) {
         const f = eng.buildFill(ctx('gmd', o), from, 'half'), steps = Object.keys(f).map(Number);
         ok(steps.length === 16 - from && steps.every(s => s >= from && s < 16) && steps.some(s => f[s].length), `Groove ${e[0]}: Fill ab Schritt ${from} stimmt nicht`);
@@ -97,7 +111,8 @@ for (const k of E.STYLE_KEYS) {
     }
   }
   sums.gmd = hash.digest('hex').slice(0, 16);
-  ok(n === idx.grooves.length, 'nicht alle Grooves geprüft'); }
+  ok(n === idx.grooves.length, 'nicht alle Grooves geprüft');
+  thin.sort((a, b) => a - b); console.log(`Ausdünnen: Auf Stufe 1 bleiben im Mittel ${Math.round(thin[thin.length >> 1] * 100)} % der Schläge (kleinster Wert ${Math.round(thin[0] * 100)} %).`); }
 
 // 6. Vergleich mit den festgehaltenen Takten: fällt auf, sobald sich das Erzeugte ändert
 if (write) { fs.writeFileSync(REF, JSON.stringify(sums, null, 1) + '\n'); console.log('Vergleichswerte neu geschrieben: ' + path.relative(process.cwd(), REF)); }

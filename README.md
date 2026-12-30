@@ -14,7 +14,7 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 
 - **Spielen:** Die Bühnenanzeige trägt die Farbe des Teils (A gelb, B blau) und zeigt Takt in der Phrase, Zählzeit und was als Nächstes kommt. Daneben Tempo, Dichte, Halftime/Doubletime und Stilwahl, darunter die Aktionen.
 - **Songs:** 55 Songvorlagen (The Doors, The Beatles, The Rolling Stones, The Police, Pixies, The Velvet Underground, Air, B.B. King, Stevie Wonder, Herbie Hancock). Eine Vorlage stellt nur Stil, Tempo, Swing, Energie, Komplexität und Fill-Abstand ein; sie spielt keine Aufnahme nach. Tempi stammen überwiegend aus Tempo-Datenbanken, Stilzuordnung und Swing sind Einschätzungen.
-- **Echte Grooves:** 433 Aufnahmen echter Schlagzeuger aus dem Groove MIDI Dataset, nach Stil sortiert, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge; ein zweiter lässt sich als Teil B wählen, der Stern merkt Favoriten. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie sonst, die Fills stammen ebenfalls aus den Aufnahmen. Komplexität, Swing und Halftime gibt es in diesem Modus nicht. Die Daten werden beim ersten Öffnen nachgeladen.
+- **Echte Grooves:** 433 Aufnahmen echter Schlagzeuger aus dem Groove MIDI Dataset, nach Stil sortiert, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge; ein zweiter lässt sich als Teil B wählen, der Stern merkt Favoriten. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie sonst, die Fills stammen ebenfalls aus den Aufnahmen. Die Komplexität dünnt die Aufnahme aus (siehe unten); Swing und Halftime gibt es in diesem Modus nicht. Die Daten werden beim ersten Öffnen nachgeladen.
 - **Eingebautes Schlagzeug:** Drei Sets aus echten Aufnahmen (Rock, Trocken, Besen) spielen direkt aus dem Gerät, ohne Drumcomputer. Sie kennen alle 23 Spielweisen der echten Grooves, haben drei Anschlagstufen und eine Hi-Hat, die sich abschneidet. Die Aufnahmen stammen von Karoryfer Samples (CC0); siehe [kits/LIZENZ.md](kits/LIZENZ.md).
 - **Feinere Klänge:** Die Aufnahmen unterscheiden 23 Spielweisen (Snare-Rand, getretene und halb offene Hi-Hat, Ride-Glocke, Tom-Ränder, zweites Crash). Mit einem eigenen Drum-Set an der Alesis SR18, das auch die zwölf Percussion-Pads belegt, bekommt jede eine eigene Note; ohne dieses Set spielen sie auf den zehn Grundklängen. Die App kann außerdem das Drum-Set an der SR18 per Bank- und Programmwechsel wählen. Anleitung: [docs/sr18-erweitertes-set.md](docs/sr18-erweitertes-set.md).
 - **Groove:** Swing oder Shuffle-Tiefe, Timing (exakt, leicht menschlich, menschlich), Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen.
@@ -48,6 +48,18 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
   Die Reihenfolge folgt Schlagzeug-Lehrplänen und dem, was Bassisten brauchen: zuerst wächst das Becken, dann kommen Ghost Notes, die Bassdrum zuletzt und am wenigsten. Backbeat und Grundfigur bleiben auf jeder Stufe stehen.
 
   Zusatzschläge sind leiser als die Grundfigur, damit der Bass sich an der Grundfigur orientieren kann.
+
+  Bei echten Grooves hat die Komplexität eine eigene Einstellung, die beim Wechsel des Grooves erhalten bleibt. Dort fügt sie nichts hinzu, sondern lässt weg; was stehen bleibt, behält Timing und Anschlag der Aufnahme:
+
+  | Stufe | Was noch spielt |
+  |---|---|
+  | 5 alles | die Aufnahme, wie sie gespielt wurde (Vorgabe) |
+  | 4 | ohne Ghost Notes und andere leise Zwischenschläge von Snare und Toms |
+  | 3 | zusätzlich ohne Sechzehntel im Becken |
+  | 2 | zusätzlich ohne die Bassdrum-Schläge auf Sechzehnteln und ohne leise Bassdrum-Schläge auf den Achteln dazwischen |
+  | 1 Gerüst | Viertel im Becken, Backbeat und Akzente, kräftige Bassdrum auf den Zählzeiten |
+
+  Dafür bekommt jeder Schlag beim Laden eine Wichtigkeit aus seiner Lage im Takt, seinem Anschlag und seinem Instrument; jede Stufe hat eine Schwelle. Kräftige Snare-Schläge, kräftige Bassdrum auf den Zählzeiten und Crashs bleiben immer. Spielt das Becken einer Aufnahme nur zwischen den Zählzeiten, bleibt es auch auf den unteren Stufen stehen. Fills werden nicht ausgedünnt. Die Regeln stehen in `engine.js` bei `weigh`.
 - **Halftime / Doubletime:** für alle Stile im 4/4-Sechzehntelraster.
 
 Stile: Rock, Funk, 16tel-Shuffle, Halftime-Shuffle, Disco, Soul, Train, Reggae, Bossa, Tom-Groove, Shuffle, Slow Blues, 6/8, 3/4. Der 16tel-Shuffle läuft auf einem Sextolenraster (Hi-Hat auf dem ersten und dritten Teilschlag jeder Achteltriole, Ghost Notes auf dem mittleren); die Shuffle-Tiefe ist einstellbar. Ein Halftime-Gefühl gibt der Schalter Halftime in allen Stilen mit Sechzehntelraster. In Songvorlagen kann Teil B einen anderen Stil spielen als Teil A (zum Beispiel Reggae-Strophe und Rock-Refrain).
@@ -90,4 +102,4 @@ Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) un
 ## Prüfen
 
 - `node tools/pruefe-tabellen.js` prüft die Stil-, Fill- und Songtabellen (Schritte im Raster, Fill-Längen, gültige Vorlagen).
-- `node tools/pruefe-engine.js` prüft die Groove-Engine: gleicher Startwert ergibt gleiche Takte, Grundfigur der Bassdrum und Backbeat bleiben auf jeder Stufe stehen, höchstens zwei Hände je Schlag, Fills nur ab ihrem Einstieg, und jeder Schlag der aufgezeichneten Grooves kommt an. Außerdem vergleicht das Skript die erzeugten Takte mit festgehaltenen Werten in `tools/engine-referenz.json` und meldet, sobald sich etwas ändert. Ist die Änderung gewollt, legt `node tools/pruefe-engine.js --schreiben` die Werte neu an.
+- `node tools/pruefe-engine.js` prüft die Groove-Engine: gleicher Startwert ergibt gleiche Takte, Grundfigur der Bassdrum und Backbeat bleiben auf jeder Stufe stehen, höchstens zwei Hände je Schlag, Fills nur ab ihrem Einstieg, und jeder Schlag der aufgezeichneten Grooves kommt auf Stufe 5 an; jede Stufe darunter nimmt nur weg und lässt ein Gerüst stehen. Außerdem vergleicht das Skript die erzeugten Takte mit festgehaltenen Werten in `tools/engine-referenz.json` und meldet, sobald sich etwas ändert. Ist die Änderung gewollt, legt `node tools/pruefe-engine.js --schreiben` die Werte neu an.

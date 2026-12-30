@@ -8,6 +8,7 @@
    mode 'play'|'break'|'pause', feel 'normal'|'half'|'double', E Energie 1–3, C Komplexität 1–5, vs Lautstärkefaktor,
    bpm, cym 'soft'|'mid'|'loud', start, countSnd, crash (Crash auf der Eins vorgemerkt),
    groove und fills (aufgezeichneter Groove des Teils und Fill-Sammlung), gset {q, kick, min, len}.
+   Ein aufgezeichneter Groove muss einmal durch weigh() gelaufen sein, damit die Komplexität auf ihn wirkt.
 
    Ein Takt ist ein Feld mit einem Eintrag je Rasterschritt; jeder Eintrag ist eine Liste von Schlägen
    [Instrument, Anschlag] oder, bei aufgezeichneten Schlägen, [Instrument, Anschlag, Versatz im Schritt]. */
@@ -169,6 +170,7 @@ const styleOf=(x,p)=>{const z=p==='B'&&x.styleB;return z&&z.steps===x.S.steps&&z
 const snareOf=(z,p)=>Array.isArray(z.snare)?z.snare:z.snare[p];
 const HANDS=new Set(['snare','stick','hat','ohat','ride','crash','tom1','tom2','tom3']);
 const CX_LVL=[1,2,3,3,3],CX_GHOST=[0,0,0,1.5,3.2],CX_KICK=[0,0,1,1,2],CX_NAME=['','sehr einfach','einfach','mittel','verspielt','komplex'];
+const CX_REAL=['','nur das Gerüst','einfacher','Becken ruhiger','ohne Ghost Notes','wie gespielt'];   // Stufen bei aufgezeichneten Grooves
 
 /* Ein Drummer hat zwei Hände: Crash ersetzt Hi-Hat und Ride, höchstens zwei Hand-Instrumente zugleich */
 function playable(h){
@@ -194,6 +196,46 @@ function gHit(x,b,p,d,v,gain,g,tri){
   const s=Math.min(15,Math.floor(p/24)),voice=GV[d],vv=v*gain*kg;if(!voice||s<0)return;
   if(d!==0&&vv<G.min*1.3)return;                                        // Schwelle gilt für die fertige Lautstärke; die Bassdrum bleibt immer erhalten, sonst entstehen Löcher
   b[s].push([voice,Math.max(1,Math.min(127,vv*gScale(x.E))),(p-s*24)/24]);}
+
+/* ---------- Wichtigkeit je Schlag: damit dünnt der Komplexitätsregler aufgezeichnete Grooves aus ----------
+   Jeder Schlag bekommt eine Zahl von 0 bis 1. Auf Stufe 5 spielt alles wie aufgenommen; jede Stufe darunter lässt die Schläge
+   unter ihrer Schwelle weg. Weil die Schwellen nur steigen, nimmt eine niedrigere Stufe nur weg und fügt nie etwas hinzu.
+   Was stehen bleibt, behält sein Timing und seinen Anschlag.
+   - Lage im Takt: Eins 1, übrige Zählzeiten 0,9, Achtel dazwischen 0,6, Sechzehntel 0,35 (im Triolenraster: dritte Triole 0,6, mittlere 0,35).
+   - Becken, die die Zeit halten (Hi-Hat, Ride): nur die Lage zählt, nicht der Anschlag. So fallen alle Sechzehntel zusammen weg
+     und es bleiben saubere Achtel statt Löchern. Offene Hi-Hat zählt als Akzent etwas mehr.
+   - Snare und Toms: kräftige Schläge bleiben immer (Backbeat, Akzente), leise zählen nach Lage und Anschlag: Ghost Notes gehen zuerst.
+   - Bassdrum: kräftige Schläge auf den Zählzeiten bleiben immer; die übrigen zählen 1,3-fach, gehen also zuletzt.
+   - Crash bleibt immer.
+   Stufe 4 nimmt damit vor allem Ghost Notes weg, Stufe 3 die Sechzehntel im Becken und leise Bassdrum-Vorschläge,
+   Stufe 2 weitere Zwischenschläge von Bassdrum und Snare, Stufe 1 lässt das Gerüst mit Vierteln im Becken. */
+const THIN=[.68,.55,.42,.30],THIN_KICK=[.70,.42,.25,.20];                   // Schwellen der Stufen 1 bis 4; die Bassdrum gibt erst auf den unteren Stufen ab
+const G_KEEP=new Set([6,17,18,19]),G_TIME=new Set([3,4,5,11,12,13,14,15,16]),G_OPEN=new Set([4,13,14]),G_SNARE=new Set([1,2,10]);   // Nummern wie in GV
+const p90=a=>{a=[...a].sort((x,y)=>x-y);return a[Math.floor(a.length*.9)]||100;};
+function weigh(g){
+  const u=g.tri===1?32:24,cls=d=>d===0?0:G_SNARE.has(d)?1:2,vel=[[],[],[]];
+  g.bars.forEach(a=>{for(let i=0;i+2<a.length;i+=3)if(!G_KEEP.has(a[i+1])&&!G_TIME.has(a[i+1]))vel[cls(a[i+1])].push(a[i+2]);});
+  const ref=vel.map(p90);
+  g.w=g.bars.map(a=>{const w=[];
+    for(let i=0;i+2<a.length;i+=3){
+      const p=a[i],d=a[i+1],k=Math.round(p/u),r=(k*u)%96,off=Math.abs(p-k*u)/u;
+      const m=r===0?((k*u/96)%4===0?1:.9):(g.tri===1?r===64:r===48)?.6:.35;
+      if(G_KEEP.has(d)){w.push(1);continue;}
+      if(G_TIME.has(d)){w.push(Math.min(1,m+(G_OPEN.has(d)?.15:0)));continue;}
+      const V=Math.min(1,a[i+2]/ref[cls(d)]),x=(off>.34?.8:1)*m*(.35+.65*V);
+      if(d===0)w.push(r===0&&V>=.5?1:Math.min(1,1.3*x));
+      else w.push(V>=.7?1:x);}
+    return w;});
+  /* Becken dürfen nicht verschwinden: Bleiben auf einer Stufe im Schnitt weniger als zwei Zeit-Schläge pro Takt übrig
+     (etwa bei einer Hi-Hat nur auf den Achteln dazwischen), gilt für die Becken dieses Grooves die Schwelle der Stufe darüber. */
+  const t=[];g.bars.forEach((a,b)=>{for(let i=0;i+2<a.length;i+=3)if(G_TIME.has(a[i+1]))t.push(g.w[b][i/3]);});
+  const per=T=>t.filter(x=>x>=T).length/g.bars.length;
+  g.tk=[0,0,0,0];
+  for(let c=3;c>=0;c--){const up=c===3?0:g.tk[c+1];g.tk[c]=per(0)>=3&&per(THIN[c])<2?up:THIN[c];}
+  return g;
+}
+/* Spielt dieser Schlag auf Stufe C mit? */
+const gKeeps=(g,b,i,d,C)=>C>=5||!g.w||g.w[b][i]>=(d===0?THIN_KICK:G_TIME.has(d)?g.tk:THIN)[C-1];
 
 /* ---------- Eine Engine mit eigenem Zufall und eigenen Kerntakten ---------- */
 function create(seed){
@@ -230,7 +272,7 @@ function create(seed){
   }
   function gmdBar(x){
     const g=x.groove,b=Array.from({length:16},()=>[]);
-    if(g){const a=g.bars[x.barNo%gLen(g,x.gset.len)];for(let i=0;i+2<a.length;i+=3)gHit(x,b,a[i],a[i+1],a[i+2],g.gain,g,g.tri);}
+    if(g){const n=x.barNo%gLen(g,x.gset.len),a=g.bars[n];for(let i=0;i+2<a.length;i+=3)if(gKeeps(g,n,i/3,a[i+1],x.C))gHit(x,b,a[i],a[i+1],a[i+2],g.gain,g,g.tri);}
     if(x.crash)b[0].push(['crash',112,0]);
     return{bar:b,crashUsed:true};
   }
@@ -303,5 +345,5 @@ function create(seed){
   };
 }
 
-return{STYLES,STYLE_KEYS,CELLS,GV,CX_NAME,rng,gTri,gLen,playable,create};
+return{STYLES,STYLE_KEYS,CELLS,GV,CX_NAME,CX_REAL,THIN,rng,gTri,gLen,weigh,gKeeps,playable,create};
 });

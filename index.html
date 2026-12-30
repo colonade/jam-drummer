@@ -262,7 +262,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 <main id="vReal" class="view page" hidden><div>
   <div class="card">
     <h2>Echte Grooves</h2>
-    <p>433 Aufnahmen von zehn Schlagzeugern, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge oder über die ersten Takte, wenn du unten eine kürzere Schleife wählst. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie gewohnt; Fills stammen ebenfalls aus den Aufnahmen. Komplexität, Swing und Halftime gibt es hier nicht, das Tempo lässt sich ändern.</p>
+    <p>433 Aufnahmen von zehn Schlagzeugern, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge oder über die ersten Takte, wenn du unten eine kürzere Schleife wählst. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie gewohnt; Fills stammen ebenfalls aus den Aufnahmen. Die Komplexität dünnt die Aufnahme aus: „wie gespielt“ lässt alles stehen, Stufe 4 nimmt die Ghost Notes weg, Stufe 3 die Sechzehntel im Becken, Stufe 2 Zwischenschläge der Bassdrum, „Gerüst“ lässt Viertel im Becken mit Backbeat und den tragenden Bassdrum-Schlägen. Was stehen bleibt, behält Timing und Anschlag; Fills bleiben, wie sie sind. Swing und Halftime gibt es hier nicht, das Tempo lässt sich ändern.</p>
     <label class="fld" style="max-width:22em">Länge der Schleife<select id="gmdLen"><option value="0">ganze Aufnahme</option><option value="1">nur der 1. Takt</option><option value="2">die ersten 2 Takte</option><option value="4">die ersten 4 Takte</option><option value="8">die ersten 8 Takte</option><option value="12">die ersten 12 Takte</option><option value="16">die ersten 16 Takte</option><option value="32">die ersten 32 Takte</option></select></label>
     <div class="row">
       <label class="fld">Bassdrum<select id="gmdKick"><option value="0">wie gespielt</option><option value="1">anheben</option><option value="2">kräftig</option></select></label>
@@ -412,13 +412,13 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='30.12.2026, Stand 33';
+const VERSION='30.12.2026, Stand 34';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
    Stil-Tabellen, Fill-Vokabular und die Erzeugung von Takten und Fills liegen in engine.js.
    Der Zufall der Engine hat einen Startwert; mit ?seed=Zahl in der Adresse lässt er sich festlegen. */
-const {STYLES,STYLE_KEYS,CX_NAME,gTri}=JDEngine;
+const {STYLES,STYLE_KEYS,CX_NAME,CX_REAL,gTri}=JDEngine;
 const SEED=(()=>{const q=new URLSearchParams(location.search).get('seed');return q!==null&&/^\d+$/.test(q)?Number(q)>>>0:(Date.now()^Math.random()*4294967296)>>>0;})();
 const ENG=JDEngine.create(SEED);
 
@@ -488,7 +488,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,gcx:5,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -507,7 +507,7 @@ function mergeCfg(s,imported){
   cfg.bpm=num(cfg.bpm,40,220,100);cfg.int=num(cfg.int,1,3,2);cfg.cx=num(cfg.cx,1,5,3);cfg.ch=num(cfg.ch,1,16,10);
   cfg.bOff=cfg.bOff===-9?-9:num(cfg.bOff,-2,2,-9);cfg.songSwing=cfg.songSwing?num(cfg.songSwing,50,75,0):0;
   cfg.auto=one(cfg.auto,AUTO,8);cfg.energy=one(cfg.energy,['auto','soft','mid','loud'],'auto');
-  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);
+  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);cfg.gcx=num(cfg.gcx,1,5,5);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
   cfg.curve=one(cfg.curve,[0,1,2],0);cfg.cym=one(cfg.cym,['soft','mid','loud'],'mid');cfg.sound=one(cfg.sound,['rock','trocken','besen','synth'],'rock');cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
@@ -667,7 +667,9 @@ const OFFS={kick:3,snare:5,stick:5,tom1:5,tom2:5,tom3:5};
 const TIMING={off:[0,0,0],light:[1,3,4],human:[1,7,9]};          // [Versatz an/aus, Streuung je Schlag, Drift] in ms
 const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};
 /* Kontext für die Engine: alles, was sie über den Augenblick wissen muss */
-const effCx=()=>Math.max(1,Math.min(5,cfg.cx+jamOff));
+/* Aufgezeichnete Grooves haben ihre eigene Stufe (5 = wie gespielt, darunter wird ausgedünnt); sie bleibt beim Wechsel des Grooves erhalten */
+const curCx=()=>S.real?cfg.gcx:cfg.cx,cxName=c=>(S.real?CX_REAL:CX_NAME)[c];
+const effCx=()=>S.real?cfg.gcx:Math.max(1,Math.min(5,cfg.cx+jamOff));
 const ectx=()=>({S,styleB:STYLES[cfg.styleB]||null,part,barNo,mode,feel,E:effInt(),C:effCx(),vs:velScale(),bpm:cfg.bpm,cym:cfg.cym,start:cfg.start,countSnd:cfg.countSnd,crash:crashNext,
   groove:gmd[part]||gmd.A,fills:gFills,gset:{q:cfg.gmdQ,kick:cfg.gmdKick,min:cfg.gmdMin,len:cfg.gmdLen}});
 function newCore(){ENG.newCore(ectx());}
@@ -766,7 +768,7 @@ async function gLoad(id){
   if(!gFills)gJson('fills.json').then(f=>{if(gRes>1)for(const k in f)for(const a of f[k])for(let i=1;i<a.length;i+=3)a[i]/=gRes;gFills=f;}).catch(()=>{});
   const vs=bars.flatMap(b=>b.filter((x,i)=>i%3===2)).sort((x,y)=>x-y),p90=vs[Math.floor(vs.length*.9)]||100;
   const ks=bars.flatMap(b=>b.filter((x,i)=>i%3===2&&b[i-1]===0)).sort((x,y)=>x-y),k90=ks[Math.floor(ks.length*.9)]||p90;
-  return{id,grp:e[1],bpm:e[3],bars,k90,tri:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name:e[2]+' · Drummer '+e[5]};   // lauteste Schläge der Aufnahme auf etwa 112 heben
+  return JDEngine.weigh({id,grp:e[1],bpm:e[3],bars,k90,tri:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name:e[2]+' · Drummer '+e[5]});   // lauteste Schläge der Aufnahme auf etwa 112 heben
 }
 const gLen=g=>JDEngine.gLen(g,cfg.gmdLen);
 async function gPick(id,onlyB,quiet){
@@ -909,7 +911,7 @@ function paint(){
   {const zb=styleOf('B');$('stStyle').textContent=S.name+(zb!==S?' / '+zb.name:'');}
   $('stFeel').textContent=[cfg.song,feel==='half'?'Halftime':feel==='double'?'Doubletime':''].filter(Boolean).join(' · ');
   $('stBar').textContent=!run?(S.steps/S.spb===2?'6/8':S.name==='3/4'?'3/4':'4/4'):barNo<0?(cfg.start==='count'?'Einzählen':'Auftakt'):'Takt '+(cur+1)+' von '+n;
-  $('stInt').textContent=INT_NAME[effInt()]+(S.real?' · aufgezeichnet':' · '+CX_NAME[effCx()])+(cfg.autoJam?' · Auto-Jam':'');
+  $('stInt').textContent=INT_NAME[effInt()]+' · '+cxName(effCx())+(cfg.autoJam?' · Auto-Jam':'');
   const nx=$('next').firstElementChild;if(nx.textContent!==txt)nx.textContent=txt;
   const ph=$('phrase');
   if(ph.children.length!==cells){ph.innerHTML='';for(let i=0;i<cells;i++)ph.appendChild(document.createElement('i'));}
@@ -932,7 +934,7 @@ function paint(){
   $('runTop').hidden=!run||view==='play';
   const E=effInt(),C=effCx();
   [...$('intBox').children].forEach(b=>{b.classList.toggle('sel',+b.dataset.i===cfg.int);b.classList.toggle('eff',+b.dataset.i===E&&E!==cfg.int);});
-  [...$('cxBox').children].forEach(b=>{b.disabled=!!S.real;b.classList.toggle('sel',!S.real&&+b.dataset.c===cfg.cx);b.classList.toggle('eff',!S.real&&+b.dataset.c===C&&C!==cfg.cx);});
+  [...$('cxBox').children].forEach(b=>{const c=+b.dataset.c;if(c===1)b.textContent=S.real?'Gerüst':'simpel';if(c===5)b.textContent=S.real?'alles':'komplex';b.classList.toggle('sel',c===curCx());b.classList.toggle('eff',c===C&&C!==curCx());});
   [...$('feelBox').children].forEach(b=>{const f=b.dataset.f;b.disabled=S.steps!==16||!!S.real;b.classList.toggle('sel',feel===f&&feelNext===null||feelNext===f);});
 }
 function paintStyle(){
@@ -951,7 +953,7 @@ const swText=v=>v+' %'+(v<=51?' (gerade)':v>=65&&v<=68?' (Triole)':v>=74?' (hart
 /* ---------- Bedienung ---------- */
 function setBpm(v){if(!Number.isFinite(v))return;cfg.bpm=Math.max(40,Math.min(220,Math.round(v)));$('bpmNum').textContent=cfg.bpm;save();}
 function setInt(v){cfg.int=Math.max(1,Math.min(3,v));save();paint();}
-function setCx(v){cfg.cx=Math.max(1,Math.min(5,v));save();paint();}
+function setCx(v){cfg[S.real?'gcx':'cx']=Math.max(1,Math.min(5,v));save();paint();}
 const afterApply=()=>{save();syncGroove();paintPresets();paintSongs();paintStyle();};
 /* Stilwechsel. Von Hand (ohne opt): Songvorlage endet, die eigenen Groove-Einstellungen von vorher kommen zurück.
    Mit opt (Song oder Voreinstellung): opt.fn setzt Tempo und Rest; im Spiel zusammen mit dem Stil auf der nächsten Eins. */
@@ -1008,7 +1010,7 @@ function paintPresets(){
 }
 const DO={fill:()=>request('fill'),part:()=>request('part'),end:()=>request('end'),stop:toggleRun,break:()=>setMode('break'),pause:()=>setMode('pause'),
   accent,int:()=>{setInt(cfg.int%3+1);flash(INT_NAME[cfg.int]);},intUp:()=>{setInt(cfg.int+1);flash(INT_NAME[cfg.int]);},intDown:()=>{setInt(cfg.int-1);flash(INT_NAME[cfg.int]);},
-  cx:()=>{setCx(cfg.cx%5+1);flash(CX_NAME[cfg.cx]);},cxUp:()=>{setCx(cfg.cx+1);flash(CX_NAME[cfg.cx]);},cxDown:()=>{setCx(cfg.cx-1);flash(CX_NAME[cfg.cx]);},
+  cx:()=>{setCx(curCx()%5+1);flash(cxName(curCx()));},cxUp:()=>{setCx(curCx()+1);flash(cxName(curCx()));},cxDown:()=>{setCx(curCx()-1);flash(cxName(curCx()));},
   half:()=>setFeel('half'),double:()=>setFeel('double'),tap,pNext:()=>presetStep(1),pPrev:()=>presetStep(-1),
   bpmUp:()=>setBpm(cfg.bpm+1),bpmDown:()=>setBpm(cfg.bpm-1)};
 function doAct(a){if(a&&DO[a])DO[a]();}
