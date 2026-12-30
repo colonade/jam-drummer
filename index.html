@@ -88,6 +88,14 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 #stage.idle #beats i,#stage.pause #beats i{background:rgba(255,255,255,.08)}
 #stage.idle #beats i.on,#stage.pause #beats i.on{background:var(--pc)}
 #stInfo{flex:1}
+/* Feld für Lautstärke (hoch) und Komplexität (rechts): drei Zeilen und fünf Spalten entsprechen den Knöpfen rechts */
+#pad{--ps:clamp(110px,min(30vh,30vw),300px);position:relative;flex:none;width:var(--ps);height:var(--ps);border-radius:14px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),rgba(127,127,127,.4) 0 20%),repeating-linear-gradient(0deg,transparent 0 calc(33.333% - 1px),rgba(127,127,127,.4) 0 33.333%),rgba(0,0,0,.22)}
+#puck{position:absolute;width:clamp(26px,18%,46px);aspect-ratio:1;border-radius:50%;background:#fff;border:4px solid var(--dark);box-shadow:0 1px 6px rgba(0,0,0,.5);transform:translate(-50%,50%);pointer-events:none}
+#pad span{position:absolute;font:600 .8rem/1 system-ui,sans-serif;opacity:.75;pointer-events:none}
+#pad .pT{top:5px;left:50%;transform:translateX(-50%)}#pad .pB{bottom:5px;left:50%;transform:translateX(-50%)}
+#pad .pL{left:6px;top:50%;transform:translateY(-50%)}#pad .pR{right:6px;top:50%;transform:translateY(-50%)}
+@media (max-width:560px){#pad{display:none}}                              /* auf dem Handy ist kein Platz: dort bleiben die Knöpfe */
 #flash{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.05em .45em;border-radius:8px;background:var(--dark);color:var(--ink);font-size:clamp(1.2rem,3.8vh,2.2rem);font-weight:800;opacity:0;transition:opacity .25s}
 #flash.show{opacity:1;transition:none}
 
@@ -223,6 +231,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div id="stMid">
       <div id="stLetter">A</div>
       <div id="stInfo"><div id="stBar">Bereit</div><div id="stInt"></div><div id="flash"></div></div>
+      <div id="pad" role="group" aria-label="Feld: nach oben lauter, nach rechts komplexer"><i id="puck"></i><span class="pT">laut</span><span class="pB">leise</span><span class="pL" id="padL">simpel</span><span class="pR" id="padR">komplex</span></div>
     </div>
     <div id="next"><span></span></div>
     <div id="phrase"></div>
@@ -414,7 +423,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='30.12.2026, Stand 35';
+const VERSION='30.12.2026, Stand 36';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -490,7 +499,7 @@ const SONGS=[
 const LAYOUTS={2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,gcx:5,gfill:1,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,gcx:5,gfill:1,px:-1,py:-1,gpx:-1,multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -498,6 +507,7 @@ for(const d in XDEF)cfg.xn[d]=XDEF[d];
 const ACT={fill:'Start, danach Fill',part:'Teil wechseln',end:'Schluss',stop:'Start/Stopp sofort',break:'Break an/aus',pause:'Pause an/aus',accent:'Akzent (Crash)',int:'Energie weiterschalten',intUp:'Energie höher',intDown:'Energie niedriger',cx:'Komplexität weiterschalten',cxUp:'Komplexität höher',cxDown:'Komplexität niedriger',half:'Halftime an/aus',double:'Doubletime an/aus',tap:'Tap-Tempo',pNext:'Nächste Voreinstellung',pPrev:'Vorige Voreinstellung','':'nichts'};
 const num=(v,lo,hi,d)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d;
 const one=(v,list,d)=>list.includes(v)?v:d;
+const pos01=v=>Number.isFinite(v)&&v>=0&&v<=1?v:-1;                     // Lage im Feld von 0 bis 1; -1 = aus der Stufe ableiten
 const AUTO=[0,2,4,6,8,12,16,24,32],STARTS=['now','count','pickup'];
 function mergeCfg(s,imported){
   const skip=imported?['toneOk','pedalOk','outName','intro']:[];
@@ -509,7 +519,7 @@ function mergeCfg(s,imported){
   cfg.bpm=num(cfg.bpm,40,220,100);cfg.int=num(cfg.int,1,3,2);cfg.cx=num(cfg.cx,1,5,3);cfg.ch=num(cfg.ch,1,16,10);
   cfg.bOff=cfg.bOff===-9?-9:num(cfg.bOff,-2,2,-9);cfg.songSwing=cfg.songSwing?num(cfg.songSwing,50,75,0):0;
   cfg.auto=one(cfg.auto,AUTO,8);cfg.energy=one(cfg.energy,['auto','soft','mid','loud'],'auto');
-  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);cfg.gcx=num(cfg.gcx,1,5,5);cfg.gfill=num(cfg.gfill,0,3,1);
+  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);cfg.gcx=num(cfg.gcx,1,5,5);cfg.gfill=num(cfg.gfill,0,3,1);for(const k of['px','py','gpx'])cfg[k]=pos01(cfg[k]);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
   cfg.curve=one(cfg.curve,[0,1,2],0);cfg.cym=one(cfg.cym,['soft','mid','loud'],'mid');cfg.sound=one(cfg.sound,['rock','trocken','besen','synth'],'rock');cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
@@ -522,7 +532,7 @@ function mergeCfg(s,imported){
   if(Array.isArray(s.gmdFav))cfg.gmdFav=s.gmdFav.filter(x=>typeof x==='string'&&x.length<40).slice(0,500);
   if(Array.isArray(s.presets))cfg.presets=s.presets.filter(x=>x&&typeof x.name==='string'&&x.name&&Object.hasOwn(STYLES,x.style)&&!STYLES[x.style].real).slice(0,200).map(x=>{const z=STYLES[x.style];return{
     name:x.name.slice(0,60),style:x.style,b:typeof x.b==='string'&&Object.hasOwn(STYLES,x.b)?x.b:'',bOff:x.bOff===-9||!Number.isFinite(x.bOff)?-9:num(x.bOff,-2,2,-9),
-    bpm:num(x.bpm,40,220,z.bpm),int:num(x.int,1,3,2),cx:num(x.cx,1,5,3),auto:one(x.auto,AUTO,8),start:one(x.start,STARTS,'now'),swing:num(x.swing,50,75,z.swDef)};});
+    bpm:num(x.bpm,40,220,z.bpm),int:num(x.int,1,3,2),cx:num(x.cx,1,5,3),px:pos01(x.px),py:pos01(x.py),auto:one(x.auto,AUTO,8),start:one(x.start,STARTS,'now'),swing:num(x.swing,50,75,z.swDef)};});
 }
 try{const s=JSON.parse(localStorage.getItem('jamdrummer1')||'null');if(s&&typeof s==='object'&&!Array.isArray(s))mergeCfg(s);}catch(e){}
 const save=()=>{try{localStorage.setItem('jamdrummer1',JSON.stringify(cfg));return true;}catch(e){return false;}};
@@ -662,7 +672,19 @@ let run=false,step=0,barNo=0,part='A',nextT=0,bar=null,pend=null,fill=null,endin
 const stepDur=()=>60000/cfg.bpm/S.spb;
 /* Energie (1–3) bestimmt Lautstärke, Becken und Crash-Häufigkeit; Komplexität (1–5) bestimmt Figuren, Ghost Notes und Unterteilung */
 const effInt=()=>part!=='B'?cfg.int:Math.max(1,Math.min(3,cfg.int+(cfg.bOff>-9?cfg.bOff:cfg.bUp?1:0)));
-const velScale=()=>({auto:[.72,.88,1][effInt()-1],soft:.7,mid:.86,loud:1})[cfg.energy];
+/* Das Feld: px und gpx (Komplexität für erzeugte Stile und für echte Grooves) und py (Lautstärke) liegen zwischen 0 und 1.
+   Die Stufen der Knöpfe sind Zonen im Feld, fünf nebeneinander und drei übereinander. Ändern Knopf, Pedal, Vorlage oder
+   Voreinstellung eine Stufe, springt der Punkt in die Mitte ihrer Zone. Stufenlos wirken die Lautstärke und, bei echten
+   Grooves, das Ausdünnen; die Figuren der erzeugten Stile wechseln an den Zonengrenzen. */
+const zone=(p,n)=>Math.max(1,Math.min(n,1+Math.floor(p*n))),zoneMid=(v,n)=>(v-.5)/n;
+const lerp3=(p,a,b,c)=>{const t=(p-.5)*3;return t<0?b+(b-a)*t:b+(c-b)*t;};             // Werte in den Mitten der drei Zonen, dazwischen und darüber hinaus gerade weiter
+function syncPad(){
+  if(cfg.px<0||zone(cfg.px,5)!==cfg.cx)cfg.px=zoneMid(cfg.cx,5);
+  if(cfg.gpx<0||zone(cfg.gpx,5)!==cfg.gcx)cfg.gpx=zoneMid(cfg.gcx,5);
+  if(cfg.py<0||zone(cfg.py,3)!==cfg.int)cfg.py=zoneMid(cfg.int,3);
+}
+const effPy=()=>{syncPad();return Math.max(0,Math.min(1,cfg.py+(effInt()-cfg.int)/3));};   // Teil B eine Stufe energischer: ein Drittel höher
+const velScale=()=>({auto:lerp3(effPy(),.72,.88,1),soft:.7,mid:.86,loud:1})[cfg.energy];
 /* Versatz je Instrument in Millisekunden relativ zur Hi-Hat auf der Zählzeit, Streuung je Schlag und langsame Drift.
    Die Verhältnisse stammen aus einer Auszählung des Groove MIDI Dataset (siehe docs/groove-midi-auswertung.md). */
 const OFFS={kick:3,snare:5,stick:5,tom1:5,tom2:5,tom3:5};
@@ -672,7 +694,7 @@ const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();r
 /* Aufgezeichnete Grooves haben ihre eigene Stufe (5 = wie gespielt, darunter wird ausgedünnt); sie bleibt beim Wechsel des Grooves erhalten */
 const curCx=()=>S.real?cfg.gcx:cfg.cx,cxName=c=>(S.real?CX_REAL:CX_NAME)[c];
 const effCx=()=>S.real?cfg.gcx:Math.max(1,Math.min(5,cfg.cx+jamOff));
-const ectx=()=>({S,styleB:STYLES[cfg.styleB]||null,part,barNo,mode,feel,E:effInt(),C:effCx(),vs:velScale(),bpm:cfg.bpm,cym:cfg.cym,start:cfg.start,countSnd:cfg.countSnd,crash:crashNext,
+const ectx=()=>(syncPad(),{S,styleB:STYLES[cfg.styleB]||null,part,barNo,mode,feel,E:effInt(),C:S.real?Math.max(1,Math.min(5,.5+cfg.gpx*5)):effCx(),vs:velScale(),gs:lerp3(effPy(),.8,1,1.15),bpm:cfg.bpm,cym:cfg.cym,start:cfg.start,countSnd:cfg.countSnd,crash:crashNext,
   groove:gmd[part]||gmd.A,fills:gFills,gset:{q:cfg.gmdQ,kick:cfg.gmdKick,min:cfg.gmdMin,len:cfg.gmdLen},gfill:cfg.gfill});
 function newCore(){ENG.newCore(ectx());}
 function makeBar(){const r=ENG.makeBar(ectx());if(r.crashUsed)crashNext=false;return r.bar;}
@@ -894,6 +916,7 @@ function idleLoop(){
 }
 function phraseLen(){const g=S.real&&(gmd[part]||gmd.A);return g?gLen(g):cfg.auto||8;}
 function paint(){
+  syncPad();{const k=$('puck');k.style.left=(S.real?cfg.gpx:cfg.px)*100+'%';k.style.bottom=cfg.py*100+'%';$('padL').textContent=S.real?'Gerüst':'simpel';$('padR').textContent=S.real?'alles':'komplex';}
   const st=$('stage'),other=part==='A'?'B':'A',n=phraseLen(),cur=barNo<0?-1:barNo%n,base=cur<0?0:Math.floor(cur/16)*16,cells=Math.min(16,n-base),cc=cur<0?-1:cur-base;   // lange Aufnahmen: Blöcke zeigen jeweils 16 Takte
   let arm='',txt='';
   if(run){
@@ -957,6 +980,15 @@ const swText=v=>v+' %'+(v<=51?' (gerade)':v>=65&&v<=68?' (Triole)':v>=74?' (hart
 /* ---------- Bedienung ---------- */
 function setBpm(v){if(!Number.isFinite(v))return;cfg.bpm=Math.max(40,Math.min(220,Math.round(v)));$('bpmNum').textContent=cfg.bpm;save();}
 function setInt(v){cfg.int=Math.max(1,Math.min(3,v));save();paint();}
+/* Feld mit Finger oder Maus: Der Punkt folgt, die Stufen der Knöpfe ziehen mit; gespeichert wird beim Loslassen */
+{const pad=$('pad');let drag=false;
+  const at=e=>{const r=pad.getBoundingClientRect(),x=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y=Math.max(0,Math.min(1,1-(e.clientY-r.top)/r.height));
+    if(S.real){cfg.gpx=x;cfg.gcx=zone(x,5);}else{cfg.px=x;cfg.cx=zone(x,5);}
+    cfg.py=y;cfg.int=zone(y,3);paint();};
+  pad.addEventListener('pointerdown',e=>{e.preventDefault();drag=true;try{pad.setPointerCapture(e.pointerId);}catch(err){}at(e);});
+  pad.addEventListener('pointermove',e=>{if(drag)at(e);});
+  const end=()=>{if(drag){drag=false;save();}};
+  pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);}
 function setCx(v){cfg[S.real?'gcx':'cx']=Math.max(1,Math.min(5,v));save();paint();}
 const afterApply=()=>{save();syncGroove();paintPresets();paintSongs();paintStyle();};
 /* Stilwechsel. Von Hand (ohne opt): Songvorlage endet, die eigenen Groove-Einstellungen von vorher kommen zurück.
@@ -999,7 +1031,7 @@ function tap(){
 function presetApply(i){
   const p=cfg.presets[i];if(!p)return;
   remember();
-  setStyle(p.style,{b:p.b,fn(){presetIdx=i;songIdx=-1;cfg.song='';setBpm(p.bpm);cfg.int=p.int;cfg.cx=p.cx;cfg.bOff=p.bOff;cfg.auto=p.auto;cfg.start=p.start;cfg.songSwing=p.swing;}});
+  setStyle(p.style,{b:p.b,fn(){presetIdx=i;songIdx=-1;cfg.song='';setBpm(p.bpm);cfg.int=p.int;cfg.cx=p.cx;cfg.px=pos01(p.px);cfg.py=pos01(p.py);cfg.bOff=p.bOff;cfg.auto=p.auto;cfg.start=p.start;cfg.songSwing=p.swing;}});
   flash(p.name);
 }
 function presetStep(d){const n=cfg.presets.length;if(n)presetApply(((presetIdx<0?(d>0?-1:0):presetIdx)+d+n)%n);}
@@ -1079,7 +1111,7 @@ function presetSave(){
   const name=$('presetName').value.trim().slice(0,60),m=$('presetMsg');
   if(S.real){m.textContent='Echte Grooves merkst du dir mit dem Stern in der Liste „Echte Grooves".';m.className='msg bad';return;}
   if(!name){m.textContent='Gib der Voreinstellung zuerst einen Namen.';m.className='msg bad';$('presetName').focus();return;}
-  const p={name,style:cfg.style,b:cfg.styleB,bOff:cfg.bOff,bpm:cfg.bpm,int:cfg.int,cx:cfg.cx,auto:cfg.auto,start:cfg.start,swing:cfg.songSwing||cfg.swing[cfg.style]||swDefault()},i=cfg.presets.findIndex(x=>x.name===name);
+  const p={name,style:cfg.style,b:cfg.styleB,bOff:cfg.bOff,bpm:cfg.bpm,int:cfg.int,cx:cfg.cx,px:cfg.px,py:cfg.py,auto:cfg.auto,start:cfg.start,swing:cfg.songSwing||cfg.swing[cfg.style]||swDefault()},i=cfg.presets.findIndex(x=>x.name===name);
   if(i>=0)cfg.presets[i]=p;else cfg.presets.push(p);
   presetIdx=i>=0?i:cfg.presets.length-1;songIdx=-1;cfg.song='';cfg.songSwing=p.swing;$('presetName').value='';
   m.textContent='„'+name+'" gespeichert.';m.className='msg ok';save();paintPresets();paintSongs();paint();

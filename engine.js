@@ -7,7 +7,8 @@
    Kontext x: S = Stil von Teil A, styleB = Stil von Teil B (oder null), part 'A'|'B', barNo (unter 0 = Vorlauf),
    mode 'play'|'break'|'pause', feel 'normal'|'half'|'double', E Energie 1–3, C Komplexität 1–5, vs Lautstärkefaktor,
    bpm, cym 'soft'|'mid'|'loud', start, countSnd, crash (Crash auf der Eins vorgemerkt),
-   groove und fills (aufgezeichneter Groove des Teils und Fill-Sammlung), gset {q, kick, min, len}, gfill (Fills von selbst, 0–3).
+   groove und fills (aufgezeichneter Groove des Teils und Fill-Sammlung), gset {q, kick, min, len}, gfill (Fills von selbst, 0–3),
+   gs (Lautstärkefaktor für aufgezeichnete Grooves; fehlt er, gilt die Stufe E). Bei aufgezeichneten Grooves darf C zwischen zwei Stufen liegen.
    Ein aufgezeichneter Groove muss einmal durch weigh() gelaufen sein, damit die Komplexität auf ihn wirkt.
 
    Ein Takt ist ein Feld mit einem Eintrag je Rasterschritt; jeder Eintrag ist eine Liste von Schlägen
@@ -197,7 +198,7 @@ function gHit(x,b,p,d,v,gain,g,tri){
   const kg=d!==0?1:G.kick?Math.min(4,Math.max(1.2,[0,92,110][G.kick]/(g.k90*gain))):1.2;                                 // Bassdrum: leise gespielte Aufnahmen anheben
   const s=Math.min(15,Math.floor(p/24)),voice=GV[d],vv=v*gain*kg;if(!voice||s<0)return;
   if(d!==0&&vv<G.min*1.3)return;                                        // Schwelle gilt für die fertige Lautstärke; die Bassdrum bleibt immer erhalten, sonst entstehen Löcher
-  b[s].push([voice,Math.max(1,Math.min(127,vv*gScale(x.E))),(p-s*24)/24]);}
+  b[s].push([voice,Math.max(1,Math.min(127,vv*(x.gs||gScale(x.E)))),(p-s*24)/24]);}
 
 /* ---------- Wichtigkeit je Schlag: damit dünnt der Komplexitätsregler aufgezeichnete Grooves aus ----------
    Jeder Schlag bekommt eine Zahl von 0 bis 1. Auf Stufe 5 spielt alles wie aufgenommen; jede Stufe darunter lässt die Schläge
@@ -262,8 +263,10 @@ function fillInt(a){
     a.int=n?n/Math.max(1,a[0])*(.6+.4*v/n/127)*(1+.5*t/n):0;}
   return a.int;
 }
-/* Spielt dieser Schlag auf Stufe C mit? */
-const gKeeps=(g,b,i,d,C)=>C>=5||!g.w||g.w[b][i]>=(d===0?THIN_KICK:G_TIME.has(d)?g.tk:THIN)[C-1];
+/* Spielt dieser Schlag auf Stufe C mit? C darf zwischen zwei Stufen liegen (stufenloses Feld): Dann liegt die Schwelle
+   anteilig zwischen den beiden; auf den ganzen Stufen gilt genau deren Schwelle, ab 5 spielt alles. */
+const thinAt=(T,C)=>{const lo=Math.max(1,Math.floor(C)),t=Math.max(0,C-lo),a=T[lo-1],b=lo>=4?0:T[lo];return a+(b-a)*t;};
+const gKeeps=(g,b,i,d,C)=>C>=5||!g.w||g.w[b][i]>=thinAt(d===0?THIN_KICK:G_TIME.has(d)?g.tk:THIN,C);
 
 /* ---------- Eine Engine mit eigenem Zufall und eigenen Kerntakten ---------- */
 function create(seed){

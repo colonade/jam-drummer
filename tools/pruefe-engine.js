@@ -104,6 +104,10 @@ for (const k of E.STYLE_KEYS) {
         const now = kept(C);
         ok(now.every((bar, b) => bar.every((h, s) => !h || h.split(',').every(x => above[b][s].split(',').includes(x)))), `Groove ${e[0]}: Stufe ${C} spielt Schläge, die Stufe ${C + 1} nicht spielt`);
         if (count(full, isTime) / g.core.length >= 3) ok(count(now, isTime) / g.core.length >= 2, `Groove ${e[0]}: auf Stufe ${C} bleibt vom Becken zu wenig übrig`);
+        if (n % 7 === 0) {                                                        // zwischen zwei Stufen: nie weniger als die untere, nie mehr als die obere
+          const mid = kept(C + .5), inside = (x, y) => x.every((bar, b) => bar.every((h, s) => !h || h.split(',').every(v => y[b][s].split(',').includes(v))));
+          ok(inside(now, mid) && inside(mid, above), `Groove ${e[0]}: zwischen Stufe ${C} und ${C + 1} stimmt das Ausdünnen nicht`);
+        }
         above = now;
       }
       const least = count(above, () => true); thin.push(least / all);
