@@ -18,7 +18,7 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 - **Eingebautes Schlagzeug:** Drei Sets aus echten Aufnahmen (Rock, Trocken, Besen) spielen direkt aus dem Gerät, ohne Drumcomputer. Sie kennen alle 23 Spielweisen der echten Grooves, haben drei Anschlagstufen und eine Hi-Hat, die sich abschneidet. Die Aufnahmen stammen von Karoryfer Samples (CC0); siehe [kits/LIZENZ.md](kits/LIZENZ.md).
 - **Feinere Klänge:** Die Aufnahmen unterscheiden 23 Spielweisen (Snare-Rand, getretene und halb offene Hi-Hat, Ride-Glocke, Tom-Ränder, zweites Crash). Mit einem eigenen Drum-Set an der Alesis SR18, das auch die zwölf Percussion-Pads belegt, bekommt jede eine eigene Note; ohne dieses Set spielen sie auf den zehn Grundklängen. Die App kann außerdem das Drum-Set an der SR18 per Bank- und Programmwechsel wählen. Anleitung: [docs/sr18-erweitertes-set.md](docs/sr18-erweitertes-set.md).
 - **Groove:** Swing oder Shuffle-Tiefe, Timing (exakt, leicht menschlich, menschlich), Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen.
-- **Einrichten:** in drei Schritten verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden.
+- **Einrichten:** in drei Schritten verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden. „Jetzt neu laden“ holt die App frisch aus dem Netz und zeigt danach an, ob eine neue Fassung gekommen ist und welche jetzt läuft.
 
 ## Einrichtung an der Alesis SR18
 
@@ -68,13 +68,16 @@ Stile: Rock, Funk, 16tel-Shuffle, Halftime-Shuffle, Disco, Soul, Train, Reggae, 
 
 ## Pedal
 
-Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Bluetooth- oder USB-Pedal, das sich wie eine Tastatur meldet. Unter „Einrichten" lernt die App bis zu vier Pedaltasten an; jede Taste kann eine Funktion fürs Tippen und eine fürs Halten bekommen. Fertige Belegungen gibt es für 2, 3 und 4 Tasten.
+Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Bluetooth- oder USB-Pedal, das sich wie eine Tastatur meldet. Unter „Einrichten" lernt die App bis zu vier Pedaltasten an; jede Taste kann eine Funktion fürs Tippen und eine fürs Halten bekommen. Fertige Belegungen gibt es für 1, 2, 3 und 4 Tasten.
 
 | Belegung | Taste 1 | Taste 2 | Taste 3 | Taste 4 |
 |---|---|---|---|---|
+| 1 Taste | Start/Fill, zweimal schnell: Schluss · Halten: Übergang | | | |
 | 2 Tasten | Start/Fill · Halten: Schluss | Teil wechseln · Halten: Break | | |
 | 3 Tasten | Start/Fill · Halten: Akzent | Teil wechseln · Halten: Break | Schluss · Halten: Stopp | |
 | 4 Tasten | Start/Fill · Halten: Akzent | Teil wechseln · Halten: Break | Schluss · Halten: Stopp | Energie · Halten: Halftime |
+
+Die Belegung für eine Taste folgt dem BeatBuddy-Pedal: Tippen startet und spielt danach einen Fill; ein zweiter Tipp innerhalb von gut einer halben Sekunde macht daraus den Schluss, ein Tipp während des vorgemerkten Schlusses nimmt ihn zurück. Halten spielt einen Übergang, der Takt für Takt weiterläuft, solange die Taste gehalten wird; nach dem Loslassen wechselt der Teil auf der nächsten Eins. Beide Funktionen lassen sich auch einzeln auf andere Tasten legen.
 
 Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus. Die 4-Tasten-Belegung ist die Vorgabe. In der Ansicht „Einrichten" werden Tritte nur angezeigt, nicht ausgeführt.
 
