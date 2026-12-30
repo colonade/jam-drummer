@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Jam-Drummer – Copyright (C) 2026 colonade – SPDX-License-Identifier: GPL-3.0-or-later
-// Prüft die Tabellen in index.html: Schritte im Raster, Fill-Längen, Songvorlagen. Aufruf: node tools/pruefe-tabellen.js
+// Prüft die Tabellen in engine.js und index.html: Schritte im Raster, Fill-Längen, Songvorlagen. Aufruf: node tools/pruefe-tabellen.js
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const { STYLES, CELLS } = require('../engine.js');
 const src = html.match(/<script>([\s\S]*)<\/script>/)[1];
-const from = src.indexOf('function eighthCym'), to = src.indexOf('/* ---------- Einstellungen');
-const { STYLES, CELLS, SONGS } = new Function(src.slice(from, to) + ';return {STYLES,CELLS,SONGS};')();
+const from = src.indexOf('/* ---------- Songvorlagen'), to = src.indexOf('/* ---------- Einstellungen');
+const { SONGS } = new Function(src.slice(from, to) + ';return {SONGS};')();
 let bad = 0; const err = m => { bad++; console.error('FEHLER: ' + m); };
 for (const [k, z] of Object.entries(STYLES)) {
   const inGrid = s => Number.isInteger(s) && s >= 0 && s < z.steps;

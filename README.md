@@ -82,6 +82,12 @@ Lautstärke-Verhältnisse, Timing-Versätze und Teile der Komplexitätsstufen si
 
 Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) und steht unter der SIL Open Font License 1.1, siehe [OFL-Roboto.txt](OFL-Roboto.txt).
 
+## Aufbau
+
+- `index.html`: Oberfläche, Spielablauf, Taktgeber, MIDI und eingebautes Schlagzeug.
+- `engine.js`: die Groove-Engine. Sie enthält die Stil-Tabellen und das Fill-Vokabular und erzeugt Takte und Fills, auch aus den aufgezeichneten Grooves. Sie kennt weder Bildschirm noch Uhr noch MIDI und läuft deshalb auch ohne Browser. Ihr Zufall hat einen Startwert: Derselbe Startwert ergibt dieselben Takte. Mit `?seed=Zahl` hinter der Adresse lässt sich der Startwert zum Nachstellen festlegen; ohne Angabe ist er bei jedem Laden ein anderer. Timing-Streuung und Auto-Jam würfeln weiterhin frei.
+
 ## Prüfen
 
-`node tools/pruefe-tabellen.js` prüft die Stil-, Fill- und Songtabellen (Schritte im Raster, Fill-Längen, gültige Vorlagen).
+- `node tools/pruefe-tabellen.js` prüft die Stil-, Fill- und Songtabellen (Schritte im Raster, Fill-Längen, gültige Vorlagen).
+- `node tools/pruefe-engine.js` prüft die Groove-Engine: gleicher Startwert ergibt gleiche Takte, Grundfigur der Bassdrum und Backbeat bleiben auf jeder Stufe stehen, höchstens zwei Hände je Schlag, Fills nur ab ihrem Einstieg, und jeder Schlag der aufgezeichneten Grooves kommt an. Außerdem vergleicht das Skript die erzeugten Takte mit festgehaltenen Werten in `tools/engine-referenz.json` und meldet, sobald sich etwas ändert. Ist die Änderung gewollt, legt `node tools/pruefe-engine.js --schreiben` die Werte neu an.
