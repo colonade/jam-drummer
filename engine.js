@@ -8,7 +8,7 @@
    mode 'play'|'break'|'pause', feel 'normal'|'half'|'double', E Energie 1–3, C Komplexität 1–5, vs Lautstärkefaktor,
    bpm, cym 'soft'|'mid'|'loud', start, countSnd, crash (Crash auf der Eins vorgemerkt),
    groove und fills (aufgezeichneter Groove des Teils und Fill-Sammlung), gset {q, kick, min, len}, gfill (Fills von selbst, 0–3),
-   gs (Lautstärkefaktor für aufgezeichnete Grooves; fehlt er, gilt die Stufe E). Bei aufgezeichneten Grooves darf C zwischen zwei Stufen liegen.
+   gs (Lautstärkefaktor für aufgezeichnete Grooves; fehlt er, gilt die Stufe E), mute (stumme Kit-Teile, siehe unten). Bei aufgezeichneten Grooves darf C zwischen zwei Stufen liegen.
    Ein aufgezeichneter Groove muss einmal durch weigh() gelaufen sein, damit die Komplexität auf ihn wirkt.
 
    Ein Takt ist ein Feld mit einem Eintrag je Rasterschritt; jeder Eintrag ist eine Liste von Schlägen
@@ -268,6 +268,14 @@ function fillInt(a){
 const thinAt=(T,C)=>{const lo=Math.max(1,Math.floor(C)),t=Math.max(0,C-lo),a=T[lo-1],b=lo>=4?0:T[lo];return a+(b-a)*t;};
 const gKeeps=(g,b,i,d,C)=>C>=5||!g.w||g.w[b][i]>=thinAt(d===0?THIN_KICK:G_TIME.has(d)?g.tk:THIN,C);
 
+/* ---------- Kit-Teile stummschalten ----------
+   x.mute nennt die Gruppen, die schweigen sollen: 'kick', 'snare' (mit Rand und Sidestick), 'cym' (Hi-Hat und Ride),
+   'toms', 'crash'. Der Einzähler bleibt immer hörbar. */
+const MUTE_GROUPS=['kick','snare','cym','toms','crash'];
+const VGROUP={kick:'kick',snare:'snare',rim:'snare',stick:'snare',hat:'cym',ohat:'cym',hatE:'cym',phat:'cym',hhat:'cym',ohatE:'cym',ride:'cym',bell:'cym',rideE:'cym',
+  tom1:'toms',tom2:'toms',tom3:'toms',tom1r:'toms',tom2r:'toms',tom3r:'toms',crash:'crash',crashE:'crash',crash2:'crash',crash2E:'crash'};
+const audible=(hits,mute)=>hits.filter(h=>!mute.includes(VGROUP[h[0]]));
+
 /* ---------- Eine Engine mit eigenem Zufall und eigenen Kerntakten ---------- */
 function create(seed){
   seed=seed>>>0;
@@ -392,13 +400,16 @@ function create(seed){
     if(!p||rnd()>=p)return null;
     return{size:lvl===0||x.E===1?'tiny':'half',want:lvl};
   }
+  const muted=x=>x.mute&&x.mute.length&&x.barNo>=0;
   return{
     get seed(){return seed;},
     reseed(s){seed=s>>>0;rnd=rng(seed);core={};},
     hasCore:()=>!!core.A,
-    newCore,makeBar,buildFill,autoFill
+    newCore,autoFill,
+    makeBar(x){const r=makeBar(x);if(muted(x))r.bar=r.bar.map(h=>audible(h,x.mute));return r;},
+    buildFill(x,from,size,want){const f=buildFill(x,from,size,want);if(muted(x))for(const s in f)f[s]=audible(f[s],x.mute);return f;}
   };
 }
 
-return{STYLES,STYLE_KEYS,CELLS,GV,CX_NAME,CX_REAL,THIN,rng,gTri,gLen,gBarAt,weigh,fillInt,gKeeps,playable,create};
+return{STYLES,STYLE_KEYS,CELLS,GV,CX_NAME,CX_REAL,THIN,MUTE_GROUPS,VGROUP,rng,gTri,gLen,gBarAt,weigh,fillInt,gKeeps,playable,create};
 });

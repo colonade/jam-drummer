@@ -66,7 +66,18 @@ for (const k of E.STYLE_KEYS) {
       prev = kicks;
     }
   }
-  // 4. Vorlauf, Break und Pause
+  // Stumme Kit-Teile: genau diese Gruppen fehlen, alles andere bleibt, der Einzähler bleibt hörbar
+  for (const mute of [['cym'], ['toms', 'crash'], ['kick', 'snare', 'cym', 'toms', 'crash']]) {
+    const a = E.create(4), b = E.create(4), o = { C: 4, E: 3, vs: 1, crash: true }; a.newCore(ctx(k, o)); b.newCore(ctx(k, o));
+    for (let barNo = 0; barNo < 4; barNo++) {
+      const full = a.makeBar(ctx(k, { ...o, barNo })).bar, part = b.makeBar(ctx(k, { ...o, barNo, mute })).bar;
+      ok(JSON.stringify(part) === JSON.stringify(full.map(h => h.filter(x => !mute.includes(E.VGROUP[x[0]])))), `${k}: stumm ${mute} stimmt nicht in Takt ${barNo}`);
+    }
+    const f1 = a.buildFill(ctx(k, o), z.fe.half, 'half'), f2 = b.buildFill(ctx(k, { ...o, mute }), z.fe.half, 'half');
+    ok(Object.keys(f2).length === Object.keys(f1).length && Object.values(f2).every(h => h.every(x => !mute.includes(E.VGROUP[x[0]]))), `${k}: Fill trotz stumm ${mute}`);
+    ok(b.makeBar(ctx(k, { barNo: -1, start: 'count', mute })).bar.some(h => h.length), `${k}: Einzähler ist stumm`);
+  }
+  ok(E.GV.every(v => E.MUTE_GROUPS.includes(E.VGROUP[v])), 'ein Instrument gehört zu keiner Gruppe');
   const eng = E.create(9); eng.newCore(ctx(k));
   let r = eng.makeBar(ctx(k, { barNo: -1, start: 'count', crash: true }));
   ok(!r.crashUsed && r.bar.filter(h => h.length).length === z.steps / z.spb, `${k}: Einzähler stimmt nicht`);
