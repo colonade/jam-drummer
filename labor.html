@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jam-Drummer – Labor</title>
+<!-- Jam-Drummer – Copyright (C) 2026 colonade – SPDX-License-Identifier: GPL-3.0-or-later
+     Versuchsseite: Modelle von Google Magenta (GrooVAE) im Browser. Bibliothek @magenta/music (Apache 2.0) und Modellgewichte
+     werden beim ersten Gebrauch aus dem Netz geladen; die App selbst bleibt davon unberührt. -->
+<style>
+:root{--bg:#14161a;--card:#1e2128;--ink:#f3efe6;--dim:#a9a69d;--line:#343841;--A:#f5b82e;--B:#3aa7e8;--ok:#43d391;--bad:#ff6b5e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:860px;margin:0 auto;padding:14px}
+h1{font-size:1.5rem;margin:6px 0 2px}h2{font-size:1.15rem;margin:0 0 8px}
+p{color:var(--dim);margin:6px 0}
+a{color:var(--B)}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+button,select,input{font:inherit;color:var(--ink);background:#2a2e37;border:2px solid var(--line);border-radius:10px;padding:10px 14px;min-height:48px}
+button{cursor:pointer;font-weight:600}
+button.pri{background:var(--ink);color:#14161a;border-color:var(--ink)}
+button:disabled{opacity:.4}
+input[type=number]{width:5.5em}input[type=range]{padding:0;min-width:180px}
+label{display:flex;gap:8px;align-items:center;color:var(--dim)}
+#msg{white-space:pre-wrap;font-size:.95rem;margin-top:8px}
+#msg.bad{color:var(--bad)}#msg.ok{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;margin:8px 0;touch-action:manipulation}
+.grid i{display:block;aspect-ratio:1;border-radius:3px;background:#2a2e37}
+.grid i.q{background:#353a45}
+.grid i.on{background:var(--A)}
+.grid i.now{outline:2px solid #fff}
+#tapGrid i{cursor:pointer;aspect-ratio:1/1.6}
+#tapBtn{min-height:110px;flex:1;font-size:1.4rem;touch-action:none;user-select:none;-webkit-user-select:none}
+#tapBtn.rec{background:var(--bad);border-color:var(--bad);color:#fff}
+#out .lane{display:grid;grid-template-columns:6.5em 1fr;gap:8px;align-items:center}
+#out .lane span{color:var(--dim);font-size:.9rem}
+#out .grid{margin:2px 0}
+#out .grid i{aspect-ratio:auto;height:16px;position:relative;overflow:visible}
+#out .grid b{position:absolute;top:1px;bottom:1px;width:60%;border-radius:2px;background:var(--B)}
+small{color:var(--dim)}
+</style>
+</head>
+<body>
+<main>
+  <p><a href="./">← zurück zum Jam-Drummer</a></p>
+  <h1>Labor: Groove aus geklopftem Rhythmus</h1>
+  <p>Ein Versuch mit den Modellen von Google Magenta. Du gibst zwei Takte Rhythmus vor, das Modell baut ein ganzes Schlagzeug dazu. Beim ersten Mal werden Bibliothek und Modell aus dem Netz geladen (zusammen rund 18 MB). Gerechnet wird in deinem Gerät; es wird nichts hochgeladen.</p>
+
+  <div class="card">
+    <h2>1. Modell</h2>
+    <div class="row">
+      <select id="model">
+        <option value="tap">Rhythmus klopfen → ganzer Groove (tap2drum, 2 Takte)</option>
+        <option value="hum">Muster vermenschlichen (GrooVAE humanize, 2 Takte)</option>
+      </select>
+      <button id="load" class="pri">Modell laden</button>
+    </div>
+    <div id="msg">Noch nicht geladen.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. Rhythmus vorgeben</h2>
+    <div class="row">
+      <label>Tempo <input type="number" id="bpm" min="50" max="180" value="100"></label>
+      <button id="tapStart">Einklopfen: 1 Takt vorzählen, 2 Takte klopfen</button>
+      <button id="clear">Leeren</button>
+    </div>
+    <div class="row"><button id="tapBtn" disabled>Hier klopfen (oder Leertaste)</button></div>
+    <p id="tapHint">Oder die Kästchen antippen: zwei Takte in Sechzehnteln, die helleren Kästchen sind die Viertel.</p>
+    <div class="grid" id="tapGrid"></div>
+    <div class="row" id="humRow" hidden>
+      <label>Vorlage <select id="humPat"><option value="rock">Rock, Achtel-Hi-Hat</option><option value="funk">Funk, Sechzehntel-Hi-Hat</option><option value="tap">mein geklopfter Rhythmus als Bassdrum, dazu Snare und Hi-Hat</option></select></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. Groove erzeugen</h2>
+    <div class="row">
+      <label>Freiheit <input type="range" id="temp" min="0" max="1.5" step="0.05" value="0.5"><span id="tempV">0,50</span></label>
+      <button id="gen" class="pri" disabled>Erzeugen</button>
+      <button id="play" disabled>Abspielen</button>
+      <label>Klang <select id="kit"><option value="rock">Rock</option><option value="trocken">Trocken</option><option value="besen">Besen</option></select></label>
+    </div>
+    <p><small>„Freiheit" ist die Zufallsstärke des Modells: 0 liefert immer dasselbe, höhere Werte mehr Abwechslung und mehr Überraschungen.</small></p>
+    <div id="out"></div>
+    <div id="stat"></div>
+  </div>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const LIB='https://cdn.jsdelivr.net/npm/@magenta/music@1.23.1/dist/magentamusic.js';
+const CKPT={tap:'https://storage.googleapis.com/magentadata/js/checkpoints/groovae/tap2drum_2bar',
+            hum:'https://storage.googleapis.com/magentadata/js/checkpoints/music_vae/groovae_2bar_humanize'};
+const STEPS=32;
+/* Die neun Klassen des Modells: erste Notennummer je Klasse, Name, Spielweise im eingebauten Schlagzeug */
+const LANES=[[36,'Bassdrum','kick'],[38,'Snare','snare'],[42,'Hi-Hat zu','hat'],[46,'Hi-Hat offen','ohat'],[50,'Tom hoch','tom1'],[48,'Tom mittel','tom2'],[45,'Standtom','tom3'],[49,'Crash','crash'],[51,'Ride','ride']];
+const PATS={rock:{36:[0,8,16,24],38:[4,12,20,28],42:[0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30]},
+            funk:{36:[0,7,10,16,23,26],38:[4,12,20,28],42:Array.from({length:32},(_,i)=>i)}};
+let lib=null,models={},taps=new Array(STEPS).fill(false),result=null,ac=null,kit=null,playing=false,timer=null;
+
+function msg(t,c){const m=$('msg');m.textContent=t;m.className=c||'';}
+const bpm=()=>Math.max(50,Math.min(180,+$('bpm').value||100));
+
+/* ---------- Raster zum Antippen ---------- */
+function drawTaps(){const g=$('tapGrid');g.textContent='';
+  taps.forEach((on,i)=>{const c=document.createElement('i');c.className=(i%4===0?'q ':'')+(on?'on':'');c.addEventListener('click',()=>{taps[i]=!taps[i];drawTaps();});g.appendChild(c);});}
+$('clear').addEventListener('click',()=>{taps.fill(false);drawTaps();});
+
+/* ---------- Ton ---------- */
+function audio(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac;}
+function click(t,hi){const a=audio(),o=a.createOscillator(),g=a.createGain();o.frequency.value=hi?1500:1000;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.06);}
+async function loadKit(id){
+  if(kit&&kit.id===id)return kit;
+  const a=audio(),[j,b]=await Promise.all([fetch('kits/'+id+'.json').then(r=>r.json()),fetch('kits/'+id+'.bin').then(r=>r.arrayBuffer())]),buf={};
+  await Promise.all(LANES.map(async l=>{const v=j.voices[l[2]];if(v)buf[l[2]]=await Promise.all(v.map(lay=>a.decodeAudioData(b.slice(lay[0][0],lay[0][0]+lay[0][1]))));}));
+  kit={id,buf};return kit;
+}
+function hit(voice,vel,t){const b=kit&&kit.buf[voice];if(!b)return;const a=audio(),s=a.createBufferSource(),g=a.createGain();
+  s.buffer=b[Math.min(b.length-1,Math.floor(vel/128*b.length))];g.gain.value=(voice==='kick'?1:voice==='snare'?.85:/hat|ride/.test(voice)?.45:.7)*Math.pow(vel/127,1.7);s.connect(g);g.connect(a.destination);s.start(t);}
+
+/* ---------- Einklopfen: ein Takt Vorzähler, dann zwei Takte aufnehmen, auf Sechzehntel runden ---------- */
+let rec=null;
+$('tapStart').addEventListener('click',()=>{
+  const a=audio(),beat=60/bpm(),t0=a.currentTime+.15,start=t0+4*beat;
+  for(let i=0;i<12;i++)click(t0+i*beat,i%4===0);
+  taps.fill(false);drawTaps();rec={start,step:beat/4};
+  const b=$('tapBtn');b.disabled=false;b.textContent='Vorzählen …';
+  setTimeout(()=>{b.classList.add('rec');b.textContent='Jetzt klopfen';},Math.max(0,(start-a.currentTime-.1)*1000));
+  setTimeout(()=>{rec=null;b.classList.remove('rec');b.disabled=true;b.textContent='Hier klopfen (oder Leertaste)';},(start+8*beat-a.currentTime+.1)*1000);
+});
+function tap(){if(!rec)return;const s=Math.round((audio().currentTime-rec.start)/rec.step);if(s>=-1&&s<STEPS+1){taps[(s+STEPS)%STEPS]=true;drawTaps();}}
+$('tapBtn').addEventListener('pointerdown',e=>{e.preventDefault();tap();});
+addEventListener('keydown',e=>{if(e.code==='Space'&&rec&&!e.repeat){e.preventDefault();tap();}});
+
+/* ---------- Bibliothek und Modell laden ---------- */
+function loadLib(){return lib||(lib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=LIB;s.onload=()=>window.mm?ok(window.mm):no(new Error('Bibliothek geladen, aber nicht gefunden'));s.onerror=()=>no(new Error('Bibliothek ließ sich nicht laden: '+LIB));document.head.appendChild(s);}).catch(e=>{lib=null;throw e;}));}
+async function getModel(k){
+  if(models[k])return models[k];
+  const t=performance.now();msg('Lade Bibliothek …');const mm=await loadLib();
+  msg('Lade Modell (rund 16 MB) …');const m=new mm.MusicVAE(CKPT[k]);await m.initialize();
+  models[k]=m;msg('Modell bereit nach '+((performance.now()-t)/1000).toFixed(1)+' s.','ok');return m;
+}
+$('load').addEventListener('click',async()=>{$('load').disabled=true;try{await getModel($('model').value);$('gen').disabled=false;}catch(e){msg('Laden fehlgeschlagen: '+(e&&e.message||e)+'\nPrüfe die Netzverbindung. Steht hier etwas anderes als ein Netzfehler, schick mir bitte diesen Text.','bad');}$('load').disabled=false;});
+$('model').addEventListener('change',()=>{const h=$('model').value==='hum';$('humRow').hidden=!h;$('gen').disabled=!models[$('model').value];msg(models[$('model').value]?'Modell bereit.':'Noch nicht geladen.',models[$('model').value]?'ok':'');});
+$('temp').addEventListener('input',()=>{$('tempV').textContent=(+$('temp').value).toFixed(2).replace('.',',');});
+
+/* ---------- Eingabe für das Modell: gerasterte Notenfolge, zwei Takte, vier Schritte je Viertel ---------- */
+function inputSeq(k){
+  const notes=[],add=(pitch,s)=>notes.push({pitch,quantizedStartStep:s,quantizedEndStep:s+1,velocity:80,isDrum:true});
+  if(k==='tap')taps.forEach((on,s)=>{if(on)add(42,s);});
+  else{const p=$('humPat').value;
+    if(p==='tap'){taps.forEach((on,s)=>{if(on)add(36,s);});[4,12,20,28].forEach(s=>add(38,s));for(let s=0;s<STEPS;s+=2)add(42,s);}
+    else for(const pitch in PATS[p])PATS[p][pitch].forEach(s=>add(+pitch,s));}
+  return {notes,quantizationInfo:{stepsPerQuarter:4},totalQuantizedSteps:STEPS,tempos:[{time:0,qpm:bpm()}]};
+}
+/* Ausgabe des Modells in Schläge umrechnen: Lage in Sechzehnteln mit Nachkommastellen, Anschlag 1 bis 127 */
+function toHits(ns,qpm){const step=60/qpm/4;return ns.notes.map(n=>({pitch:n.pitch,pos:n.startTime/step,vel:Math.max(1,Math.min(127,n.velocity||80))})).filter(h=>h.pos>-0.5&&h.pos<STEPS).sort((a,b)=>a.pos-b.pos);}
+
+$('gen').addEventListener('click',async()=>{
+  const k=$('model').value,seq=inputSeq(k);
+  if(!seq.notes.length){msg('Erst einen Rhythmus vorgeben: einklopfen oder Kästchen antippen.','bad');return;}
+  $('gen').disabled=true;
+  try{
+    const m=await getModel(k),t=performance.now(),z=await m.encode([seq]),outSeq=await m.decode(z,+$('temp').value||undefined,undefined,4,bpm());z.dispose();
+    result={hits:toHits(outSeq[0],bpm()),qpm:bpm()};
+    msg('Erzeugt in '+Math.round(performance.now()-t)+' ms: '+result.hits.length+' Schläge.','ok');draw();$('play').disabled=false;
+  }catch(e){msg('Erzeugen fehlgeschlagen: '+(e&&e.message||e)+'\nSchick mir bitte diesen Text.','bad');}
+  $('gen').disabled=false;
+});
+
+/* ---------- Anzeige: eine Zeile je Instrument, Strich je Schlag (Versatz gegen das Raster sichtbar, Deckkraft = Anschlag) ---------- */
+function draw(){
+  const o=$('out');o.textContent='';if(!result)return;
+  LANES.forEach(([pitch,name])=>{const hs=result.hits.filter(h=>h.pitch===pitch);if(!hs.length)return;
+    const lane=document.createElement('div'),lab=document.createElement('span'),g=document.createElement('div');lane.className='lane';lab.textContent=name;g.className='grid';
+    for(let i=0;i<STEPS;i++){const c=document.createElement('i');if(i%4===0)c.className='q';g.appendChild(c);}
+    hs.forEach(h=>{const s=Math.max(0,Math.min(STEPS-1,Math.round(h.pos))),b=document.createElement('b');b.style.left=(20+(h.pos-s)*100)+'%';b.style.opacity=.25+.75*h.vel/127;g.children[s].appendChild(b);});
+    lane.appendChild(lab);lane.appendChild(g);o.appendChild(lane);});
+  const off=result.hits.map(h=>Math.abs(h.pos-Math.round(h.pos))),v=result.hits.map(h=>h.vel);
+  $('stat').innerHTML='';const s=document.createElement('small');
+  s.textContent='Mittlerer Versatz gegen das Raster: '+(off.reduce((a,b)=>a+b,0)/off.length*(60000/result.qpm/4)).toFixed(0)+' ms · Anschlag '+Math.min(...v)+' bis '+Math.max(...v);$('stat').appendChild(s);
+}
+
+/* ---------- Abspielen als Schleife ---------- */
+$('play').addEventListener('click',async()=>{
+  if(playing){playing=false;clearTimeout(timer);$('play').textContent='Abspielen';return;}
+  if(!result)return;
+  try{await loadKit($('kit').value);}catch(e){msg('Das Schlagzeug ließ sich nicht laden.','bad');return;}
+  playing=true;$('play').textContent='Stopp';
+  const a=audio(),step=60/result.qpm/4,len=STEPS*step;let t0=a.currentTime+.1;
+  const loop=()=>{if(!playing)return;
+    result.hits.forEach(h=>{const l=LANES.find(x=>x[0]===h.pitch);if(l)hit(l[2],h.vel,Math.max(a.currentTime,t0+h.pos*step));});
+    t0+=len;timer=setTimeout(loop,Math.max(0,(t0-a.currentTime-.25)*1000));};
+  loop();
+});
+$('kit').addEventListener('change',()=>{kit=null;});
+drawTaps();
+</script>
+</body>
+</html>

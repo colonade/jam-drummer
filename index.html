@@ -409,6 +409,10 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <pre id="dumpOut" hidden style="white-space:pre-wrap;max-height:22em;overflow:auto;font-size:13px;user-select:text;-webkit-user-select:text"></pre>
   </div>
   <div class="card">
+    <h2>Labor</h2>
+    <p>Versuch mit den Modellen von Google Magenta: zwei Takte Rhythmus klopfen, das Modell baut einen Groove dazu. Braucht beim ersten Mal das Netz und lädt rund 18 MB. <a href="labor.html" style="color:var(--B)">Labor öffnen</a></p>
+  </div>
+  <div class="card">
     <h2>Neue Version holen</h2>
     <p>Lädt die App frisch aus dem Netz. Deine Einstellungen bleiben erhalten. Diese Fassung: <b id="verLbl" style="color:var(--ink)"></b></p>
     <div class="row"><button id="btnUpdate" class="pri">Jetzt neu laden</button><span class="msg" id="updMsg" style="margin:0"></span></div>
@@ -430,7 +434,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='31.12.2026, Stand 39';
+const VERSION='31.12.2026, Stand 40';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------

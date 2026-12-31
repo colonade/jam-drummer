@@ -108,3 +108,7 @@ Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) un
 
 - `node tools/pruefe-tabellen.js` prüft die Stil-, Fill- und Songtabellen (Schritte im Raster, Fill-Längen, gültige Vorlagen).
 - `node tools/pruefe-engine.js` prüft die Groove-Engine: gleicher Startwert ergibt gleiche Takte, Grundfigur der Bassdrum und Backbeat bleiben auf jeder Stufe stehen, höchstens zwei Hände je Schlag, Fills nur ab ihrem Einstieg, und jeder Schlag der aufgezeichneten Grooves kommt auf Stufe 5 an; jede Stufe darunter nimmt nur weg und lässt ein Gerüst stehen. Außerdem vergleicht das Skript die erzeugten Takte mit festgehaltenen Werten in `tools/engine-referenz.json` und meldet, sobald sich etwas ändert. Ist die Änderung gewollt, legt `node tools/pruefe-engine.js --schreiben` die Werte neu an.
+
+## Labor
+
+`labor.html` ist eine abgetrennte Versuchsseite: Sie lädt die Bibliothek `@magenta/music` (Apache 2.0) und ein GrooVAE-Modell von Google Magenta aus dem Netz und erzeugt aus zwei geklopften Takten einen Groove oder vermenschlicht ein gerastertes Muster. Die App selbst hängt nicht davon ab.
