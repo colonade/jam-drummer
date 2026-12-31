@@ -112,3 +112,5 @@ Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) un
 ## Labor
 
 `labor.html` ist eine abgetrennte Versuchsseite: Sie lädt die Bibliothek `@magenta/music` (Apache 2.0) und ein GrooVAE-Modell von Google Magenta aus dem Netz und erzeugt aus zwei geklopften Takten einen Groove oder vermenschlicht ein gerastertes Muster. Die App selbst hängt nicht davon ab.
+
+Seit Stand 41 steckt der erste Versuch auch in der App: Der Reiter „Klopfen“ nimmt zwei oder vier Takte Rhythmus auf (Finger, Taste oder Pedal), lässt das Modell „tap2drum“ einen Groove dazu erzeugen und legt ihn in der Gruppe „Geklopft“ der echten Grooves ab. Bibliothek und Gewichte werden erst dabei aus dem Netz geladen.

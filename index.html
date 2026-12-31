@@ -215,13 +215,19 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 .stNav{flex:none;min-width:64px;min-height:56px;padding:0 12px;font:800 1.5rem/1 system-ui,sans-serif;background:var(--dark);color:#fff;border:2px solid var(--dark);border-radius:12px}
 #stFav.on{background:var(--dark);border-color:var(--dark);color:#ffd21f}
 .favOn{color:#ffd21f!important;border-color:#ffd21f!important}
+#kiGrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px;margin-top:8px}
+#kiGrid i{display:block;aspect-ratio:1/1.5;border-radius:4px;background:#2a2e37;cursor:pointer}
+#kiGrid i.q{background:#3b414d}#kiGrid i.on{background:var(--A)}
+#kiPad{width:100%;min-height:110px;margin:12px 0 4px;font:800 1.5rem/1.1 var(--cond);touch-action:none}
+#kiPad.rec{background:var(--end);border-color:var(--end);color:#fff}
+#kiList>div{display:flex;gap:8px;margin-top:8px}#kiList>div>button:first-child{flex:1;text-align:left}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
 <header id="bar">
-  <nav id="tabs"><button data-v="play" class="sel">Spielen</button><button data-v="songs">Songs</button><button data-v="real">Echte Grooves</button><button data-v="groove">Feinheiten</button><button data-v="setup">Einrichten</button></nav>
+  <nav id="tabs"><button data-v="play" class="sel">Spielen</button><button data-v="songs">Songs</button><button data-v="real">Echte Grooves</button><button data-v="tap">Klopfen</button><button data-v="groove">Feinheiten</button><button data-v="setup">Einrichten</button></nav>
   <div id="presetNav" hidden><button id="pPrev" aria-label="Vorige Voreinstellung">‹</button><span id="pName"></span><button id="pNext" aria-label="Nächste Voreinstellung">›</button></div>
   <div id="barRight"><button id="runTop" hidden>Läuft – Stopp</button><button id="midiDot">ohne MIDI</button><button id="btnFull">Vollbild</button></div>
 </header>
@@ -287,6 +293,31 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div class="msg" id="realMsg"></div>
     <div id="realList"></div>
     <p style="margin-top:14px">Quelle: Groove MIDI Dataset, Google LLC, Lizenz CC BY 4.0. Gillick, Roberts, Engel, Eck, Bamman: „Learning to Groove with Inverse Sequence Transformations“, ICML 2019.</p>
+  </div>
+</div></main>
+
+<main id="vTap" class="view page" hidden><div>
+  <div class="card">
+    <h2>Rhythmus klopfen, Groove bekommen</h2>
+    <p>Klopf den Rhythmus vor, zum Beispiel den deiner Basslinie. Ein Modell von Google Magenta baut daraus ein ganzes Schlagzeug mit eigenem Timing und Anschlag. Beim ersten Mal werden Bibliothek und Modell aus dem Netz geladen (rund 18 MB); gerechnet wird in diesem Gerät.</p>
+    <div class="row" style="align-items:flex-end">
+      <label class="fld" style="flex:0 1 9em">Länge<select id="kiBars"><option value="2">2 Takte</option><option value="4">4 Takte</option></select></label>
+      <label class="fld" style="flex:0 1 7em">Tempo<input type="number" id="kiBpm" min="50" max="200"></label>
+      <button id="kiRecBtn" class="pri">Einklopfen</button><button id="kiClear">Leeren</button>
+    </div>
+    <button id="kiPad" disabled>Erst „Einklopfen" antippen</button>
+    <p>„Einklopfen" zählt einen Takt vor, danach klopfst du hier, mit dem Pedal oder einer Taste. Oder tippe die Kästchen an: Sechzehntel, die helleren sind die Viertel.</p>
+    <div id="kiGrid"></div>
+    <div class="row" style="align-items:flex-end;margin-top:12px">
+      <label class="fld" style="flex:1 1 14em">Freiheit des Modells<input type="range" id="kiTemp" min="0" max="1.5" step="0.05" value="0.5"></label>
+      <button id="kiGen" class="pri">Groove erzeugen</button><button id="kiAgain">Noch eine Variante</button>
+    </div>
+    <div class="msg" id="kiMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Geklopfte Grooves</h2>
+    <p>Sie stehen auch unter „Echte Grooves" in der Gruppe „Geklopft" und lassen sich dort merken, als Teil B wählen und auf der Bühne durchblättern.</p>
+    <div id="kiList"></div>
   </div>
 </div></main>
 
@@ -386,7 +417,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <p>„Lernen" antippen, dann die Pedaltaste treten. Wähle danach eine Belegung für die Zahl deiner Tasten oder stelle jede Taste einzeln ein. Ein zweiter Tritt auf Fill, Teilwechsel oder Schluss nimmt das Vorgemerkte zurück.</p>
       <div class="row"><button data-lay="1">1 Taste</button><button data-lay="2">2 Tasten</button><button data-lay="3">3 Tasten</button><button data-lay="4">4 Tasten</button></div>
       <div id="slots"></div>
-      <div class="msg" id="pedalMsg">Noch kein Tritt erkannt.</div>
+      <div class="msg" id="pedalMsg">Noch kein Tritt erkannt.</div><div class="msg" id="pedalDiag"></div>
       <p style="margin-top:10px">Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus. Erkennt dein Pedal das Halten nicht, stelle „Halten" auf „nichts".</p>
     </div>
   </div>
@@ -434,7 +465,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='31.12.2026, Stand 40';
+const VERSION='31.12.2026, Stand 41';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -513,7 +544,7 @@ const LAYOUTS={1:{tap:['bb','','',''],hold:['trans','','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
 const DEF={gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,gcx:5,gfill:1,px:-1,py:-1,gpx:-1,mute:[],multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
-let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],gmdFav:[],
+let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],ki:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
 for(const d in XDEF)cfg.xn[d]=XDEF[d];
@@ -543,6 +574,7 @@ function mergeCfg(s,imported){
     if(Array.isArray(p.slots[i]))cfg.pedal.slots[i]=p.slots[i].filter(x=>typeof x==='string').slice(0,4);
     if(typeof p.tap[i]==='string'&&Object.hasOwn(ACT,p.tap[i]))cfg.pedal.tap[i]=p.tap[i];
     if(typeof p.hold[i]==='string'&&Object.hasOwn(ACT,p.hold[i]))cfg.pedal.hold[i]=p.hold[i];}
+  if(Array.isArray(s.ki))cfg.ki=s.ki.filter(x=>x&&typeof x.id==='string'&&/^ki-[a-z0-9]{1,16}$/.test(x.id)&&typeof x.name==='string'&&Number.isFinite(x.bpm)&&Array.isArray(x.bars)&&x.bars.length>=1&&x.bars.length<=8&&x.bars.every(b=>Array.isArray(b)&&b.length%3===0&&b.length<=900&&b.every(Number.isFinite))).slice(0,40).map(x=>({id:x.id,name:x.name.slice(0,40),bpm:num(x.bpm,40,220,100),bars:x.bars,taps:Array.isArray(x.taps)?x.taps.filter(Number.isInteger).slice(0,64):[]}));
   if(Array.isArray(s.gmdFav))cfg.gmdFav=s.gmdFav.filter(x=>typeof x==='string'&&x.length<40).slice(0,500);
   if(Array.isArray(s.presets))cfg.presets=s.presets.filter(x=>x&&typeof x.name==='string'&&x.name&&Object.hasOwn(STYLES,x.style)&&(!STYLES[x.style].real||(typeof x.ga==='string'&&x.ga))).slice(0,200).map(x=>{const z=STYLES[x.style];return{
     name:x.name.slice(0,60),style:x.style,b:typeof x.b==='string'&&Object.hasOwn(STYLES,x.b)?x.b:'',bOff:x.bOff===-9||!Number.isFinite(x.bOff)?-9:num(x.bOff,-2,2,-9),
@@ -771,7 +803,7 @@ function tick(){
   const now=performance.now();
   if(run&&nextT<now-200){nextT=now+60;drift=0;}                      // Haupt-Thread stand: nichts nachholen, neu aufsetzen
   const early=S.tri?Math.max(0,(2-3*swingA())*stepDur()):0;          // flacher Shuffle zieht Noten vor
-  while(run&&nextT<now+120+early){
+  while(run&&nextT<now+120+early+lookExtra){
     if(step===0&&ending===2){hit('kick',118,nextT);hit('crash',122,nextT);const t=nextT;stopRun();later(()=>flash('Schluss'),t);return;}
     if(step===0)startBar();
     const inFill=pend&&pend.from!==null&&fill&&step>=pend.from,hits=inFill?fill[step]||[]:bar[step];
@@ -797,11 +829,11 @@ function clockRun(on){
 
 /* ---------- Echte Grooves (Groove MIDI Dataset, Google LLC, CC BY 4.0) ----------
    Die Daten liegen in gmd/ und werden erst geladen, wenn man die Liste öffnet oder einen Groove wählt. */
-const GNAME={rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
-let gNextName='',gQueued=null,gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
+const GNAME={ki:'Geklopft',rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
+let lookExtra=0,gNextName='',gQueued=null,gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
 const gJson=async f=>{const r=await fetch('gmd/'+f);if(!r.ok)throw new Error(f);return r.json();};
 let gRes=1;
-async function gLoadIndex(){if(!gIndex){const j=await gJson('index.json');gRes=j.res||1;gIndex=j.grooves;}return gIndex;}
+async function gLoadIndex(){if(!gIndex){const j=await gJson('index.json');gRes=j.res||1;gIndex=j.grooves;kiSync();}return gIndex;}
 async function gLoad(id){
   const e=(await gLoadIndex()).find(x=>x[0]===id);if(!e)return null;
   if(!gFiles[e[1]]){const f=await gJson(e[1]+'.json');if(gRes>1)for(const k in f)for(const b of f[k])for(let i=0;i<b.length;i+=3)b[i]/=gRes;gFiles[e[1]]=f;}   // Positionen sind feiner gespeichert als 1/384 Takt
@@ -809,7 +841,7 @@ async function gLoad(id){
   if(!gFills)gJson('fills.json').then(f=>{if(gRes>1)for(const k in f)for(const a of f[k])for(let i=1;i<a.length;i+=3)a[i]/=gRes;gFills=f;}).catch(()=>{});
   const vs=bars.flatMap(b=>b.filter((x,i)=>i%3===2)).sort((x,y)=>x-y),p90=vs[Math.floor(vs.length*.9)]||100;
   const ks=bars.flatMap(b=>b.filter((x,i)=>i%3===2&&b[i-1]===0)).sort((x,y)=>x-y),k90=ks[Math.floor(ks.length*.9)]||p90;
-  return JDEngine.weigh({id,grp:e[1],bpm:e[3],bars,k90,tri:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name:e[2]+' · Drummer '+e[5]});   // lauteste Schläge der Aufnahme auf etwa 112 heben
+  return JDEngine.weigh({id,grp:e[1],bpm:e[3],bars,k90,tri:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name:e[2]+(e[1]==='ki'?'':' · Drummer '+e[5])});   // lauteste Schläge der Aufnahme auf etwa 112 heben
 }
 const gLen=g=>JDEngine.gLen(g,cfg.gmdLen);
 async function gPick(id,onlyB,quiet){
@@ -838,7 +870,7 @@ async function paintReal(){
   if(!list.length){const p=document.createElement('p');p.textContent='Noch nichts gemerkt. Tippe bei einem Groove auf den Stern.';box.appendChild(p);return;}
   list.forEach(e=>{
     const row=document.createElement('div'),a=document.createElement('button'),bb=document.createElement('button'),st=document.createElement('button');
-    a.innerHTML='<b></b><small></small>';a.firstChild.textContent=e[2];a.lastChild.textContent='Tempo '+e[3]+' · '+e[4]+' Takte · Drummer '+e[5]+(e[0]===cfg.gmdLast?' · zuletzt gespielt':'');
+    a.innerHTML='<b></b><small></small>';a.firstChild.textContent=e[2];a.lastChild.textContent='Tempo '+e[3]+' · '+e[4]+' Takte · '+(e[1]==='ki'?'vom Modell':'Drummer '+e[5])+(e[0]===cfg.gmdLast?' · zuletzt gespielt':'');
     if(cfg.gmdA===e[0]&&S.real)a.className='sel';
     if(e[0]===cfg.gmdLast){row.id='gLastRow';if(!(cfg.gmdA===e[0]&&S.real))a.style.borderColor='var(--ink)';}
     a.addEventListener('click',()=>gPick(e[0],false));
@@ -847,6 +879,87 @@ async function paintReal(){
     const fav=cfg.gmdFav.includes(e[0]);st.textContent=fav?'★':'☆';st.classList.toggle('favOn',fav);st.setAttribute('aria-label',fav?'Nicht mehr merken':'Merken');
     st.addEventListener('click',()=>{cfg.gmdFav=fav?cfg.gmdFav.filter(x=>x!==e[0]):[...cfg.gmdFav,e[0]];save();paintReal();});
     row.appendChild(a);row.appendChild(bb);row.appendChild(st);box.appendChild(row);});
+}
+
+/* ---------- Klopfen: Rhythmus vorgeben, Groove vom Modell ----------
+   GrooVAE „tap2drum" von Google Magenta: Bibliothek @magenta/music (Apache 2.0) und Gewichte werden bei Bedarf aus dem Netz geladen.
+   Das Modell liefert vorab einen fertigen Groove im Format der aufgezeichneten Grooves; gespielt wird er auf dem üblichen Weg. */
+const KI_LIB='https://cdn.jsdelivr.net/npm/@magenta/music@1.23.1/dist/magentamusic.js';
+const KI_CKPT=n=>'https://storage.googleapis.com/magentadata/js/checkpoints/groovae/tap2drum_'+n+'bar';
+const KI_V={36:0,38:1,42:3,46:4,51:5,49:6,50:7,48:8,45:9};              // Notennummern des Modells → Spielweisen (Reihenfolge wie in der Sammlung)
+let kiLib=null,kiModels={},kiN=2,kiTaps=new Array(32).fill(false),kiRec=null,kiQuiet=0,kiBusy=false;
+function kiSync(){if(!gIndex)return;gIndex=gIndex.filter(e=>e[1]!=='ki').concat(cfg.ki.map(k=>[k.id,'ki',k.name,k.bpm,k.bars.length,'Modell']));gFiles.ki={};cfg.ki.forEach(k=>{gFiles.ki[k.id]=k.bars;});}
+function kiMsg(t,c){const m=$('kiMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');}
+function paintTap(){
+  $('kiBpm').value=cfg.bpm;$('kiBars').value=kiN;
+  const g=$('kiGrid');g.textContent='';
+  kiTaps.forEach((on,i)=>{const c=document.createElement('i');c.className=(i%4===0?'q ':'')+(on?'on':'');c.addEventListener('click',()=>{kiTaps[i]=!kiTaps[i];paintTap();});g.appendChild(c);});
+  const l=$('kiList');l.textContent='';
+  if(!cfg.ki.length){const p=document.createElement('p');p.textContent='Noch keine.';l.appendChild(p);}
+  cfg.ki.forEach(k=>{const r=document.createElement('div'),a=document.createElement('button'),t=document.createElement('button'),d=document.createElement('button');
+    a.textContent=k.name+' · Tempo '+k.bpm+' · '+k.bars.length+' Takte';if(S.real&&cfg.gmdA===k.id)a.className='sel';
+    a.addEventListener('click',async()=>{await gLoadIndex();if(await gPick(k.id,false,true)){if(!run)startRun();paintTap();}});
+    t.textContent='Rhythmus holen';t.addEventListener('click',()=>{kiN=k.bars.length>2?4:2;kiTaps=new Array(kiN*16).fill(false);k.taps.forEach(s=>{if(s<kiTaps.length)kiTaps[s]=true;});setBpm(k.bpm);paintTap();});
+    d.textContent='Löschen';d.addEventListener('click',()=>{if(S.real&&(cfg.gmdA===k.id||cfg.gmdB===k.id)){kiMsg('Dieser Groove läuft gerade. Wähle erst einen anderen.','bad');return;}
+      cfg.ki=cfg.ki.filter(x=>x.id!==k.id);cfg.gmdFav=cfg.gmdFav.filter(x=>x!==k.id);if(cfg.gmdLast===k.id)cfg.gmdLast='';save();kiSync();paintTap();});
+    r.appendChild(a);r.appendChild(t);r.appendChild(d);l.appendChild(r);});
+}
+/* Einklopfen: ein Takt Vorzähler, dann kiN Takte aufnehmen und auf Sechzehntel runden */
+function kiClick(t,strong){
+  if(out||cfg.audio){hit('stick',strong?115:80,t,true);return;}
+  initAudio();const at=ac.currentTime+Math.max(0,(t-performance.now())/1000),o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.value=strong?1500:1000;g.gain.setValueAtTime(.25,at);g.gain.exponentialRampToValueAtTime(.001,at+.05);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+.06);
+}
+function kiStart(){
+  if(kiRec)return;if(run)stopRun();if(cfg.audio)initAudio();
+  const beat=60000/cfg.bpm,t0=performance.now()+250,start=t0+4*beat,n=kiN*4,pad=$('kiPad');
+  for(let i=0;i<4+n;i++)kiClick(t0+i*beat,i%4===0);
+  kiTaps=new Array(kiN*16).fill(false);paintTap();
+  kiRec={start,step:beat/4,n:kiN*16};kiQuiet=start+n*beat+500;
+  pad.disabled=false;pad.textContent='Vorzählen …';
+  setTimeout(()=>{if(kiRec){pad.classList.add('rec');pad.textContent='Jetzt klopfen';}},Math.max(0,start-performance.now()-beat/2));
+  setTimeout(()=>{kiRec=null;pad.classList.remove('rec');pad.disabled=true;pad.textContent='Erst „Einklopfen" antippen';
+    kiMsg(kiTaps.some(x=>x)?kiTaps.filter(x=>x).length+' Schläge aufgenommen. Jetzt „Groove erzeugen".':'Nichts aufgenommen.',kiTaps.some(x=>x)?'ok':'bad');},start+n*beat+beat/4-performance.now());
+}
+function kiTap(ts){
+  if(!kiRec)return;
+  const lag=cfg.audio&&!out&&ac?((ac.outputLatency||ac.baseLatency||0)*1000):0;      // der Vorzähler kommt aus dem Lautsprecher etwas später an
+  const s=Math.round(((ts||performance.now())-lag-kiRec.start)/kiRec.step);
+  if(s>=-1&&s<=kiRec.n){kiTaps[(s+kiRec.n)%kiRec.n]=true;paintTap();}
+}
+function kiLoadLib(){return kiLib||(kiLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=KI_LIB;s.onload=()=>window.mm&&window.mm.MusicVAE?ok(window.mm):no(new Error('Bibliothek unvollständig'));s.onerror=()=>no(new Error('Bibliothek nicht erreichbar'));document.head.appendChild(s);}).catch(e=>{kiLib=null;throw e;}));}
+async function kiModel(n){
+  if(kiModels[n])return kiModels[n];
+  kiMsg('Lade Bibliothek …');const mm=await kiLoadLib();
+  kiMsg('Lade Modell (rund 16 MB) …');const m=new mm.MusicVAE(KI_CKPT(n));await m.initialize();return kiModels[n]=m;
+}
+/* Ausgabe des Modells (Zeiten in Sekunden) in Takte der Sammlung: Position in 1/384 Takt, Spielweise, Anschlag */
+function kiBars(ns,qpm,n){
+  const step=60/qpm/4,total=n*384,bars=Array.from({length:n},()=>[]),ev=[];
+  ns.notes.forEach(x=>{const v=KI_V[x.pitch];if(v===undefined)return;let p=x.startTime/step*24;if(p<0)p+=total;if(p>=total)p-=total;if(p<0||p>=total)return;
+    ev.push([Math.round(p*4)/4,v,Math.max(1,Math.min(127,Math.round(x.velocity||80)))]);});
+  ev.sort((a,b)=>a[0]-b[0]).forEach(([p,v,vel])=>{const b=Math.min(n-1,Math.floor(p/384));bars[b].push(p-b*384,v,vel);});
+  return bars;
+}
+async function kiGen(){
+  if(kiBusy)return;
+  const taps=kiTaps.map((on,i)=>on?i:-1).filter(i=>i>=0);
+  if(!taps.length){kiMsg('Erst einen Rhythmus vorgeben: einklopfen oder Kästchen antippen.','bad');return;}
+  kiBusy=true;$('kiGen').disabled=$('kiAgain').disabled=true;
+  try{
+    const n=kiN,m=await kiModel(n),qpm=cfg.bpm,t=performance.now();
+    const seq={notes:taps.map(s=>({pitch:42,quantizedStartStep:s,quantizedEndStep:s+1,velocity:80,isDrum:true})),quantizationInfo:{stepsPerQuarter:4},totalQuantizedSteps:n*16,tempos:[{time:0,qpm}]};
+    if(run){lookExtra=800;tick();}                                        // läuft der Drummer, vorher weit genug vorausplanen: das Rechnen hält die Seite kurz an
+    let res;try{const z=await m.encode([seq]);res=await m.decode(z,+$('kiTemp').value||undefined,undefined,4,qpm);z.dispose();}finally{lookExtra=0;}
+    const bars=kiBars(res[0],qpm,n);
+    if(bars.some(b=>!b.length)||bars.flat().length<12)throw new Error('Das Modell hat zu wenige Schläge geliefert. Versuch es mit mehr Freiheit oder einem volleren Rhythmus.');
+    const nr=1+cfg.ki.reduce((a,k)=>Math.max(a,+(/^Geklopft (\d+)$/.exec(k.name)||[0,0])[1]),0),id='ki-'+Date.now().toString(36);
+    cfg.ki=[{id,name:'Geklopft '+nr,bpm:qpm,bars,taps},...cfg.ki].slice(0,40);save();
+    await gLoadIndex();kiSync();gFilter='ki';cfg.gmdGrp='ki';
+    if(await gPick(id,false,true)&&!run)startRun();
+    kiMsg('„Geklopft '+nr+'" erzeugt in '+Math.round(performance.now()-t)+' ms und gestartet.','ok');paintTap();
+  }catch(e){kiMsg('Das hat nicht geklappt: '+(e&&e.message||e)+(navigator.onLine?'':' Es besteht keine Netzverbindung.'),'bad');}
+  kiBusy=false;$('kiGen').disabled=$('kiAgain').disabled=false;
 }
 
 /* ---------- Spielablauf ---------- */
@@ -1101,10 +1214,11 @@ function focusPlay(){if(view!=='play')return;requestAnimationFrame(()=>{if(docum
 function show(v){
   view=v;
   if(learn!==null){learn=null;paintSlots();}                      // Lernen endet beim Verlassen der Ansicht
-  ['play','songs','real','groove','setup'].forEach(x=>{$('v'+x[0].toUpperCase()+x.slice(1)).hidden=x!==v;});
+  ['play','songs','real','tap','groove','setup'].forEach(x=>{$('v'+x[0].toUpperCase()+x.slice(1)).hidden=x!==v;});
   [...$('tabs').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===v));
   if(v!=='setup'&&!cfg.intro){cfg.intro=true;save();}
   $('runTop').hidden=!run||v==='play';
+  if(v==='tap')paintTap();
   if(v==='real'){const r=paintReal();Promise.resolve(r).then(()=>{const el=document.getElementById('gLastRow');if(el)el.scrollIntoView({block:'center'});});}
   if(v==='play'&&run)focusPlay();else if(v!=='play')scrollTo(0,0);
 }
@@ -1281,9 +1395,20 @@ addEventListener('change',e=>{const t=e.target;if(t&&(t.tagName==='SELECT'||t.ty
 const dropHeld=()=>{for(const k in held){clearTimeout(held[k].timer);delete held[k];}transEnd();};
 addEventListener('blur',dropHeld);                                // verlorenes Loslassen darf keine Halte-Funktion auslösen
 document.addEventListener('visibilitychange',dropHeld);
+/* Pedal-Prüfung in „Einrichten": wie lange meldet das Pedal eine Taste als gedrückt? Manche Pedale melden das Loslassen sofort,
+   dann lässt sich Halten nicht erkennen. */
+const diag={};
+function diagDown(e){const k=e.key,d=diag[k]||(diag[k]={t:0,rep:0,durs:[]});if(e.repeat){d.rep++;return;}d.t=performance.now();d.rep=0;}
+function diagUp(e){const k=e.key,d=diag[k],slot=cfg.pedal.slots.findIndex(l=>l.includes(k));if(!d||!d.t||slot<0||view!=='setup')return;
+  const dur=Math.round(performance.now()-d.t);d.t=0;d.durs=[...d.durs,dur].slice(-4);
+  const m=$('pedalDiag'),short=d.durs.length>=3&&d.durs.every(x=>x<90);
+  m.textContent='Taste '+(slot+1)+': '+dur+' ms gedrückt gemeldet'+(d.rep?', dabei '+d.rep+' Wiederholungen':'')+'. '+(short?'Das Pedal meldet das Loslassen sofort, auch wenn du draufbleibst: Halten kann die App so nicht erkennen. Stell das Pedal, wenn möglich, auf eine Betriebsart ohne Tastenwiederholung, die Drücken und Loslassen getrennt meldet, oder nimm eine Belegung ohne Halten.':dur>=450?'Halten wird erkannt.':'Zum Halten länger als eine halbe Sekunde draufbleiben.');
+  m.className='msg'+(short?' bad':dur>=450?' ok':'');}
+addEventListener('keydown',diagDown,true);addEventListener('keyup',diagUp,true);
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.key;
+  if(kiRec){if(!e.repeat&&!['Shift','Control','Alt','Meta','Tab','Unidentified'].includes(k)){e.preventDefault();kiTap(e.timeStamp);}return;}   // beim Einklopfen zählt jede Taste und jedes Pedal als Schlag
   if(learn!==null){
     if(['Shift','Control','Alt','Meta','Tab','Unidentified'].includes(k))return;
     e.preventDefault();if(e.repeat)return;
@@ -1313,6 +1438,7 @@ addEventListener('keydown',e=>{
   if(kb)doAct(kb);else setStyle(STYLE_KEYS[(+k+9)%10]);
 });
 addEventListener('keyup',e=>{
+  if(kiRec||performance.now()<kiQuiet){const h0=held[e.key];if(h0){clearTimeout(h0.timer);delete held[e.key];}return;}
   const h=held[e.key];if(!h)return;
   clearTimeout(h.timer);delete held[e.key];
   if(!h.fired){const ta=cfg.pedal.tap[h.slot];pedalSeen(h.slot,'getippt',ta);if(view!=='setup')doAct(ta);}
@@ -1406,6 +1532,12 @@ async function gStep(dir){
     if(run&&pendingStyle==='gmd'&&gQueued===n[0]){step=0;nextT=performance.now()+70;pend=null;fill=null;modeNext=null;}   // beim Blättern sofort umschalten, nicht erst am Taktende
     flash(n[2]+' · '+n[3]);paint();if(view==='real')paintReal();}
 }
+$('kiRecBtn').addEventListener('click',kiStart);
+$('kiPad').addEventListener('pointerdown',e=>{e.preventDefault();kiTap(e.timeStamp);});
+$('kiClear').addEventListener('click',()=>{kiTaps.fill(false);paintTap();});
+$('kiBars').addEventListener('change',e=>{kiN=+e.target.value===4?4:2;const o=kiTaps;kiTaps=new Array(kiN*16).fill(false);o.forEach((x,i)=>{if(x&&i<kiTaps.length)kiTaps[i]=true;});paintTap();});
+$('kiBpm').addEventListener('change',e=>{setBpm(+e.target.value);e.target.value=cfg.bpm;});
+$('kiGen').addEventListener('click',kiGen);$('kiAgain').addEventListener('click',kiGen);
 $('stPrev').addEventListener('click',()=>gStep(-1));$('stNext').addEventListener('click',()=>gStep(1));
 $('stFav').addEventListener('click',()=>{const g=S.real&&(gmd[part]||gmd.A);if(!g)return;const f=cfg.gmdFav.includes(g.id);cfg.gmdFav=f?cfg.gmdFav.filter(x=>x!==g.id):[...cfg.gmdFav,g.id];save();paint();flash(f?'Nicht mehr gemerkt':'Gemerkt');if(view==='real')paintReal();});
 $('gmdLen').value=cfg.gmdLen;
