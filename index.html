@@ -96,6 +96,8 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 #pad .pT{top:5px;left:50%;transform:translateX(-50%)}#pad .pB{bottom:5px;left:50%;transform:translateX(-50%)}
 #pad .pL{left:6px;top:50%;transform:translateY(-50%)}#pad .pR{right:6px;top:50%;transform:translateY(-50%)}
 @media (max-width:560px){#pad{display:none}}                              /* auf dem Handy ist kein Platz: dort bleiben die Knöpfe */
+@media (min-width:561px){#intBox,#cxBox{display:none}}                   /* wo das Feld zu sehen ist, wären die beiden Knopfreihen doppelt */
+#puckEff{position:absolute;width:clamp(18px,12%,30px);aspect-ratio:1;border-radius:50%;border:3px dashed #fff;background:rgba(255,255,255,.18);transform:translate(-50%,50%);pointer-events:none}
 #flash{align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.05em .45em;border-radius:8px;background:var(--dark);color:var(--ink);font-size:clamp(1.2rem,3.8vh,2.2rem);font-weight:800;opacity:0;transition:opacity .25s}
 #flash.show{opacity:1;transition:none}
 
@@ -201,7 +203,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   #vPlay{gap:8px;padding:8px}
   #side{gap:6px}
   #styles{grid-template-columns:repeat(4,1fr);gap:5px}
-  #styles button{min-height:clamp(34px,6.2vh,44px);font-size:1.05rem;padding:2px}
+  #styles button{min-height:clamp(38px,7.6vh,56px);font-size:1.1rem;padding:2px}
   .seg{gap:5px}
   .seg button{min-height:clamp(34px,6.2vh,44px);font-size:1.1rem}
   #bpmNum{font-size:clamp(2.2rem,8vh,3.6rem)}
@@ -231,7 +233,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div id="stMid">
       <div id="stLetter">A</div>
       <div id="stInfo"><div id="stBar">Bereit</div><div id="stInt"></div><div id="flash"></div></div>
-      <div id="pad" role="group" aria-label="Feld: nach oben lauter, nach rechts komplexer"><i id="puck"></i><span class="pT">laut</span><span class="pB">leise</span><span class="pL" id="padL">simpel</span><span class="pR" id="padR">komplex</span></div>
+      <div id="pad" role="group" aria-label="Feld: nach oben lauter, nach rechts komplexer"><i id="puckEff" hidden></i><i id="puck"></i><span class="pT">laut</span><span class="pB">leise</span><span class="pL" id="padL">simpel</span><span class="pR" id="padR">komplex</span></div>
     </div>
     <div id="next"><span></span></div>
     <div id="phrase"></div>
@@ -428,7 +430,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='30.12.2026, Stand 38';
+const VERSION='31.12.2026, Stand 39';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -925,6 +927,8 @@ function idleLoop(){
 }
 function phraseLen(){const g=S.real&&(gmd[part]||gmd.A);return g?gLen(g):cfg.auto||8;}
 function paint(){
+  {const g=$('puckEff'),dx=!S.real&&effCx()!==cfg.cx,dy=effInt()!==cfg.int;syncPad();g.hidden=!(dx||dy);       // gestrichelter Punkt: was gerade wirkt, wenn Teil B oder Auto-Jam verschieben
+    if(dx||dy){g.style.left=(dx?zoneMid(effCx(),5):S.real?cfg.gpx:cfg.px)*100+'%';g.style.bottom=effPy()*100+'%';}}
   syncPad();{const k=$('puck');k.style.left=(S.real?cfg.gpx:cfg.px)*100+'%';k.style.bottom=cfg.py*100+'%';$('padL').textContent=S.real?'Gerüst':'simpel';$('padR').textContent=S.real?'alles':'komplex';}
   const st=$('stage'),other=part==='A'?'B':'A',n=phraseLen(),cur=barNo<0?-1:barNo%n,base=cur<0?0:Math.floor(cur/16)*16,cells=Math.min(16,n-base),cc=cur<0?-1:cur-base;   // lange Aufnahmen: Blöcke zeigen jeweils 16 Takte
   let arm='',txt='';
