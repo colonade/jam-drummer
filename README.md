@@ -80,7 +80,14 @@ Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Blueto
 
 Die Belegung für eine Taste folgt dem BeatBuddy-Pedal: Tippen startet und spielt danach einen Fill; ein zweiter Tipp innerhalb von gut einer halben Sekunde macht daraus den Schluss, ein Tipp während des vorgemerkten Schlusses nimmt ihn zurück. Halten spielt einen Übergang, der Takt für Takt weiterläuft, solange die Taste gehalten wird; nach dem Loslassen wechselt der Teil auf der nächsten Eins. Beide Funktionen lassen sich auch einzeln auf andere Tasten legen.
 
-Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus. Die 4-Tasten-Belegung ist die Vorgabe. Im Bereich „Einstellungen → Pedal" werden Tritte nur angezeigt, nicht ausgeführt.
+Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus.
+
+Nicht jedes Bluetooth-Pedal meldet, dass man draufbleibt. Dafür gibt es zwei Wege:
+
+- **Serie kurzer Tritte:** Manche Pedale schicken beim Draufbleiben viele kurze Tritte. Bleibt man im Bereich „Pedal" zwei Sekunden auf der Taste, erkennt die App das und wertet die Serie künftig als Halten. Nur bei dieser Taste wartet das Tippen dann ab, ob eine Wiederholung folgt. „Lernen" setzt das zurück.
+- **Doppeltippen statt Halten:** Umschaltbar im Bereich „Pedal". Einfaches Tippen wirkt dann bei Tasten mit zweiter Funktion 350 ms später. Der Übergang läuft bis zum nächsten Tritt. Ist „Start, Fill, zweimal schnell: Schluss" belegt, wirkt das Tippen weiter sofort, und dreimal schnell löst die zweite Funktion aus.
+
+Der Bereich zeigt außerdem den Rohverlauf der Tastenereignisse. Die 4-Tasten-Belegung ist die Vorgabe. Im Bereich „Einstellungen → Pedal" werden Tritte nur angezeigt, nicht ausgeführt.
 
 ## Tastatur
 
@@ -108,6 +115,7 @@ Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) un
 ## Prüfen
 
 - `node tools/pruefe-tabellen.js` prüft die Stil-, Fill- und Songtabellen (Schritte im Raster, Fill-Längen, gültige Vorlagen).
+- `node tools/pruefe-pedal.js` prüft `pedal.js`: Serien kurzer Tritte, Doppeltippen und dass normales Tippen nicht als Serie gilt.
 - `node tools/pruefe-engine.js` prüft die Groove-Engine: gleicher Startwert ergibt gleiche Takte, Grundfigur der Bassdrum und Backbeat bleiben auf jeder Stufe stehen, höchstens zwei Hände je Schlag, Fills nur ab ihrem Einstieg, und jeder Schlag der aufgezeichneten Grooves kommt auf Stufe 5 an; jede Stufe darunter nimmt nur weg und lässt ein Gerüst stehen. Außerdem vergleicht das Skript die erzeugten Takte mit festgehaltenen Werten in `tools/engine-referenz.json` und meldet, sobald sich etwas ändert. Ist die Änderung gewollt, legt `node tools/pruefe-engine.js --schreiben` die Werte neu an.
 
 ## Labor
