@@ -82,6 +82,8 @@ Die Belegung für eine Taste folgt dem BeatBuddy-Pedal: Tippen startet und spiel
 
 Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus.
 
+Unter Android wiederholt das System eine gehaltene Taste alle 50 ms, teils ohne sie als Wiederholung zu kennzeichnen. Die App wertet Drücken ohne Loslassen dazwischen deshalb als ein Halten.
+
 Nicht jedes Bluetooth-Pedal meldet, dass man draufbleibt. Dafür gibt es zwei Wege:
 
 - **Serie kurzer Tritte:** Manche Pedale schicken beim Draufbleiben viele kurze Tritte. Bleibt man im Bereich „Pedal" zwei Sekunden auf der Taste, erkennt die App das und wertet die Serie künftig als Halten. Nur bei dieser Taste wartet das Tippen dann ab, ob eine Wiederholung folgt. „Lernen" setzt das zurück.

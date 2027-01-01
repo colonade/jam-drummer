@@ -614,7 +614,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='1.1.2027, Stand 44';
+const VERSION='1.1.2027, Stand 45';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -1472,14 +1472,25 @@ const dbl=JDPedal.doppel({has:slot=>!!cfg.pedal.hold[slot],instant:slot=>cfg.ped
 const ser=JDPedal.serie({hasHold:slot=>!cfg.pedal.dbl&&!!cfg.pedal.hold[slot],tap:slot=>cfg.pedal.dbl?dbl.press(slot,performance.now()):pTap(slot),
   hold:slot=>pHold(slot,'gehalten'),release:pRelease});
 /* Pedal-Prüfung unter „Einstellungen → Pedal": Rohverlauf der Tastenereignisse, und was die App daraus schließt */
-const diag={};let diagLog=[],diagLast=0;
+/* Android wiederholt eine gehaltene Taste alle 50 ms, und Chrome meldet das dort als neue Tastendrücke ohne repeat-Kennzeichen und ohne
+   Loslassen dazwischen. Ein weiteres Drücken ohne Loslassen ist deshalb eine Wiederholung. Liegt das letzte Ereignis länger zurück, ging das
+   Loslassen verloren, und es ist ein neuer Tritt. */
+const downAt={},repEv=new WeakSet(),isRep=e=>e.repeat||repEv.has(e);
+addEventListener('keydown',e=>{const t=downAt[e.key];if(t!==undefined&&e.timeStamp-t<1200)repEv.add(e);downAt[e.key]=e.timeStamp;},true);
+addEventListener('keyup',e=>{delete downAt[e.key];},true);
+addEventListener('blur',()=>{for(const k in downAt)delete downAt[k];});
+const diag={};let diagLog=[],diagLast=0,diagRun=null;
 function diagAdd(e,what){
   if(!pedalTest()||['Shift','Control','Alt','Meta'].includes(e.key))return;
   const gap=diagLast?Math.round(e.timeStamp-diagLast):0;diagLast=e.timeStamp;
+  if(what==='Wiederholung'&&diagRun&&diagRun.k===e.key){           // laufende Wiederholungen in einer Zeile sammeln
+    diagRun.n++;diagRun.sum+=gap;diagLog[diagLog.length-1]=keyName(e.key)+' Wiederholung × '+diagRun.n+' · je rund '+Math.round(diagRun.sum/(diagRun.n-1))+' ms';
+    $('pedalLog').textContent=diagLog.join('\n');return;}
+  diagRun=what==='Wiederholung'?{k:e.key,n:1,sum:0}:null;
   diagLog=[...diagLog,keyName(e.key)+' '+what+(gap?' · +'+(gap>=10000?'über 10 s':gap+' ms'):'')].slice(-24);
   $('pedalLog').textContent=diagLog.join('\n');$('pedalLogBox').hidden=false;
 }
-function diagDown(e){const k=e.key,d=diag[k]||(diag[k]={t:null,rep:0,p:[]});diagAdd(e,e.repeat?'Wiederholung':'gedrückt');if(e.repeat){d.rep++;return;}d.t=e.timeStamp;d.rep=0;}
+function diagDown(e){const k=e.key,d=diag[k]||(diag[k]={t:null,rep:0,p:[]});diagAdd(e,isRep(e)?'Wiederholung':'gedrückt');if(isRep(e)){d.rep++;return;}d.t=e.timeStamp;d.rep=0;}
 function diagUp(e){diagAdd(e,'losgelassen');
   const k=e.key,d=diag[k],slot=cfg.pedal.slots.findIndex(l=>l.includes(k));if(!d||d.t===null||slot<0||!pedalTest())return;
   const dur=Math.round(e.timeStamp-d.t);if(d.p.length&&d.t-d.p[d.p.length-1][0]>=1200)d.p=[];d.p=[...d.p,[d.t,dur]].slice(-60);d.t=null;
@@ -1488,18 +1499,18 @@ function diagUp(e){diagAdd(e,'losgelassen');
   else if(dur>=JDPedal.HOLD&&had){ser.drop(k);delete cfg.pedal.rep[k];save();}   // meldet jetzt echtes Halten
   const T='Taste '+(slot+1)+': ';
   m.textContent=T+(r?n+' kurze Tritte im Abstand von rund '+r.gap+' ms. Die App wertet das ab jetzt als Halten.':
-    dur>=JDPedal.HOLD?dur+' ms gedrückt'+(d.rep?', dabei '+d.rep+' Wiederholungen':'')+'. Halten wird erkannt.':
-    n>1?n+' Tritte hintereinander, zuletzt '+dur+' ms.':
+    dur>=JDPedal.HOLD?dur+' ms gedrückt'+(d.rep?', dabei '+d.rep+' Wiederholungen':'')+'. '+(cfg.pedal.dbl?'Dein Pedal meldet das Halten: Du kannst oben „Halten" wählen.':'Halten wird erkannt.'):
+    n>1?n+' Tritte hintereinander, zuletzt '+dur+' ms.'+(n>5?' Als Halten gilt eine Serie nur, wenn sie schnell und gleichmäßig kommt.':''):
     dur+' ms gedrückt.'+(cfg.pedal.dbl?'':' Bist du dabei länger draufgeblieben? Dann meldet das Pedal das Halten nicht: Nimm oben „Doppeltippen".'));
   m.className='msg'+(r||dur>=JDPedal.HOLD?' ok':'');}
 addEventListener('keydown',diagDown,true);addEventListener('keyup',diagUp,true);
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return;
   const k=e.key;
-  if(kiRec){if(!e.repeat&&!['Shift','Control','Alt','Meta','Tab','Unidentified'].includes(k)){e.preventDefault();kiTap(e.timeStamp);}return;}   // beim Einklopfen zählt jede Taste und jedes Pedal als Schlag
+  if(kiRec){if(!isRep(e)&&!['Shift','Control','Alt','Meta','Tab','Unidentified'].includes(k)){e.preventDefault();kiTap(e.timeStamp);}return;}   // beim Einklopfen zählt jede Taste und jedes Pedal als Schlag
   if(learn!==null){
     if(['Shift','Control','Alt','Meta','Tab','Unidentified'].includes(k))return;
-    e.preventDefault();if(e.repeat)return;
+    e.preventDefault();if(isRep(e))return;
     if(k==='Escape'){learn=null;paintSlots();return;}             // Esc bricht das Lernen ab
     cfg.pedal.slots=cfg.pedal.slots.map(l=>l.filter(x=>x!==k));cfg.pedal.slots[learn]=[k];delete cfg.pedal.rep[k];ser.drop(k);
     learn=null;lastKey[k]=performance.now();cfg.pedalOk=true;save();paintSlots();midiState();return;
@@ -1510,7 +1521,7 @@ addEventListener('keydown',e=>{
   const kb=slot<0?KB[k.length===1?k.toLowerCase():k]:null,digit=slot<0&&!kb&&k.length===1&&k>='0'&&k<='9';
   if(slot<0&&!kb&&!digit)return;
   e.preventDefault();
-  if(e.repeat){if(kb==='bpmUp'||kb==='bpmDown')doAct(kb);return;}
+  if(isRep(e)){if(kb==='bpmUp'||kb==='bpmDown')doAct(kb);return;}
   const now=performance.now(),rep=slot>=0&&Object.hasOwn(cfg.pedal.rep,k)?cfg.pedal.rep[k]:null;
   if(!rep&&now-(lastKey[k]||0)<80)return;lastKey[k]=now;         // Prellschutz; bei einer angelernten Serie zählt jeder Tritt
   keepAwake();
