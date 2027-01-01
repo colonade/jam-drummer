@@ -129,4 +129,5 @@ Fünf kleine Modelle rechnen im Browser, ohne Server. Der Drummer wartet nie auf
 
 - `ki-worker.js` rechnet im Hintergrund, `ki-logik.js` rechnet um (ohne Browser prüfbar: `node tools/pruefe-ki.js`), `ki-app.js` verbindet beides mit der App.
 - Die Bibliotheken liegen in `lib/` (Apache 2.0, siehe `lib/LIZENZ.md`). Die Gewichte liegen **nicht** im Repository, weil Google für sie keine Lizenz nennt: Die App lädt sie beim ersten Gebrauch von Googles Speicher und behält sie im Browser. „Einrichten → Modelle auf diesem Gerät“ lädt alle auf einmal.
+- Was wir über diese und andere Modelle wissen (Vergleich, Lizenzen, Versuche, nächste Schritte): [docs/ki-modelle.md](docs/ki-modelle.md).
 - Das Mikrofonsignal wird nur im Gerät auf Anschläge untersucht, nicht aufgezeichnet und nicht gesendet.
