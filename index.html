@@ -21,7 +21,7 @@
 /* Gestaltung: Die Bühne trägt die Farbe des Teils (A gelb, B blau, Schluss rot); alles andere bleibt ruhig.
    Zahlen und Anzeigen in schmaler Schrift, damit sie groß werden können. */
 @font-face{font-family:"JD Cond";src:url("jd-cond.woff2") format("woff2");font-weight:500 900;font-display:swap}
-:root{--bg:#15161a;--panel:#202229;--line:#363944;--ink:#f3f1ea;--dim:#a6a9b3;--A:#f5b32e;--B:#39b6f2;--end:#f0503c;--go:#42d392;--brk:#b79cf7;--dark:#121215;
+:root{--bg:#15161a;--panel:#202229;--line:#363944;--ink:#f3f1ea;--dim:#a6a9b3;--A:#f5b32e;--B:#39b6f2;--end:#f0503c;--go:#42d392;--brk:#b79cf7;--dark:#121215;--hi:#2a2d36;
   --cond:"JD Cond","Roboto Condensed","Arial Narrow",sans-serif-condensed,system-ui,sans-serif}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overscroll-behavior:none}
@@ -37,9 +37,12 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 #app{height:100dvh;display:flex;flex-direction:column}
 
 #bar{display:flex;align-items:center;gap:12px;padding:8px 12px;border-bottom:1px solid var(--line)}
-#tabs{display:flex;gap:4px}
-#tabs button{border:0;background:none;padding:10px 16px;font-weight:600;color:var(--dim);border-radius:8px}
+#brand{font:800 1.35rem var(--cond);letter-spacing:.05em;color:var(--A)}
+#tabs{display:flex;gap:4px;background:var(--panel);padding:4px;border-radius:14px}
+#tabs button{border:0;background:none;min-height:44px;padding:0 24px;font:700 1.25rem var(--cond);border-radius:10px}
 #tabs button.sel{background:var(--ink);color:var(--dark)}
+#btnFull,#btnSet{min-width:48px;padding:0 10px;display:grid;place-items:center}
+#btnSet.sel,#btnFull.on{background:var(--ink);color:var(--dark);border-color:var(--ink)}
 #presetNav{display:flex;align-items:center;gap:6px;margin-left:auto}
 #presetNav button{padding:6px 14px;font-size:1.2rem;line-height:1}
 #pName{min-width:6em;text-align:center;font-weight:600}
@@ -114,10 +117,71 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 .seg button.sel{background:var(--ink);color:var(--dark);border-color:var(--ink)}
 .seg button.next{outline:3px dashed var(--ink);outline-offset:-3px}
 .seg button:disabled{opacity:.35;cursor:default}
-#styles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#styles button{min-height:clamp(44px,6.4vh,56px);font:700 1.25rem var(--cond);padding:4px}
-#styles button.sel{background:var(--ink);color:var(--dark);border-color:var(--ink)}
+#side{overflow:hidden}
+#quickHead{display:flex;justify-content:space-between;align-items:baseline}#quickHead b{font:700 1.15rem var(--cond)}#quickHead small{color:var(--dim)}
+#styles{flex:1 1 0;min-height:130px;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(54px,max-content);gap:6px;align-content:start}
+#styles button{text-align:left;padding:4px 10px;min-width:0;line-height:1.15}
+#styles b{display:block;font:700 1.15rem/1.15 var(--cond);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#styles small{display:block;color:var(--dim);font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#styles button.sel{background:var(--ink);color:var(--dark);border-color:var(--ink)}#styles button.sel small{color:#4a4c55}
 #styles button.next{outline:3px dashed var(--ink);outline-offset:-3px}
+#quickAll{flex:none;min-height:48px;border:2px dashed #5a5e6b;background:none;font:700 1.15rem var(--cond)}
+
+/* ---------- Sammlung und Einstellungen: links die Bereiche, rechts der Inhalt ---------- */
+#vLib,#vSet{display:grid;grid-template-columns:clamp(190px,21vw,270px) minmax(0,1fr);gap:14px;padding:14px}
+#libNav,#setNav{display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto}
+#libNav button,#setNav button{min-height:58px;text-align:left;padding:8px 16px;border-width:2px;border-radius:14px;flex:none}
+#libNav button{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#libNav b,#setNav b{display:block;font:700 1.3rem/1.15 var(--cond)}
+#libNav small,#setNav small{color:var(--dim);font-size:.82rem}
+#libNav button.sel,#setNav button.sel{background:var(--ink);color:var(--dark);border-color:var(--ink)}
+#libNav button.sel small,#setNav button.sel small{color:#4a4c55}
+#libNav p{margin:auto 4px 0;color:var(--dim);font-size:.85rem}
+#libBody{background:var(--panel);border-radius:18px;padding:14px;overflow-y:auto;min-height:0}
+#setBody{overflow-y:auto;min-height:0}#setBody section{display:flex;flex-direction:column;gap:14px;max-width:900px}
+#realChips,#libTempo{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#libTempo{margin:10px 0 2px}#libCount{margin-left:auto;color:var(--dim)}
+#realChips button{min-height:44px;padding:0 15px;border-radius:22px;background:none;font:700 1.05rem var(--cond)}
+#libTempo button{min-height:44px;padding:0 14px;background:none}
+#realChips button.sel,#libTempo button.sel{background:var(--ink);color:var(--dark);border-color:var(--ink)}
+#realList{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.lrow{display:grid;grid-template-columns:60px minmax(0,1fr) minmax(120px,240px) auto 54px;gap:10px;align-items:center;background:var(--hi);border-radius:12px;padding:6px 8px;border:2px solid transparent}
+.lrow.on{background:#373b48;border-color:var(--A)}
+.lrow .lp{height:52px;padding:0;background:var(--ink);color:var(--dark);border:0;font-size:1.3rem}.lrow.on .lp{background:var(--A)}
+.lrow .ln{background:none;border:0;text-align:left;padding:4px 0;min-height:52px;min-width:0}.lrow .ln b{display:block;font:700 1.3rem/1.2 var(--cond);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lrow small{color:var(--dim);font-size:.82rem}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px}.strip i{height:28px;border-radius:3px;background:#1d1f26}.strip i.k{background:var(--A)}.strip i.s{background:var(--ink)}.strip i.h{background:color-mix(in srgb,var(--B) 55%,#1d1f26)}
+.lrow .lb{min-height:48px;background:none;padding:0 12px;font-size:.9rem}.lrow .lb.sel{background:var(--B);border-color:var(--B);color:var(--dark)}.lrow .lb:disabled{opacity:.35}
+.lrow .ls{height:48px;padding:0;background:var(--dark);border:0;font-size:1.5rem;line-height:1}
+#libMore{width:100%;min-height:52px;margin-top:10px}#songBox{margin-top:14px}#libSrc p{color:var(--dim);font-size:.82rem}
+#realList>p,#songBox>p{color:var(--dim)}
+
+/* ---------- Klopfen ---------- */
+.page.wide>div{max-width:1400px}
+#tapNav{max-width:560px}
+#tpTap{display:grid;grid-template-columns:minmax(0,1.25fr) 250px minmax(0,1fr);gap:14px;flex:1;min-height:0}
+#tpTap[hidden]{display:none}
+#tpTap .card{display:flex;flex-direction:column;gap:12px;min-width:0}#tpTap .card h2{display:flex;align-items:center;gap:12px;margin:0;font-size:1.6rem}#tpTap .card p,#tpTap .card h3{margin:0}#tpTap h3{font:700 1.1rem var(--cond)}
+.nr{flex:none;width:36px;height:36px;border-radius:50%;background:var(--A);color:var(--dark);font:800 1.25rem/36px var(--cond);text-align:center}
+.stepper{display:flex;align-items:center;background:var(--dark);border-radius:12px;padding:4px}.stepper button{width:46px;height:46px;padding:0;border:0;background:var(--hi);font-size:1.5rem}
+.stepper label{display:flex;align-items:baseline;gap:4px;padding:0 8px}.stepper input{width:2.6em;text-align:right;background:none;border:0;padding:0;font:800 1.7rem var(--cond);-moz-appearance:textfield;appearance:textfield}.stepper input::-webkit-inner-spin-button{display:none}.stepper small{color:var(--dim)}
+#kiBars{flex:0 1 180px}#tpTap #kiBars button{min-height:54px;font-size:1.1rem}#kiClear{min-height:54px}
+#kiPad{flex:1;min-height:120px;width:100%;border:3px solid var(--line);border-radius:22px;background:var(--hi);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:none}
+#kiPad b{font:800 clamp(2.2rem,7vh,4rem)/1 var(--cond)}#kiPad span{color:var(--dim)}
+#kiPad.rec{border-color:var(--end);background:#3a2023}#kiPad.rec span{color:#f3cdc7}#kiPad.hit{background:var(--end)}
+.dots{display:flex;gap:10px;visibility:hidden}.dots i{width:18px;height:18px;border-radius:50%;background:#55383b}.dots i.on{background:#fff}#kiPad.run .dots{visibility:visible}
+#kiGrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px}
+#kiGrid i{display:block;height:44px;border-radius:5px;background:#2a2e37;cursor:pointer}#kiGrid i.q{background:#454b58}#kiGrid i.on{background:var(--A)}
+#kiFree{display:flex;flex-direction:column;gap:8px}#kiFree button{min-height:54px;text-align:left;background:var(--hi);border-width:2px;padding:6px 14px}#kiFree b{display:block;font:700 1.2rem/1.2 var(--cond)}#kiFree small{color:var(--dim);font-size:.8rem}
+#kiFree button.sel{background:var(--ink);color:var(--dark);border-color:var(--ink)}#kiFree button.sel small{color:#4a4c55}
+#kiGen{min-height:100px;margin-top:auto;border:0;border-radius:16px;background:var(--A);color:var(--dark);font:800 1.8rem/1.1 var(--cond)}#kiGen:disabled{opacity:.5}
+#kiLanes{background:var(--dark);border-radius:12px;padding:12px;display:grid;gap:8px;color:var(--dim);font-size:.85rem}
+#kiLanes>div{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:center}#kiLanes .strip i{height:20px;background:var(--c,#22262d)}#kiLanes .strip i.q{background:var(--c,#2f343e)}
+.tap3 .row{margin:0}.tap3 .row button{flex:1;min-height:58px;font:800 1.3rem var(--cond)}
+#kiList{display:flex;flex-direction:column;gap:6px;overflow-y:auto;min-height:0;flex:1 1 90px}#kiList>div{display:flex;gap:6px}#kiList button{min-height:46px;background:var(--hi);padding:6px 10px;font-size:.92rem}#kiList>div>button:first-child{flex:1;text-align:left;min-width:0}#kiList button.sel{border-color:var(--A)}
+@media (min-width:900px) and (orientation:landscape){#vTap>div:has(#tpTap:not([hidden])){height:100%}#tpTap .card{overflow-y:auto}}
+@media (min-width:900px) and (orientation:landscape) and (max-height:780px){#vTap{padding:10px}#tpTap .card{padding:10px 14px;gap:8px}#tpTap .card h2{font-size:1.35rem}.nr{width:30px;height:30px;line-height:30px}#kiFree small,.tap2 .chk small,.tap2>p,.tap1>p{display:none}#kiFree button{min-height:44px}#kiGen{min-height:72px;font-size:1.5rem}#kiPad{min-height:90px}#kiGrid i{height:34px}#kiLanes{padding:8px;gap:4px}.tap3 .row button{min-height:46px}#kiList{flex-basis:60px}}
+#tpTap .chk,#tpTap #kiGen{flex:none}#tpTap button:disabled{opacity:.4}
+.optseg{display:flex;flex-wrap:wrap;gap:6px}.optseg button{flex:1 1 auto;min-height:48px;padding:4px 12px;background:var(--hi);border-width:2px;color:var(--ink);font:700 1.05rem var(--cond)}.optseg button.sel{background:var(--ink);color:var(--dark);border-color:var(--ink)}
+.card .row>.fld:has(.optseg){flex-basis:320px}
 
 /* ---------- Aktionen ---------- */
 #acts{grid-column:1/-1;display:grid;grid-template-columns:2fr 1.5fr 1fr 1fr 1fr 1.2fr 1fr;gap:10px}
@@ -127,7 +191,7 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 #aFill.run{border-color:var(--ink);color:var(--ink)}
 #aPart{border-color:var(--tgt,var(--B));color:var(--tgt,var(--B))}
 #aBreak,#aPause{border-color:var(--brk);color:var(--brk)}
-#runTop{background:var(--end);color:var(--dark);border-color:var(--end);font-weight:700}
+#runTop{background:var(--end);color:var(--dark);border-color:var(--end);font:700 1.1rem var(--cond);display:flex;gap:10px;max-width:22em}#runTop span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#runTop b{padding-left:10px;border-left:2px solid rgba(0,0,0,.35)}
 #pName{max-width:28vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #aEnd{border-color:var(--end);color:var(--end)}
 #acts button.armed{background:var(--ink);color:var(--dark);border-color:var(--ink)}
@@ -137,7 +201,7 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 #aStop.hold::after{width:100%;transition:width .6s linear}
 #acts button:disabled{opacity:.35;cursor:default}
 
-/* ---------- Groove und Einrichten ---------- */
+/* ---------- Karten ---------- */
 .page{overflow-y:auto;padding:16px}
 .page>div{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .card{background:var(--panel);border-radius:14px;padding:16px 18px}
@@ -166,19 +230,11 @@ input[type=range]{width:100%;height:36px;accent-color:var(--A)}
 #presetList{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 #presetList div{display:flex;gap:8px}
 #presetList button:first-child{flex:1;text-align:left}
-#songList{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+#songList{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 #songList h3{grid-column:1/-1;margin:14px 0 2px;font:800 1.25rem var(--cond)}
-#songList button{text-align:left;display:flex;flex-direction:column;gap:2px}
+#songList button{text-align:left;display:flex;flex-direction:column;gap:2px;background:var(--hi)}
 #songList button small{color:var(--dim);font-size:.8rem}
 #songList button.sel{border-color:var(--A);box-shadow:inset 0 0 0 1px var(--A)}
-#realChips button{padding:8px 12px;font-weight:600}
-#realChips button.sel{background:var(--ink);color:var(--dark);border-color:var(--ink)}
-#realList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin-top:12px}
-#realList div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
-#realList button:first-child{text-align:left;display:flex;flex-direction:column;gap:2px}
-#realList small{color:var(--dim);font-size:.8rem}
-#realList button.sel{border-color:var(--A);box-shadow:inset 0 0 0 1px var(--A)}
-#realList button:disabled{opacity:.35}
 textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace}
 details summary{cursor:pointer;font-weight:600;padding:12px 0}
 .fld,.fld select,.sel2 select{min-width:0;max-width:100%}
@@ -196,14 +252,21 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   #side{order:3;overflow:visible}
   #acts button{min-height:76px;font-size:1.35rem;padding:6px}
   #bar{flex-wrap:wrap}
-  #tabs button{padding:10px 12px}
+  #tabs button{padding:0 16px}
+  #brand{display:none}
+  #styles{flex:none;overflow:visible}
+  #vLib,#vSet{display:block;padding:10px}
+  #libNav,#setNav{flex-direction:row;flex-wrap:wrap;margin-bottom:12px;overflow:visible}#libNav button,#setNav button{flex:1 1 150px;min-height:52px;padding:6px 12px}#setNav small,#libNav p{display:none}
+  #libBody,#setBody,#kiList{overflow:visible}
+  #tpTap{grid-template-columns:minmax(0,1fr)}#kiGen{min-height:76px}
 }
+@media (max-width:700px){.lrow{grid-template-columns:54px minmax(0,1fr) auto 50px}.lrow .strip{display:none}#styles{grid-template-columns:repeat(2,minmax(0,1fr))}#kiGrid{grid-template-columns:repeat(16,minmax(0,1fr))}}
 /* Querformat mit wenig Höhe (Tablet mit Browserleisten): rechte Spalte verdichten, damit alle Stile ohne Scrollen passen */
 @media (min-width:900px) and (orientation:landscape) and (max-height:780px){
   #vPlay{gap:8px;padding:8px}
   #side{gap:6px}
-  #styles{grid-template-columns:repeat(4,1fr);gap:5px}
-  #styles button{min-height:clamp(38px,7.6vh,56px);font-size:1.1rem;padding:2px}
+  #styles{grid-auto-rows:minmax(46px,max-content);gap:5px}
+  #quickHead small{display:none}#quickAll{min-height:42px}
   .seg{gap:5px}
   .seg button{min-height:clamp(34px,6.2vh,44px);font-size:1.1rem}
   #bpmNum{font-size:clamp(2.2rem,8vh,3.6rem)}
@@ -214,31 +277,26 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 #stTop{align-items:center}
 .stNav{flex:none;min-width:64px;min-height:56px;padding:0 12px;font:800 1.5rem/1 system-ui,sans-serif;background:var(--dark);color:#fff;border:2px solid var(--dark);border-radius:12px}
 #stVar{font-size:2.3rem}
-@media (max-width:560px){#tabs{flex-wrap:wrap}#stTop{flex-wrap:wrap}.stNav,#stFav{min-width:52px}}
+@media (max-width:560px){#tabs{width:100%}#tabs button{flex:1}#midiDot{font-size:.9rem;padding:8px 10px}#stTop{flex-wrap:wrap}.stNav,#stFav{min-width:52px}}
 #stFav.on{background:var(--dark);border-color:var(--dark);color:#ffd21f}
 .favOn{color:#ffd21f!important;border-color:#ffd21f!important}
-#kiGrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px;margin-top:8px}
-#kiGrid i{display:block;aspect-ratio:1/1.5;border-radius:4px;background:#2a2e37;cursor:pointer}
-#kiGrid i.q{background:#3b414d}#kiGrid i.on{background:var(--A)}
-#kiPad{width:100%;min-height:110px;margin:12px 0 4px;font:800 1.5rem/1.1 var(--cond);touch-action:none}
-#kiPad.rec{background:var(--end);border-color:var(--end);color:#fff}
 #mixPad{position:relative;height:clamp(200px,34vh,320px);margin-top:12px;border:2px solid var(--line);border-radius:12px;touch-action:none;cursor:crosshair}
 #mixPad i{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;background:var(--A);left:50%;top:50%;pointer-events:none}
 #mixPad span{position:absolute;font:800 1.3rem var(--cond);color:var(--dim);pointer-events:none}
 #micLvl{position:relative;height:22px;margin-top:12px;border-radius:6px;background:#2a2e37;overflow:hidden}
 #micLvl i{position:absolute;inset:0 auto 0 0;width:0;background:var(--go)}#micLvl b{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
-#folPad.hit,#folBtn.on,#kiCands button.sel{background:var(--A);border-color:var(--A);color:var(--dark)}
+#folPad.hit,#folBtn.on{background:var(--A);border-color:var(--A);color:var(--dark)}
 #modList div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
-#kiList>div{display:flex;gap:8px;margin-top:8px}#kiList>div>button:first-child{flex:1;text-align:left}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
 <header id="bar">
-  <nav id="tabs"><button data-v="play" class="sel">Spielen</button><button data-v="songs">Songs</button><button data-v="real">Echte Grooves</button><button data-v="tap">Klopfen</button><button data-v="groove">Feinheiten</button><button data-v="setup">Einrichten</button></nav>
+  <b id="brand">JAM-DRUMMER</b>
+  <nav id="tabs"><button data-v="play" class="sel">Spielen</button><button data-v="lib">Grooves</button><button data-v="tap">Klopfen</button></nav>
   <div id="presetNav" hidden><button id="pPrev" aria-label="Vorige Voreinstellung">‹</button><span id="pName"></span><button id="pNext" aria-label="Nächste Voreinstellung">›</button></div>
-  <div id="barRight"><button id="runTop" hidden>Läuft – Stopp</button><button id="midiDot">ohne MIDI</button><button id="btnFull">Vollbild</button></div>
+  <div id="barRight"><button id="runTop" hidden><span></span><b>Stopp</b></button><button id="midiDot">ohne MIDI</button><button id="btnFull" aria-label="Vollbild"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="btnSet" aria-label="Einstellungen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
 </header>
 <div id="lost" hidden><span>MIDI getrennt – die Drums sind stumm</span><button id="btnRe">Neu verbinden</button></div>
 
@@ -264,7 +322,9 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div class="seg" id="intBox" role="group" aria-label="Energie"><button data-i="1">ruhig</button><button data-i="2">normal</button><button data-i="3">voll</button></div>
     <div class="seg" id="cxBox" role="group" aria-label="Komplexität"><button data-c="1">simpel</button><button data-c="2">2</button><button data-c="3">3</button><button data-c="4">4</button><button data-c="5">komplex</button></div>
     <div class="seg" id="feelBox" role="group" aria-label="Spielweise"><button data-f="half">Halftime</button><button data-f="double">Doubletime</button></div>
+    <div id="quickHead"><b>Schnellwahl</b><small>Gemerktes zuerst</small></div>
     <div id="styles"></div>
+    <button id="quickAll">Alle Grooves …</button>
   </section>
   <section id="acts">
     <button id="aFill">Start</button>
@@ -277,55 +337,53 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   </section>
 </main>
 
-<main id="vSongs" class="view page" hidden><div>
-  <div class="card">
-    <h2>Songvorlagen</h2>
-    <p>Eine Vorlage stellt Stil, Tempo, Swing, Energie, Komplexität und Fill-Abstand so ein, dass der Groove dem Song ähnelt. Sie spielt keine Aufnahme nach. Du kannst danach alles frei ändern und unter „Groove" als eigene Voreinstellung speichern. Wählst du wieder einen Stil von Hand, gelten deine vorigen Einstellungen.</p>
-    <div id="songList"></div>
-  </div>
-</div></main>
-
-<main id="vReal" class="view page" hidden><div>
-  <div class="card">
-    <h2>Echte Grooves</h2>
-    <p>433 Aufnahmen von zehn Schlagzeugern, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge oder über die ersten Takte, wenn du unten eine kürzere Schleife wählst. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie gewohnt; Fills stammen ebenfalls aus den Aufnahmen, wenn möglich aus derselben. Die Komplexität dünnt die Aufnahme aus: „wie gespielt“ lässt alles stehen, Stufe 4 nimmt die Ghost Notes weg, Stufe 3 die Sechzehntel im Becken, Stufe 2 Zwischenschläge der Bassdrum, „Gerüst“ lässt Viertel im Becken mit Backbeat und den tragenden Bassdrum-Schlägen. Was stehen bleibt, behält Timing und Anschlag; Fills bleiben, wie sie sind. Swing und Halftime gibt es hier nicht, das Tempo lässt sich ändern.</p>
-    <label class="fld" style="max-width:22em">Länge der Schleife<select id="gmdLen"><option value="0">ganze Aufnahme</option><option value="1">nur der 1. Takt</option><option value="2">die ersten 2 Takte</option><option value="4">die ersten 4 Takte</option><option value="8">die ersten 8 Takte</option><option value="12">die ersten 12 Takte</option><option value="16">die ersten 16 Takte</option><option value="32">die ersten 32 Takte</option></select></label>
-    <div class="row">
-      <label class="fld">Bassdrum<select id="gmdKick"><option value="0">wie gespielt</option><option value="1">anheben</option><option value="2">kräftig</option></select></label>
-      <label class="fld">Timing<select id="gmdQ"><option value="0">wie gespielt</option><option value="50">etwas gerader</option><option value="100">genau auf dem Raster</option></select></label>
-    </div>
-    <label class="fld" style="max-width:22em">Fills von selbst<select id="gfill"><option value="0">aus</option><option value="1">selten: meist nach 16 Takten</option><option value="2">öfter: meist nach 8 Takten</option><option value="3">oft: nach 8 Takten, manchmal nach 4</option></select></label>
-    <p style="margin-top:4px">Der Drummer zählt in Phrasen von vier Takten und spielt am Ende einer Phrase von selbst einen Fill, an großen Grenzen eher und kräftiger als an kleinen. Fills und Ausbrüche, die in einer Aufnahme stecken, laufen nicht mehr in der Schleife mit, sondern kommen als Fill am Phrasenende.</p>
-    <label class="fld" style="max-width:22em">Sehr leise Schläge<select id="gmdMin"><option value="0">alle spielen</option><option value="10">die leisesten weglassen</option><option value="20">leise weglassen</option><option value="35">nur deutliche Schläge</option></select></label>
-    <p style="margin-top:4px">Hilft, wenn der Drumcomputer leise Schläge fast so laut spielt wie laute und der Groove dadurch unruhig klingt.</p>
-    <div class="row" id="realChips"></div>
+<main id="vLib" class="view" hidden>
+  <nav id="libNav" aria-label="Sammlung"><button data-l="fav"><b>★ Gemerkt</b><small></small></button><button data-l="sty"><b>Stile</b><small></small></button><button data-l="rec"><b>Aufnahmen</b><small></small></button><button data-l="ki"><b>Geklopft</b><small></small></button><p>Stile erzeugt die App, Aufnahmen stammen von echten Schlagzeugern, Geklopftes vom Modell.</p></nav>
+  <section id="libBody">
+    <div id="libFilt" hidden><div id="realChips"></div><div id="libTempo" role="group" aria-label="Tempo und Gefühl"><button data-t="0">bis 90</button><button data-t="1">90–120</button><button data-t="2">über 120</button><button data-g="0">gerade</button><button data-g="1">Shuffle</button><span id="libCount"></span></div></div>
     <div class="msg" id="realMsg"></div>
     <div id="realList"></div>
-    <p style="margin-top:14px">Quelle: Groove MIDI Dataset, Google LLC, Lizenz CC BY 4.0. Gillick, Roberts, Engel, Eck, Bamman: „Learning to Groove with Inverse Sequence Transformations“, ICML 2019.</p>
-  </div>
-</div></main>
+    <button id="libMore" hidden>Weitere zeigen</button>
+    <details id="songBox" hidden><summary>Songvorlagen</summary>
+      <p>Eine Vorlage stellt Stil, Tempo, Swing, Energie, Komplexität und Fill-Abstand so ein, dass der Groove dem Song ähnelt. Sie spielt keine Aufnahme nach.</p>
+      <div id="songList"></div></details>
+    <div id="libSrc"><p style="margin-top:14px">Quelle: Groove MIDI Dataset, Google LLC, Lizenz CC BY 4.0. Gillick, Roberts, Engel, Eck, Bamman: „Learning to Groove with Inverse Sequence Transformations“, ICML 2019.</p></div>
+  </section>
+</main>
 
-<main id="vTap" class="view page" hidden><div>
-  <div class="card">
-    <h2>Rhythmus klopfen, Groove bekommen</h2>
-    <p>Klopf den Rhythmus vor, zum Beispiel den deiner Basslinie. Ein Modell von Google Magenta macht daraus vier Vorschläge mit eigenem Timing und Anschlag. Beim ersten Mal wird das Modell aus dem Netz geladen (rund 16 MB), danach geht es auch ohne; gerechnet wird in diesem Gerät.</p>
-    <div class="row" style="align-items:flex-end">
-      <label class="fld" style="flex:0 1 9em">Länge<select id="kiBars"><option value="2">2 Takte</option><option value="4">4 Takte</option></select></label>
-      <label class="fld" style="flex:0 1 7em">Tempo<input type="number" id="kiBpm" min="50" max="200"></label>
-      <button id="kiRecBtn" class="pri">Einklopfen</button><button id="kiClear">Leeren</button>
-    </div>
-    <button id="kiPad" disabled>Erst „Einklopfen" antippen</button>
-    <p>„Einklopfen" zählt einen Takt vor, danach klopfst du hier, mit dem Pedal oder einer Taste. Oder tippe die Kästchen an: Sechzehntel, die helleren sind die Viertel.</p>
-    <div id="kiGrid"></div>
-    <div class="row" style="align-items:flex-end;margin-top:12px">
-      <label class="fld" style="flex:1 1 14em">Freiheit des Modells<input type="range" id="kiTemp" min="0.1" max="1.5" step="0.05" value="0.5"></label>
-      <button id="kiGen" class="pri">Vier Vorschläge</button>
-    </div>
-    <label class="chk"><input type="checkbox" id="kiTidy" checked><span>Aufräumen<br><small style="color:var(--dim)">Bassdrum auf der ersten Eins, keine überzähligen Snare-Schläge am Ende, kaum hörbare Schläge weg.</small></span></label>
-    <div class="msg" id="kiMsg"></div>
-    <div class="row" id="kiCands" hidden></div>
+<main id="vTap" class="view page wide" hidden><div>
+  <div class="seg" id="tapNav" role="group" aria-label="Bereich"><button data-t="tpTap">Vorklopfen</button><button data-t="tpPlay">Mitspielen</button><button data-t="tpMix">Mischen</button></div>
+  <div id="tpTap">
+    <section class="card tap1">
+      <h2><i class="nr">1</i>Rhythmus vorgeben</h2>
+      <div class="row" style="margin-top:0">
+        <div class="stepper"><button id="kiMinus" aria-label="Langsamer">−</button><label><input type="number" id="kiBpm" min="40" max="220" aria-label="Tempo"><small>bpm</small></label><button id="kiPlus" aria-label="Schneller">+</button></div>
+        <div class="seg" id="kiBars" role="group" aria-label="Länge"><button data-n="2">2 Takte</button><button data-n="4">4 Takte</button></div>
+        <button id="kiClear">Leeren</button>
+      </div>
+      <button id="kiPad"><b></b><span></span><i class="dots"><i></i><i></i><i></i><i></i></i></button>
+      <div id="kiGrid"></div>
+      <p>Zum Beispiel deine Basslinie. Die Kästchen sind Sechzehntel und lassen sich auch einzeln antippen; die helleren sind die Viertel.</p>
+    </section>
+    <section class="card tap2">
+      <h2><i class="nr">2</i>Erzeugen</h2>
+      <p>Wie frei darf das Modell sein?</p>
+      <div id="kiFree" role="group" aria-label="Freiheit"><button data-f="0.25"><b>Nah dran</b><small>hält sich eng an deinen Rhythmus</small></button><button data-f="0.6"><b>Frei</b><small>füllt selbst auf</small></button><button data-f="1.1"><b>Wild</b><small>mit Überraschungen</small></button></div>
+      <input type="hidden" id="kiTemp" value="0.6">
+      <label class="chk"><input type="checkbox" id="kiTidy" checked><span>Aufräumen<br><small style="color:var(--dim)">Bassdrum auf der Eins, nichts Überzähliges</small></span></label>
+      <button id="kiGen">Grooves<br>erzeugen</button>
+      <div class="msg" id="kiMsg"></div>
+    </section>
+    <section class="card tap3">
+      <h2><i class="nr">3</i><span id="kiName">Anhören</span></h2>
+      <div class="seg" id="kiCands" role="group" aria-label="Vorschläge"></div>
+      <div id="kiLanes"></div>
+      <div class="row"><button id="kiPlayBtn" class="pri">Spielen</button><button id="kiKeepBtn">Ablegen</button></div>
+      <h3>Frühere</h3>
+      <div id="kiList"></div>
+    </section>
   </div>
-  <div class="card">
+  <div class="card" id="tpPlay" hidden>
     <h2>Mitspielen</h2>
     <p>Der Drummer richtet sich nach dir: Er hört zwei Takte lang deinen Rhythmus, rechnet und spielt ab dem übernächsten Takt einen Groove dazu. Spielst du etwas anderes, zieht er nach; machst du Pause, spielt er weiter wie zuvor. Das Tempo gibt die App vor.</p>
     <div class="row" style="align-items:flex-end">
@@ -344,7 +402,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     </div>
     <div class="msg" id="folMsg"></div>
   </div>
-  <div class="card">
+  <div class="card" id="tpMix" hidden>
     <h2>Grooves mischen</h2>
     <p>Lege zwei bis vier Grooves in die Ecken und zieh den Punkt dazwischen. Zur Auswahl stehen gemerkte und abgelegte Grooves, dazu der gerade laufende. Triolische Aufnahmen passen nicht in das Raster des Modells.</p>
     <div id="mixSel" class="row"></div>
@@ -354,19 +412,12 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div class="row"><button id="mixGo" class="pri">Mischung spielen</button><button id="mixKeep" disabled>Groove ablegen</button></div>
     <div class="msg" id="mixMsg"></div>
   </div>
-  <div class="card">
-    <h2>Abgelegte Grooves</h2>
-    <p>Sie stehen auch unter „Echte Grooves" in der Gruppe „Geklopft" und lassen sich dort merken, als Teil B wählen und auf der Bühne durchblättern.</p>
-    <div id="kiList"></div>
-  </div>
 </div></main>
 
-<main id="vGroove" class="view page" hidden><div>
-  <div class="card">
-    <h2>Kit-Teile</h2>
-    <p>Tippe ein Teil an, damit es schweigt, etwa zum Üben nur mit Bassdrum und Snare. Das gilt für erzeugte Stile, echte Grooves und Fills; der Einzähler und der Akzent bleiben hörbar.</p>
-    <div class="seg" id="muteBox" role="group" aria-label="Kit-Teile"></div>
-  </div>
+<main id="vSet" class="view" hidden>
+  <nav id="setNav" aria-label="Bereiche"><button data-c="gefuehl"><b>Spielgefühl</b><small></small></button><button data-c="klang"><b>Klang</b><small></small></button><button data-c="drum"><b>Drumcomputer</b><small></small></button><button data-c="pedal"><b>Pedal</b><small></small></button><button data-c="real"><b>Echte Grooves</b><small></small></button><button data-c="modelle"><b>Modelle</b><small></small></button><button data-c="sichern"><b>Sichern</b><small></small></button></nav>
+  <div id="setBody">
+  <section data-c="gefuehl" hidden>
   <div class="card">
     <h2>Gefühl</h2>
     <label class="fld" style="margin-top:8px"><span><span id="swName">Swing</span>: <b id="swLbl" style="color:var(--ink)"></b></span>
@@ -403,15 +454,21 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <label class="chk"><input type="checkbox" id="tapStart"><span>Tap-Tempo startet den Drummer nach dem vierten Tipp</span></label>
   </div>
   <div class="card">
-    <h2>Voreinstellungen</h2>
-    <p>Speichert Stil oder echten Groove (auch mit Teil B), Tempo, die Lage im Feld, stumme Kit-Teile, Swing, Fill-Einstellungen und Startart unter einem Namen: ein Profil für einen Song oder eine Spielweise. Mit den Pfeilen oben oder per Pedal wechselst du zwischen ihnen.</p>
-    <div class="row"><input type="text" id="presetName" placeholder="Name, z. B. Blues in A" style="flex:1 1 200px"><button id="btnPresetSave" class="pri">Aktuellen Stand speichern</button></div>
-    <div class="msg" id="presetMsg"></div>
-    <div id="presetList"></div>
+    <h2>Kit-Teile</h2>
+    <p>Tippe ein Teil an, damit es schweigt, etwa zum Üben nur mit Bassdrum und Snare. Das gilt für erzeugte Stile, echte Grooves und Fills; der Einzähler und der Akzent bleiben hörbar.</p>
+    <div class="seg" id="muteBox" role="group" aria-label="Kit-Teile"></div>
   </div>
-</div></main>
+  </section>
+  <section data-c="klang" hidden>
+  <div class="card">
+    <h2>Schlagzeug aus diesem Gerät</h2>
+      <label class="chk"><input type="checkbox" id="audioChk"><span>Schlagzeug aus diesem Gerät spielen<br><small style="color:var(--dim)">Zum Spielen ohne Drumcomputer, über Lautsprecher, Kopfhörer oder eine Box am Tablet.</small></span></label>
+      <label class="fld" style="max-width:22em">Klang aus diesem Gerät<select id="soundSel"><option value="rock">Rock: großes, offenes Set</option><option value="trocken">Trocken: kleines, knappes Set</option><option value="besen">Besen: leise, mit Jazzbesen</option><option value="synth">einfacher Testton</option></select></label>
+      <div class="msg" id="kitNote"></div>
 
-<main id="vSetup" class="view page" hidden><div>
+  </div>
+  </section>
+  <section data-c="drum" hidden>
   <div class="card step" id="st1">
     <div class="no">1</div><h2>Drumcomputer verbinden</h2>
     <div>
@@ -427,13 +484,10 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div>
       <p>Tippe jedes Instrument an. Bleibt es still: an der Alesis SR18 in System Setup DRUM IN auf „ON V1" stellen und den MIDI-Kanal angleichen (00 = alle Kanäle). Klingt das falsche Instrument, passe unten die Notennummer an.</p>
       <div class="row" id="tests"></div>
-      <label class="chk"><input type="checkbox" id="audioChk"><span>Schlagzeug aus diesem Gerät spielen<br><small style="color:var(--dim)">Zum Spielen ohne Drumcomputer, über Lautsprecher, Kopfhörer oder eine Box am Tablet.</small></span></label>
-      <label class="fld" style="max-width:22em">Klang aus diesem Gerät<select id="soundSel"><option value="rock">Rock: großes, offenes Set</option><option value="trocken">Trocken: kleines, knappes Set</option><option value="besen">Besen: leise, mit Jazzbesen</option><option value="synth">einfacher Testton</option></select></label>
-      <div class="msg" id="kitNote"></div>
       <label class="fld" style="max-width:22em;margin-top:10px">Anschlag am Drumcomputer<select id="curveSel"><option value="0">unverändert</option><option value="1">leise Schläge leiser</option><option value="2">leise Schläge viel leiser</option></select></label>
       <p style="margin-top:4px">Für Drumcomputer, die leise Schläge fast so laut spielen wie laute: Ghost Notes und Vorschläge treten dann zurück, laute Schläge bleiben laut. Gilt nur für MIDI, nicht für das eingebaute Schlagzeug.</p>
       <details style="margin-top:12px"><summary>Notennummern</summary><div id="notes"></div></details>
-      <h3 style="margin:18px 0 6px">Feinere Klänge für „Echte Grooves"</h3>
+      <h3 style="margin:18px 0 6px">Feinere Klänge für die Aufnahmen</h3>
       <label class="chk"><input type="checkbox" id="extChk"><span>Erweitertes Drum-Set mit 24 Klängen nutzen<br><small style="color:var(--dim)">Snare-Rand, getretene und halb offene Hi-Hat, Ride-Glocke, Tom-Ränder und ein zweites Crash bekommen eigene Noten. Dafür brauchst du an der Alesis SR18 ein eigenes Drum-Set, das auch die Percussion-Pads belegt. Ohne Haken spielen diese Schläge auf den nächstliegenden Grundklängen.</small></span></label>
       <div id="extBox" hidden>
         <p>An der SR18: DRUM IN und PERC IN auf „ON V1", beide Ebenen auf demselben MIDI-Kanal, NOTE MAP auf NORMAL. Lege dann die Klänge laut Liste auf die Pads und speichere das Set auf einem Benutzer-Platz. Alle Hi-Hat-Pads bekommen bei ASN MODE dieselbe Gruppe, damit sie sich gegenseitig abschneiden.</p>
@@ -462,8 +516,17 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       </details>
     </div>
   </div>
-  <div class="card step" id="st3">
-    <div class="no">3</div><h2>Pedal belegen</h2>
+  <div class="card">
+    <h2>Speicher der SR18 auslesen (Versuch)</h2>
+    <p>Nimmt den Speicherabzug auf, den die SR18 über MIDI sendet, und zeigt, was darin zu finden ist. Dafür muss der zweite Stecker des MIDI-Kabels in der Buchse MIDI OUT der SR18 stecken. Erst hier „Aufnahme starten" antippen und die Abfrage des Browsers erlauben, dann an der SR18 im System Setup auf Seite 17 das Senden auslösen. An der SR18 wird dabei nichts verändert. Enthält der Abzug Benutzer-Drum-Sets, zeigt die App ihre Belegung Pad für Pad und was für das erweiterte Set nicht passt.</p>
+    <div class="row"><button id="btnDump">Aufnahme starten</button><button id="btnDumpSyx" hidden>Rohdaten speichern (.syx)</button><button id="btnDumpBin" hidden>Entschlüsselt speichern (.bin)</button></div>
+    <div class="msg" id="dumpMsg"></div>
+    <pre id="dumpOut" hidden style="white-space:pre-wrap;max-height:22em;overflow:auto;font-size:13px;user-select:text;-webkit-user-select:text"></pre>
+  </div>
+  </section>
+  <section data-c="pedal" hidden>
+  <div class="card" id="st3">
+    <h2>Pedal belegen</h2>
     <div>
       <p>„Lernen" antippen, dann die Pedaltaste treten. Wähle danach eine Belegung für die Zahl deiner Tasten oder stelle jede Taste einzeln ein. Ein zweiter Tritt auf Fill, Teilwechsel oder Schluss nimmt das Vorgemerkte zurück.</p>
       <div class="row"><button data-lay="1">1 Taste</button><button data-lay="2">2 Tasten</button><button data-lay="3">3 Tasten</button><button data-lay="4">4 Tasten</button></div>
@@ -474,7 +537,45 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   </div>
   <div class="card">
     <h2>Tastatur</h2>
-    <p>Leertaste Start/Stopp · Enter Fill · Esc Schluss · B Break · P Pause · A Akzent · T Tap · H Halftime · D Doubletime · + und − Tempo · Ziffern 1–9 und 0 für die ersten zehn Stile. In „Einrichten" werden Tritte und Tasten nur angezeigt, nicht ausgeführt.</p>
+    <p>Leertaste Start/Stopp · Enter Fill · Esc Schluss · B Break · P Pause · A Akzent · T Tap · H Halftime · D Doubletime · + und − Tempo · Ziffern 1–9 und 0 für die ersten zehn Stile. In „Einstellungen → Pedal" werden Tritte und Tasten nur angezeigt, nicht ausgeführt.</p>
+  </div>
+  </section>
+  <section data-c="real" hidden>
+  <div class="card">
+    <h2>Wiedergabe der Aufnahmen</h2>
+    <p>433 Aufnahmen von zehn Schlagzeugern, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife über seine ganze Länge oder über die ersten Takte, wenn du unten eine kürzere Schleife wählst. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie gewohnt; Fills stammen ebenfalls aus den Aufnahmen, wenn möglich aus derselben. Die Komplexität dünnt die Aufnahme aus: „wie gespielt“ lässt alles stehen, Stufe 4 nimmt die Ghost Notes weg, Stufe 3 die Sechzehntel im Becken, Stufe 2 Zwischenschläge der Bassdrum, „Gerüst“ lässt Viertel im Becken mit Backbeat und den tragenden Bassdrum-Schlägen. Was stehen bleibt, behält Timing und Anschlag; Fills bleiben, wie sie sind. Swing und Halftime gibt es hier nicht, das Tempo lässt sich ändern.</p>
+    <label class="fld" style="max-width:22em">Länge der Schleife<select id="gmdLen"><option value="0">ganze Aufnahme</option><option value="1">nur der 1. Takt</option><option value="2">die ersten 2 Takte</option><option value="4">die ersten 4 Takte</option><option value="8">die ersten 8 Takte</option><option value="12">die ersten 12 Takte</option><option value="16">die ersten 16 Takte</option><option value="32">die ersten 32 Takte</option></select></label>
+    <div class="row">
+      <label class="fld">Bassdrum<select id="gmdKick"><option value="0">wie gespielt</option><option value="1">anheben</option><option value="2">kräftig</option></select></label>
+      <label class="fld">Timing<select id="gmdQ"><option value="0">wie gespielt</option><option value="50">etwas gerader</option><option value="100">genau auf dem Raster</option></select></label>
+    </div>
+    <label class="fld" style="max-width:22em">Fills von selbst<select id="gfill"><option value="0">aus</option><option value="1">selten: meist nach 16 Takten</option><option value="2">öfter: meist nach 8 Takten</option><option value="3">oft: nach 8 Takten, manchmal nach 4</option></select></label>
+    <p style="margin-top:4px">Der Drummer zählt in Phrasen von vier Takten und spielt am Ende einer Phrase von selbst einen Fill, an großen Grenzen eher und kräftiger als an kleinen. Fills und Ausbrüche, die in einer Aufnahme stecken, laufen nicht mehr in der Schleife mit, sondern kommen als Fill am Phrasenende.</p>
+    <label class="fld" style="max-width:22em">Sehr leise Schläge<select id="gmdMin"><option value="0">alle spielen</option><option value="10">die leisesten weglassen</option><option value="20">leise weglassen</option><option value="35">nur deutliche Schläge</option></select></label>
+    <p style="margin-top:4px">Hilft, wenn der Drumcomputer leise Schläge fast so laut spielt wie laute und der Groove dadurch unruhig klingt.</p>
+
+  </div>
+  </section>
+  <section data-c="modelle" hidden>
+  <div class="card">
+    <h2>Modelle auf diesem Gerät</h2>
+    <p>Jedes Modell wird beim ersten Gebrauch geladen und bleibt dann hier gespeichert, damit es auch ohne Netz geht. Vor einer Probe kannst du alle auf einmal holen (zusammen rund 75 MB).</p>
+    <div id="modList"></div>
+    <div class="row" style="margin-top:10px"><button id="modAll" class="pri">Alle laden</button><button id="modWipe">Alle löschen</button></div>
+    <div class="msg" id="modMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Labor</h2>
+    <p>Versuch mit den Modellen von Google Magenta: zwei Takte Rhythmus klopfen, das Modell baut einen Groove dazu. Braucht beim ersten Mal das Netz und lädt rund 18 MB. <a href="labor.html" style="color:var(--B)">Labor öffnen</a></p>
+  </div>
+  </section>
+  <section data-c="sichern" hidden>
+  <div class="card">
+    <h2>Voreinstellungen</h2>
+    <p>Speichert Stil oder echten Groove (auch mit Teil B), Tempo, die Lage im Feld, stumme Kit-Teile, Swing, Fill-Einstellungen und Startart unter einem Namen: ein Profil für einen Song oder eine Spielweise. Mit den Pfeilen oben oder per Pedal wechselst du zwischen ihnen.</p>
+    <div class="row"><input type="text" id="presetName" placeholder="Name, z. B. Blues in A" style="flex:1 1 200px"><button id="btnPresetSave" class="pri">Aktuellen Stand speichern</button></div>
+    <div class="msg" id="presetMsg"></div>
+    <div id="presetList"></div>
   </div>
   <div class="card">
     <h2>Einstellungen sichern und laden</h2>
@@ -484,34 +585,19 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <div class="msg" id="cfgMsg"></div>
   </div>
   <div class="card">
-    <h2>Speicher der SR18 auslesen (Versuch)</h2>
-    <p>Nimmt den Speicherabzug auf, den die SR18 über MIDI sendet, und zeigt, was darin zu finden ist. Dafür muss der zweite Stecker des MIDI-Kabels in der Buchse MIDI OUT der SR18 stecken. Erst hier „Aufnahme starten" antippen und die Abfrage des Browsers erlauben, dann an der SR18 im System Setup auf Seite 17 das Senden auslösen. An der SR18 wird dabei nichts verändert. Enthält der Abzug Benutzer-Drum-Sets, zeigt die App ihre Belegung Pad für Pad und was für das erweiterte Set nicht passt.</p>
-    <div class="row"><button id="btnDump">Aufnahme starten</button><button id="btnDumpSyx" hidden>Rohdaten speichern (.syx)</button><button id="btnDumpBin" hidden>Entschlüsselt speichern (.bin)</button></div>
-    <div class="msg" id="dumpMsg"></div>
-    <pre id="dumpOut" hidden style="white-space:pre-wrap;max-height:22em;overflow:auto;font-size:13px;user-select:text;-webkit-user-select:text"></pre>
-  </div>
-  <div class="card">
-    <h2>Labor</h2>
-    <p>Versuch mit den Modellen von Google Magenta: zwei Takte Rhythmus klopfen, das Modell baut einen Groove dazu. Braucht beim ersten Mal das Netz und lädt rund 18 MB. <a href="labor.html" style="color:var(--B)">Labor öffnen</a></p>
-  </div>
-  <div class="card">
-    <h2>Modelle auf diesem Gerät</h2>
-    <p>Jedes Modell wird beim ersten Gebrauch geladen und bleibt dann hier gespeichert, damit es auch ohne Netz geht. Vor einer Probe kannst du alle auf einmal holen (zusammen rund 75 MB).</p>
-    <div id="modList"></div>
-    <div class="row" style="margin-top:10px"><button id="modAll" class="pri">Alle laden</button><button id="modWipe">Alle löschen</button></div>
-    <div class="msg" id="modMsg"></div>
-  </div>
-  <div class="card">
     <h2>Neue Version holen</h2>
     <p>Lädt die App frisch aus dem Netz. Deine Einstellungen bleiben erhalten. Diese Fassung: <b id="verLbl" style="color:var(--ink)"></b></p>
     <div class="row"><button id="btnUpdate" class="pri">Jetzt neu laden</button><span class="msg" id="updMsg" style="margin:0"></span></div>
   </div>
-</div></main>
+  </section>
+  </div>
+</main>
 </div>
 
 <script src="engine.js"></script>
 <script src="ki-logik.js"></script>
 <script src="ki-app.js"></script>
+<script src="ansicht.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -525,7 +611,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='1.1.2027, Stand 42';
+const VERSION='1.1.2027, Stand 43';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -603,7 +689,7 @@ const LAYOUTS={1:{tap:['bb','','',''],hold:['trans','','','']},
                2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={wander:0,morph:0,kiFill:false,folSrc:'tap',micThr:50,micLag:0,gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,gcx:5,gfill:1,px:-1,py:-1,gpx:-1,mute:[],multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={lib:'sty',styFav:[],wander:0,morph:0,kiFill:false,folSrc:'tap',micThr:50,micLag:0,gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,gcx:5,gfill:1,px:-1,py:-1,gpx:-1,mute:[],multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],ki:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
@@ -635,6 +721,7 @@ function mergeCfg(s,imported){
     if(typeof p.tap[i]==='string'&&Object.hasOwn(ACT,p.tap[i]))cfg.pedal.tap[i]=p.tap[i];
     if(typeof p.hold[i]==='string'&&Object.hasOwn(ACT,p.hold[i]))cfg.pedal.hold[i]=p.hold[i];}
   if(Array.isArray(s.ki))cfg.ki=s.ki.filter(x=>x&&typeof x.id==='string'&&/^ki-[a-z0-9]{1,16}$/.test(x.id)&&typeof x.name==='string'&&Number.isFinite(x.bpm)&&Array.isArray(x.bars)&&x.bars.length>=1&&x.bars.length<=8&&x.bars.every(b=>Array.isArray(b)&&b.length%3===0&&b.length<=900&&b.every(Number.isFinite))).slice(0,40).map(x=>({id:x.id,name:x.name.slice(0,40),bpm:num(x.bpm,40,220,100),bars:x.bars,taps:Array.isArray(x.taps)?x.taps.filter(Number.isInteger).slice(0,64):[]}));
+  cfg.lib=one(cfg.lib,['fav','sty','rec','ki'],'sty');cfg.styFav=Array.isArray(s.styFav)?s.styFav.filter(k=>Object.hasOwn(STYLES,k)&&!STYLES[k].real):[];
   if(Array.isArray(s.gmdFav))cfg.gmdFav=s.gmdFav.filter(x=>typeof x==='string'&&x.length<40).slice(0,500);
   if(Array.isArray(s.presets))cfg.presets=s.presets.filter(x=>x&&typeof x.name==='string'&&x.name&&Object.hasOwn(STYLES,x.style)&&(!STYLES[x.style].real||(typeof x.ga==='string'&&x.ga))).slice(0,200).map(x=>{const z=STYLES[x.style];return{
     name:x.name.slice(0,60),style:x.style,b:typeof x.b==='string'&&Object.hasOwn(STYLES,x.b)?x.b:'',bOff:x.bOff===-9||!Number.isFinite(x.bOff)?-9:num(x.bOff,-2,2,-9),
@@ -891,8 +978,8 @@ function clockRun(on){
 
 /* ---------- Echte Grooves (Groove MIDI Dataset, Google LLC, CC BY 4.0) ----------
    Die Daten liegen in gmd/ und werden erst geladen, wenn man die Liste öffnet oder einen Groove wählt. */
-const GNAME={ki:'Geklopft',rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
-let gNextName='',gQueued=null,gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
+const GNAME={alle:'Alle',ki:'Geklopft',rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
+let gNextName='',gNextId='',gQueued=null,gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
 const gJson=async f=>{const r=await fetch('gmd/'+f);if(!r.ok)throw new Error(f);return r.json();};
 let gRes=1;
 async function gLoadIndex(){if(!gIndex){const j=await gJson('index.json');gRes=j.res||1;gIndex=j.grooves;kiSync();}return gIndex;}
@@ -918,7 +1005,7 @@ async function gPick(id,onlyB,quiet){
 /* Groove auf die Bühne bringen. g.tmp = vom Modell, noch nicht abgelegt; g.from = Aufnahme, von der er stammt */
 function gUse(g,onlyB,quiet){
   const id=g.tmp?g.from||'':g.id;
-  remember();gNextName=g.name+' · '+g.bpm;
+  remember();gNextName=g.name+' · '+g.bpm;gNextId=g.id;
   setStyle('gmd',{next:!(onlyB&&gmd.A),fn(){
     if(onlyB&&gmd.A){gmd.B=g;cfg.gmdB=id;}
     else{if(id)cfg.gmdLast=id;gRestart=run;jamOff=0;jamInt=false;if(gQueued===id)gQueued=null;gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
@@ -927,31 +1014,6 @@ function gUse(g,onlyB,quiet){
   if(!quiet){show('play');flash(onlyB&&gmd.A!==g?'Teil B gewählt':g.name);}
   return true;
 }
-async function paintReal(){
-  const box=$('realList'),chips=$('realChips'),m=$('realMsg');
-  try{await gLoadIndex();}catch(e){m.textContent='Die Groove-Sammlung ließ sich nicht laden. Sie braucht beim ersten Mal eine Netzverbindung und den Aufruf über https.';m.className='msg bad';return;}
-  m.textContent='';
-  const groups=[...new Set(gIndex.map(e=>e[1]))].sort((a,b)=>GNAME[a].localeCompare(GNAME[b]));
-  chips.innerHTML='';
-  [['fav','★ Gemerkt'],...groups.map(g=>[g,GNAME[g]])].forEach(([k,n])=>{
-    const c=document.createElement('button');c.textContent=n+(k==='fav'?'':' '+gIndex.filter(e=>e[1]===k).length);if(k===gFilter)c.className='sel';
-    c.addEventListener('click',()=>{gFilter=k;cfg.gmdGrp=k;save();paintReal();});chips.appendChild(c);});
-  const list=gIndex.filter(e=>gFilter==='fav'?cfg.gmdFav.includes(e[0]):e[1]===gFilter);
-  box.innerHTML='';
-  if(!list.length){const p=document.createElement('p');p.textContent='Noch nichts gemerkt. Tippe bei einem Groove auf den Stern.';box.appendChild(p);return;}
-  list.forEach(e=>{
-    const row=document.createElement('div'),a=document.createElement('button'),bb=document.createElement('button'),st=document.createElement('button');
-    a.innerHTML='<b></b><small></small>';a.firstChild.textContent=e[2];a.lastChild.textContent='Tempo '+e[3]+' · '+e[4]+' Takte · '+(e[1]==='ki'?'vom Modell':'Drummer '+e[5])+(e[0]===cfg.gmdLast?' · zuletzt gespielt':'');
-    if(cfg.gmdA===e[0]&&S.real)a.className='sel';
-    if(e[0]===cfg.gmdLast){row.id='gLastRow';if(!(cfg.gmdA===e[0]&&S.real))a.style.borderColor='var(--ink)';}
-    a.addEventListener('click',()=>gPick(e[0],false));
-    bb.textContent='als Teil B';bb.disabled=!(S.real&&gmd.A);if(cfg.gmdB===e[0]&&S.real)bb.className='sel';
-    bb.addEventListener('click',()=>gPick(e[0],true));
-    const fav=cfg.gmdFav.includes(e[0]);st.textContent=fav?'★':'☆';st.classList.toggle('favOn',fav);st.setAttribute('aria-label',fav?'Nicht mehr merken':'Merken');
-    st.addEventListener('click',()=>{cfg.gmdFav=fav?cfg.gmdFav.filter(x=>x!==e[0]):[...cfg.gmdFav,e[0]];save();paintReal();});
-    row.appendChild(a);row.appendChild(bb);row.appendChild(st);box.appendChild(row);});
-}
-
 /* ---------- Spielablauf ---------- */
 function request(kind){
   if(!run){if(kind==='fill')startRun();else if(kind==='part'){part=part==='A'?'B':'A';paint();}return;}
@@ -1057,8 +1119,10 @@ function paint(){
   st.dataset.arm=arm;
   $('stLetter').textContent=part;
   {const g=S.real&&(gmd[part]||gmd.A),b=$('stFav');b.hidden=!g;$('stPrev').hidden=$('stNext').hidden=!g;$('stVar').hidden=!g||g.tri===1;if(g){const f=!g.tmp&&cfg.gmdFav.includes(g.id);b.textContent=f?'★':'☆';b.classList.toggle('on',f);b.setAttribute('aria-label',f?'Nicht mehr merken':'Diesen Groove merken');}}
-  {const zb=styleOf('B');$('stStyle').textContent=S.name+(zb!==S?' / '+zb.name:'');}
-  $('stFeel').textContent=[cfg.song,feel==='half'?'Halftime':feel==='double'?'Doubletime':''].filter(Boolean).join(' · ');
+  {const zb=styleOf('B'),rg=S.real&&(gmd[part]||gmd.A),nm=rg?rg.name.split(' · '):null,up=t=>t.charAt(0).toUpperCase()+t.slice(1),fl=feel==='half'?'Halftime':feel==='double'?'Doubletime':'';
+    $('stStyle').textContent=nm?up(nm[0]):S.name+(zb!==S?' / '+zb.name:'');
+    const own=nm&&gmd.A&&cfg.song.startsWith(gmd.A.name);                     // Name einer Voreinstellung bleibt stehen, der Name der Aufnahme steht schon links
+    $('stFeel').textContent=(nm?[own?nm.slice(1).join(' · '):cfg.song,gmd.B?'B: '+up(gmd.B.name.split(' · ')[0]):'']:[cfg.song,fl]).filter(Boolean).join(' · ');}
   $('stBar').textContent=!run?(S.steps/S.spb===2?'6/8':S.name==='3/4'?'3/4':'4/4'):barNo<0?(cfg.start==='count'?'Einzählen':'Auftakt'):'Takt '+(cur+1)+' von '+n;
   $('stInt').textContent=INT_NAME[effInt()]+' · '+cxName(effCx())+(cfg.autoJam?' · Auto-Jam':'')+(cfg.mute.length?' · ohne '+cfg.mute.map(g=>MUTE_NAME[g]).join(', '):'');
   const nx=$('next').firstElementChild;if(nx.textContent!==txt)nx.textContent=txt;
@@ -1080,15 +1144,14 @@ function paint(){
   $('aPause').className=run&&m==='pause'?'armed':'';
   $('aPause').textContent=run&&m==='pause'?'Weiter':'Pause';
   ['aBreak','aPause','aEnd','aStop'].forEach(i=>{$(i).disabled=!run;});
-  $('runTop').hidden=!run||view==='play';
+  $('runTop').hidden=!run||view==='play';$('runTop').firstChild.textContent='Läuft: '+(S.real?(gmd[part]||gmd.A||{name:''}).name.replace(/ · Drummer.*$/,''):S.name);
   const E=effInt(),C=effCx();
   [...$('intBox').children].forEach(b=>{b.classList.toggle('sel',+b.dataset.i===cfg.int);b.classList.toggle('eff',+b.dataset.i===E&&E!==cfg.int);});
   [...$('cxBox').children].forEach(b=>{const c=+b.dataset.c;if(c===1)b.textContent=S.real?'Gerüst':'simpel';if(c===5)b.textContent=S.real?'alles':'komplex';b.classList.toggle('sel',c===curCx());b.classList.toggle('eff',c===C&&C!==curCx());});
   [...$('feelBox').children].forEach(b=>{const f=b.dataset.f;b.disabled=S.steps!==16||!!S.real;b.classList.toggle('sel',feel===f&&feelNext===null||feelNext===f);});
 }
 function paintStyle(){
-  [...$('styles').children].forEach(b=>{b.classList.toggle('sel',b.dataset.k===cfg.style);b.classList.toggle('next',b.dataset.k===pendingStyle);});
-  $('btnLast').hidden=!cfg.gmdLast;                                      // zurück zum zuletzt gespielten echten Groove
+  paintQuick();
   buildBeats();
   const sw=$('swing'),has=S.tri||S.sw>0;
   sw.disabled=!has;sw.value=cfg.songSwing||cfg.swing[cfg.style]||swDefault();
@@ -1203,27 +1266,28 @@ const UP={trans:transEnd};                                          // Halte-Fun
 let view='play';
 /* Gestapelte Ansicht (Hochformat, schmales Fenster): beim Spielen die Kopfzeile aus dem Bild schieben, damit Bühne und Tasten ganz zu sehen sind */
 function focusPlay(){if(view!=='play')return;requestAnimationFrame(()=>{if(document.documentElement.scrollHeight>innerHeight+8)$('vPlay').scrollIntoView({block:'start',behavior:'smooth'});});}
-function show(v){
-  view=v;
+/* Ansichten: play, lib (Sammlung), tap (Klopfen), set (Einstellungen; c = Bereich) */
+function show(v,c){
+  view=v;if(c&&v==='set')setCat=c;if(c&&v==='lib')cfg.lib=c;
   if(learn!==null){learn=null;paintSlots();}                      // Lernen endet beim Verlassen der Ansicht
-  ['play','songs','real','tap','groove','setup'].forEach(x=>{$('v'+x[0].toUpperCase()+x.slice(1)).hidden=x!==v;});
-  [...$('tabs').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===v));
-  if(v!=='setup'&&!cfg.intro){cfg.intro=true;save();}
-  $('runTop').hidden=!run||v==='play';
+  ['play','lib','tap','set'].forEach(x=>{$('v'+x[0].toUpperCase()+x.slice(1)).hidden=x!==v;});
+  [...$('tabs').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===v));$('btnSet').classList.toggle('sel',v==='set');
+  if(v!=='set'&&!cfg.intro){cfg.intro=true;save();}
   if(v==='tap'){paintTap();paintMix();}
-  if(v==='groove'||v==='setup')kiPaintState();
-  if(v==='real'){const r=paintReal();Promise.resolve(r).then(()=>{const el=document.getElementById('gLastRow');if(el)el.scrollIntoView({block:'center'});});}
+  if(v==='set')paintSet();
+  if(v==='lib')paintLib(true);
+  paint();
   if(v==='play'&&run)focusPlay();else if(v!=='play')scrollTo(0,0);
 }
+/* Im Bereich „Pedal" werden Tritte und Tasten nur angezeigt, nicht ausgeführt */
+const pedalTest=()=>view==='set'&&setCat==='pedal';
 [...$('tabs').children].forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
-$('midiDot').addEventListener('click',()=>show('setup'));
+$('midiDot').addEventListener('click',()=>show('set',cfg.audio&&!out?'klang':'drum'));$('btnSet').addEventListener('click',()=>view==='set'?show('play'):show('set'));
 $('btnRe').addEventListener('click',()=>connect());
 $('runTop').addEventListener('click',()=>{stopRun();});
 $('btnFull').addEventListener('click',()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}});
-document.addEventListener('fullscreenchange',()=>{$('btnFull').textContent=document.fullscreenElement?'Vollbild beenden':'Vollbild';});
+document.addEventListener('fullscreenchange',()=>{const f=!!document.fullscreenElement;$('btnFull').classList.toggle('on',f);$('btnFull').setAttribute('aria-label',f?'Vollbild beenden':'Vollbild');});
 
-STYLE_KEYS.forEach(k=>{const b=document.createElement('button');b.textContent=STYLES[k].name;b.dataset.k=k;b.addEventListener('click',()=>setStyle(k));$('styles').appendChild(b);});
-{const b=document.createElement('button');b.id='btnLast';b.dataset.k='gmd';b.textContent='Letzter Groove';b.addEventListener('click',()=>{if(cfg.gmdLast&&!(S.real&&gmd.A&&gmd.A.id===cfg.gmdLast))gPick(cfg.gmdLast,false,true).then(ok=>{if(!ok)flash('Nicht ladbar');});});$('styles').appendChild(b);}
 [...$('intBox').children].forEach(b=>b.addEventListener('click',()=>setInt(+b.dataset.i)));
 [...$('cxBox').children].forEach(b=>b.addEventListener('click',()=>setCx(+b.dataset.c)));
 $('aPause').addEventListener('click',()=>setMode('pause'));
@@ -1277,7 +1341,7 @@ $('btnPresetSave').addEventListener('click',presetSave);
 $('presetName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();presetSave();}});
 $('pPrev').addEventListener('click',()=>presetStep(-1));$('pNext').addEventListener('click',()=>presetStep(1));
 
-/* Einrichten */
+/* Verbinden und Ton prüfen */
 {const sel=$('chSel');for(let i=1;i<=16;i++){const o=document.createElement('option');o.value=i;o.textContent=i;sel.appendChild(o);}
  sel.value=cfg.ch;sel.addEventListener('change',()=>{cfg.ch=+sel.value;save();});}
 $('btnMidi').addEventListener('click',()=>connect());
@@ -1389,11 +1453,11 @@ addEventListener('change',e=>{const t=e.target;if(t&&(t.tagName==='SELECT'||t.ty
 const dropHeld=()=>{for(const k in held){clearTimeout(held[k].timer);delete held[k];}transEnd();};
 addEventListener('blur',dropHeld);                                // verlorenes Loslassen darf keine Halte-Funktion auslösen
 document.addEventListener('visibilitychange',dropHeld);
-/* Pedal-Prüfung in „Einrichten": wie lange meldet das Pedal eine Taste als gedrückt? Manche Pedale melden das Loslassen sofort,
+/* Pedal-Prüfung unter „Einstellungen → Pedal": wie lange meldet das Pedal eine Taste als gedrückt? Manche Pedale melden das Loslassen sofort,
    dann lässt sich Halten nicht erkennen. */
 const diag={};
 function diagDown(e){const k=e.key,d=diag[k]||(diag[k]={t:0,rep:0,durs:[]});if(e.repeat){d.rep++;return;}d.t=performance.now();d.rep=0;}
-function diagUp(e){const k=e.key,d=diag[k],slot=cfg.pedal.slots.findIndex(l=>l.includes(k));if(!d||!d.t||slot<0||view!=='setup')return;
+function diagUp(e){const k=e.key,d=diag[k],slot=cfg.pedal.slots.findIndex(l=>l.includes(k));if(!d||!d.t||slot<0||!pedalTest())return;
   const dur=Math.round(performance.now()-d.t);d.t=0;d.durs=[...d.durs,dur].slice(-4);
   const m=$('pedalDiag'),short=d.durs.length>=3&&d.durs.every(x=>x<90);
   m.textContent='Taste '+(slot+1)+': '+dur+' ms gedrückt gemeldet'+(d.rep?', dabei '+d.rep+' Wiederholungen':'')+'. '+(short?'Das Pedal meldet das Loslassen sofort, auch wenn du draufbleibst: Halten kann die App so nicht erkennen. Stell das Pedal, wenn möglich, auf eine Betriebsart ohne Tastenwiederholung, die Drücken und Loslassen getrennt meldet, oder nimm eine Belegung ohne Halten.':dur>=450?'Halten wird erkannt.':'Zum Halten länger als eine halbe Sekunde draufbleiben.');
@@ -1420,12 +1484,12 @@ addEventListener('keydown',e=>{
   const now=performance.now();if(now-(lastKey[k]||0)<80)return;lastKey[k]=now;
   keepAwake();
   if((tag==='BUTTON'||tag==='SELECT'||number)&&t.blur)t.blur();
-  const live=view!=='setup';                                      // in „Einrichten" werden Tritte nur angezeigt, nicht ausgeführt
+  const live=!pedalTest();                                      // im Bereich „Pedal" werden Tritte nur angezeigt, nicht ausgeführt
   if(slot>=0){
     const ha=cfg.pedal.hold[slot],ta=cfg.pedal.tap[slot];
     if(!ha){pedalSeen(slot,'getippt',ta);if(live)doAct(ta);return;}
     if(held[k])clearTimeout(held[k].timer);
-    held[k]={slot,fired:false,timer:setTimeout(()=>{if(held[k]){held[k].fired=true;pedalSeen(slot,'gehalten',ha);if(view!=='setup')doAct(ha);}},450)};
+    held[k]={slot,fired:false,timer:setTimeout(()=>{if(held[k]){held[k].fired=true;pedalSeen(slot,'gehalten',ha);if(!pedalTest())doAct(ha);}},450)};
     return;
   }
   if(!live&&kb!=='stop')return;
@@ -1435,7 +1499,7 @@ addEventListener('keyup',e=>{
   if(kiRec||performance.now()<kiQuiet){const h0=held[e.key];if(h0){clearTimeout(h0.timer);delete held[e.key];}return;}
   const h=held[e.key];if(!h)return;
   clearTimeout(h.timer);delete held[e.key];
-  if(!h.fired){const ta=cfg.pedal.tap[h.slot];pedalSeen(h.slot,'getippt',ta);if(view!=='setup')doAct(ta);}
+  if(!h.fired){const ta=cfg.pedal.tap[h.slot];pedalSeen(h.slot,'getippt',ta);if(!pedalTest())doAct(ta);}
   else{const up=UP[cfg.pedal.hold[h.slot]];if(up)up();}
 });
 
@@ -1518,23 +1582,22 @@ $('cymSel').value=cfg.cym;$('cymSel').addEventListener('change',e=>{cfg.cym=e.ta
 /* Auf der Bühne zum vorigen oder nächsten echten Groove der gerade gewählten Liste blättern */
 async function gStep(dir){
   if(!S.real||!gmd.A)return;const idx=await gLoadIndex(),cur=(pendingStyle==='gmd'&&gQueued)||gmd.A.from||gmd.A.id;   // mehrmals tippen blättert weiter, auch wenn der Wechsel erst am Taktende kommt
-  let list=idx.filter(e=>gFilter==='fav'?cfg.gmdFav.includes(e[0]):e[1]===gFilter);
+  let list=gList();
   if(!list.some(e=>e[0]===cur))list=idx.filter(e=>e[1]===gmd.A.grp);             // läuft ein Groove aus einer anderen Gruppe, in dessen Gruppe blättern
   if(list.length<2)return;const i=Math.max(0,list.findIndex(e=>e[0]===cur)),n=list[(i+dir+list.length)%list.length];
   gQueued=n[0];
   if(await gPick(n[0],false,true)){
     if(run&&pendingStyle==='gmd'&&gQueued===n[0]){step=0;nextT=performance.now()+70;pend=null;fill=null;modeNext=null;}   // beim Blättern sofort umschalten, nicht erst am Taktende
-    flash(n[2]+' · '+n[3]);paint();if(view==='real')paintReal();}
+    flash(n[2]+' · '+n[3]);paint();if(view==='lib')paintLib();}
 }
-kiInit();
-$('kiRecBtn').addEventListener('click',kiStart);
-$('kiPad').addEventListener('pointerdown',e=>{e.preventDefault();kiTap(e.timeStamp);});
-$('kiClear').addEventListener('click',()=>{kiTaps.fill(false);paintTap();});
-$('kiBars').addEventListener('change',e=>{kiN=+e.target.value===4?4:2;const o=kiTaps;kiTaps=new Array(kiN*16).fill(false);o.forEach((x,i)=>{if(x&&i<kiTaps.length)kiTaps[i]=true;});paintTap();});
+kiInit();aInit();
+$('kiPad').addEventListener('pointerdown',e=>{e.preventDefault();if(kiRec)kiTap(e.timeStamp);else kiStart();});
+$('kiClear').addEventListener('click',()=>{if(kiRec)return;kiTaps.fill(false);paintTap();});
+[...$('kiBars').children].forEach(b=>b.addEventListener('click',()=>{if(kiRec)return;kiN=+b.dataset.n;const o=kiTaps;kiTaps=new Array(kiN*16).fill(false);o.forEach((x,i)=>{if(x&&i<kiTaps.length)kiTaps[i]=true;});paintTap();}));
 $('kiBpm').addEventListener('change',e=>{setBpm(+e.target.value);e.target.value=cfg.bpm;});
 $('kiGen').addEventListener('click',kiGen);
 $('stPrev').addEventListener('click',()=>gStep(-1));$('stNext').addEventListener('click',()=>gStep(1));
-$('stFav').addEventListener('click',()=>{let g=S.real&&(gmd[part]||gmd.A);if(!g)return;if(g.tmp)kiKeep(g);const f=cfg.gmdFav.includes(g.id);cfg.gmdFav=f?cfg.gmdFav.filter(x=>x!==g.id):[...cfg.gmdFav,g.id];save();paint();flash(f?'Nicht mehr gemerkt':'Gemerkt');if(view==='real')paintReal();});
+$('stFav').addEventListener('click',()=>{let g=S.real&&(gmd[part]||gmd.A);if(!g)return;if(g.tmp)kiKeep(g);const f=cfg.gmdFav.includes(g.id);cfg.gmdFav=f?cfg.gmdFav.filter(x=>x!==g.id):[...cfg.gmdFav,g.id];save();paint();flash(f?'Nicht mehr gemerkt':'Gemerkt');if(view==='lib')paintLib();});
 $('gmdLen').value=cfg.gmdLen;
 $('gmdLen').addEventListener('change',e=>{cfg.gmdLen=+e.target.value||0;save();paint();});
 /* Rand nach dem Antippen nicht stehen lassen: der Fokusrahmen ist nur für die Bedienung mit der Tabulatortaste gedacht */
@@ -1543,16 +1606,16 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 try{navigator.permissions.query({name:'midi'}).then(p=>{if(p.state==='granted')connect(true);}).catch(()=>{});}catch(e){}
 
 /* ---------- Start ---------- */
-if(cfg.gmdGrp)gFilter=cfg.gmdGrp;
+if(cfg.gmdGrp&&Object.hasOwn(GNAME,cfg.gmdGrp)||cfg.gmdGrp==='fav')gFilter=cfg.gmdGrp;if(!['fav','ki'].includes(gFilter))recGrp=gFilter;
 if(S.real){const a=cfg.gmdA,b=cfg.gmdB,t=cfg.bpm;cfg.style='rock';S=STYLES.rock;                      // gemerkten echten Groove nachladen
   if(a)gPick(a,false,true).then(ok=>{if(ok){setBpm(t);if(b)gPick(b,true,true);}});}
 newCore();setBpm(cfg.bpm);syncGroove();paintPresets();paintSongs();paintSlots();paintStyle();midiState();idleLoop();
-if(!cfg.intro)show('setup');
-try{const old=sessionStorage.getItem('jdUpd');if(old){sessionStorage.removeItem('jdUpd');show('setup');const m=$('updMsg');
+if(!cfg.intro)show('set','klang');
+try{const old=sessionStorage.getItem('jdUpd');if(old){sessionStorage.removeItem('jdUpd');show('set','sichern');const m=$('updMsg');
   if(old===VERSION){m.textContent='Im Netz liegt keine neuere Fassung. Du bist weiter auf: '+VERSION+'.';m.className='msg';}
   else{m.textContent='Neue Fassung geladen: '+VERSION+' (vorher: '+old+').';m.className='msg ok';}
   requestAnimationFrame(()=>$('btnUpdate').scrollIntoView({block:'center'}));}}catch(e){}
-try{if(sessionStorage.getItem('jdImported')){sessionStorage.removeItem('jdImported');show('setup');$('cfgMsg').textContent='Einstellungen übernommen.';$('cfgMsg').className='msg ok';}}catch(e){}
+try{if(sessionStorage.getItem('jdImported')){sessionStorage.removeItem('jdImported');show('set','sichern');$('cfgMsg').textContent='Einstellungen übernommen.';$('cfgMsg').className='msg ok';}}catch(e){}
 </script>
 </body>
 </html>

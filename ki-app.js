@@ -295,22 +295,43 @@ async function mixGo(){
 let kiN=2,kiTaps=new Array(32).fill(false),kiRec=null,kiQuiet=0,kiCands=[];
 function kiSync(){if(!gIndex)return;gIndex=gIndex.filter(e=>e[1]!=='ki').concat(cfg.ki.map(k=>[k.id,'ki',k.name,k.bpm,k.bars.length,'Modell']));gFiles.ki={};cfg.ki.forEach(k=>{gFiles.ki[k.id]=k.bars;});}
 function kiMsg(t,c){const m=$('kiMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');}
+let tapPart='tpTap',kiShow=null;                                             // kiShow: der Groove, den Spalte 3 zeigt
 function paintTap(){
-  $('kiBpm').value=cfg.bpm;$('kiBars').value=kiN;folPaint();
+  for(const k of['tpTap','tpPlay','tpMix'])$(k).hidden=k!==tapPart;
+  [...$('tapNav').children].forEach(b=>b.classList.toggle('sel',b.dataset.t===tapPart));
+  if(document.activeElement!==$('kiBpm'))$('kiBpm').value=cfg.bpm;[...$('kiBars').children].forEach(b=>b.classList.toggle('sel',+b.dataset.n===kiN));folPaint();
+  [...$('kiFree').children].forEach(b=>b.classList.toggle('sel',b.dataset.f===$('kiTemp').value));
   const g=$('kiGrid');g.textContent='';
-  kiTaps.forEach((on,i)=>{const c=document.createElement('i');c.className=(i%4===0?'q ':'')+(on?'on':'');c.addEventListener('click',()=>{kiTaps[i]=!kiTaps[i];paintTap();});g.appendChild(c);});
-  const cb=$('kiCands');cb.hidden=!kiCands.length;cb.textContent='';cb.style.marginTop='10px';
-  kiCands.forEach((c,i)=>{const b=document.createElement('button');b.textContent='Vorschlag '+(i+1);if(S.real&&gmd.A===c)b.className='sel';b.addEventListener('click',()=>{kiSwap(c);if(!run)startRun();setTimeout(paintTap,160);});cb.appendChild(b);});
-  if(kiCands.length){const b=document.createElement('button'),c=S.real&&kiCands.includes(gmd.A)?gmd.A:null;b.textContent=c&&!c.tmp?'Abgelegt':'Diesen ablegen';b.disabled=!c||!c.tmp;b.addEventListener('click',()=>{kiKeep(c);kiMsg('„'+c.name+'" abgelegt.','ok');});cb.appendChild(b);}
+  kiTaps.forEach((on,i)=>{const c=document.createElement('i');c.className=(i%4===0?'q ':'')+(on?'on':'');c.addEventListener('click',()=>{if(kiRec)return;kiTaps[i]=!kiTaps[i];paintTap();});g.appendChild(c);});
+  if(!kiRec&&!$('kiPad').classList.contains('run'))kiPadText('KLOPFEN',kiTaps.some(x=>x)?'Antippen, um neu aufzunehmen':'Antippen: erst zählt ein Takt vor, dann klopfst du');
+  const live=S.real&&gmd.A&&(kiCands.includes(gmd.A)||gmd.A.grp==='ki')?gmd.A:null;if(live)kiShow=live;
+  const cb=$('kiCands'),c=kiShow;cb.textContent='';cb.hidden=!kiCands.length;
+  kiCands.forEach((x,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label','Vorschlag '+(i+1));if(c===x)b.className='sel';b.addEventListener('click',()=>kiHear(x));cb.appendChild(b);});
+  $('kiName').textContent=c?c.name:'Anhören';
+  const playing=run&&live===c&&!!c;$('kiPlayBtn').disabled=!c;$('kiPlayBtn').textContent=playing?'Auf die Bühne':'Spielen';$('kiKeepBtn').disabled=!c||!c.tmp;$('kiKeepBtn').textContent=c&&!c.tmp?'Abgelegt':'Ablegen';
+  kiLanes(c);
   const l=$('kiList');l.textContent='';
-  if(!cfg.ki.length){const p=document.createElement('p');p.textContent='Noch keine.';l.appendChild(p);}
+  if(!cfg.ki.length){const p=document.createElement('p');p.textContent='Noch nichts abgelegt. Abgelegtes steht auch unter „Grooves".';l.appendChild(p);}
   cfg.ki.forEach(k=>{const r=document.createElement('div'),a=document.createElement('button'),d=document.createElement('button');
-    a.textContent=k.name+' · Tempo '+k.bpm+' · '+k.bars.length+' Takte';if(S.real&&cfg.gmdA===k.id)a.className='sel';
-    a.addEventListener('click',async()=>{await gLoadIndex();if(await gPick(k.id,false,true)){if(!run)startRun();paintTap();}});r.appendChild(a);
-    if(k.taps.length){const t=document.createElement('button');t.textContent='Rhythmus holen';t.addEventListener('click',()=>{kiN=k.bars.length>2?4:2;kiTaps=new Array(kiN*16).fill(false);k.taps.forEach(s=>{if(s<kiTaps.length)kiTaps[s]=true;});setBpm(k.bpm);paintTap();});r.appendChild(t);}
-    d.textContent='Löschen';d.addEventListener('click',()=>{if(S.real&&(cfg.gmdA===k.id||cfg.gmdB===k.id)){kiMsg('Dieser Groove läuft gerade. Wähle erst einen anderen.','bad');return;}
-      cfg.ki=cfg.ki.filter(x=>x.id!==k.id);cfg.gmdFav=cfg.gmdFav.filter(x=>x!==k.id);if(cfg.gmdLast===k.id)cfg.gmdLast='';save();kiSync();paintTap();paintMix();});
+    a.textContent=(cfg.gmdFav.includes(k.id)?'★ ':'')+k.name+' · '+k.bpm+' · '+k.bars.length+' Takte';if(S.real&&cfg.gmdA===k.id)a.className='sel';
+    a.addEventListener('click',async()=>{await gLoadIndex();if(await gPick(k.id,false,true)){if(!run)startRun();setTimeout(paintTap,160);}});r.appendChild(a);
+    if(k.taps.length){const t=document.createElement('button');t.textContent='Rhythmus holen';t.addEventListener('click',()=>{if(kiRec)return;kiN=k.bars.length>2?4:2;kiTaps=new Array(kiN*16).fill(false);k.taps.forEach(s=>{if(s<kiTaps.length)kiTaps[s]=true;});setBpm(k.bpm);paintTap();});r.appendChild(t);}
+    d.textContent='✕';d.setAttribute('aria-label','Löschen');d.addEventListener('click',()=>{
+      if(S.real&&(cfg.gmdA===k.id||cfg.gmdB===k.id)){kiMsg('Dieser Groove läuft gerade. Wähle erst einen anderen.','bad');return;}
+      if(!d.dataset.sure){d.dataset.sure='1';d.textContent='Löschen?';setTimeout(()=>{if(d.isConnected){delete d.dataset.sure;d.textContent='✕';}},3000);return;}
+      cfg.ki=cfg.ki.filter(x=>x.id!==k.id);cfg.gmdFav=cfg.gmdFav.filter(x=>x!==k.id);if(cfg.gmdLast===k.id)cfg.gmdLast='';save();kiSync();paintTap();paintMix();paintQuick();});
     r.appendChild(d);l.appendChild(r);});
+}
+function kiHear(g){kiShow=g;kiSwap(g);if(!run)startRun();setTimeout(paintTap,160);}
+function kiPadText(a,b){const p=$('kiPad');p.children[0].textContent=a;p.children[1].textContent=b;}
+/* Bild des Grooves: drei Zeilen, kräftiger = lauter */
+function kiLanes(g){
+  const box=$('kiLanes');box.textContent='';if(!g){box.textContent='Hier erscheint, was das Modell aus deinem Rhythmus macht.';return;}
+  const n=g.bars.length*16,h=JDKi.fromBars(g.bars,g.gain);
+  [['Becken','57,182,242',[2,3,7,8]],['Snare','243,241,234',[1]],['Toms','183,156,247',[4,5,6]],['Bassdrum','245,179,46',[0]]].forEach(([t,c,cl])=>{
+    const v=new Array(n).fill(0);h.forEach(x=>{if(cl.includes(x[1]))v[x[0]]=Math.max(v[x[0]],x[2]);});if(t==='Toms'&&!v.some(x=>x))return;
+    const r=document.createElement('div'),s=document.createElement('span'),st=document.createElement('div');s.textContent=t;st.className='strip';st.style.display='grid';
+    v.forEach((x,i)=>{const e=document.createElement('i');if(i%4===0)e.className='q';if(x)e.style.setProperty('--c','rgba('+c+','+(.25+.75*x/127).toFixed(2)+')');st.appendChild(e);});r.appendChild(s);r.appendChild(st);box.appendChild(r);});
 }
 /* Einklopfen: ein Takt Vorzähler, dann kiN Takte aufnehmen und auf Sechzehntel runden */
 function kiClick(t,strong){
@@ -324,16 +345,18 @@ function kiStart(){
   for(let i=0;i<4+n;i++)kiClick(t0+i*beat,i%4===0);
   kiTaps=new Array(kiN*16).fill(false);paintTap();
   kiRec={start,step:beat/4,n:kiN*16};kiQuiet=start+n*beat+500;
-  pad.disabled=false;pad.textContent='Vorzählen …';
-  setTimeout(()=>{if(kiRec){pad.classList.add('rec');pad.textContent='Jetzt klopfen';}},Math.max(0,start-performance.now()-beat/2));
-  setTimeout(()=>{kiRec=null;pad.classList.remove('rec');pad.disabled=true;pad.textContent='Erst „Einklopfen" antippen';
-    kiMsg(kiTaps.some(x=>x)?kiTaps.filter(x=>x).length+' Schläge aufgenommen. Jetzt „Vier Vorschläge".':'Nichts aufgenommen.',kiTaps.some(x=>x)?'ok':'bad');},start+n*beat+beat/4-performance.now());
+  pad.classList.add('run');kiPadText('1 · 2 · 3 · 4','Vorzählen, gleich geht es los');
+  const dots=[...pad.querySelectorAll('.dots i')];
+  for(let i=0;i<4+n;i++)setTimeout(()=>{if(!kiRec)return;dots.forEach((d,k)=>d.classList.toggle('on',k===i%4));if(i>=4)kiPadText('KLOPFEN','Takt '+(Math.floor(i/4))+' von '+kiN+' · Finger, Taste oder Pedal');},Math.max(0,t0+i*beat-performance.now()));
+  setTimeout(()=>{if(kiRec){pad.classList.add('rec');kiPadText('JETZT','Finger, Taste oder Pedal');}},Math.max(0,start-performance.now()-beat/2));
+  setTimeout(()=>{kiRec=null;pad.classList.remove('rec','run');paintTap();
+    const c=kiTaps.filter(x=>x).length;kiMsg(c?c+' Schläge aufgenommen. Jetzt erzeugen.':'Nichts aufgenommen.',c?'ok':'bad');},start+n*beat+beat/4-performance.now());
 }
 function kiTap(ts){
   if(!kiRec)return;
   const lag=cfg.audio&&!out&&ac?((ac.outputLatency||ac.baseLatency||0)*1000):0;      // der Vorzähler kommt aus dem Lautsprecher etwas später an
   const s=Math.round(((ts||performance.now())-lag-kiRec.start)/kiRec.step);
-  if(s>=-1&&s<=kiRec.n){kiTaps[(s+kiRec.n)%kiRec.n]=true;paintTap();}
+  if(s>=-1&&s<=kiRec.n){const i=(s+kiRec.n)%kiRec.n;kiTaps[i]=true;const c=$('kiGrid').children[i];if(c)c.classList.add('on');const p=$('kiPad');p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),80);}
 }
 async function kiGen(){
   if(kiBusy)return;
@@ -347,8 +370,8 @@ async function kiGen(){
     for(let r=0;r<3&&list.length<4;r++)list.push(...(await kiCall('dec',mod,{zs:[z,z,JDKi.near(z,1-.15*temp),JDKi.near(z,1-.35*temp)],temp},kiMsg)).map(h=>ok?JDKi.tidy(h,n,{keep:taps,kick1:true}):h).filter(h=>h.length>=6*n&&Array.from({length:n},(_,b)=>h.some(x=>x[0]>>4===b)).every(x=>x)));
     list.length=Math.min(4,list.length);if(!list.length)throw new Error('Das Modell hat zu wenige Schläge geliefert. Versuch es mit mehr Freiheit oder einem volleren Rhythmus');
     kiCands=list.map((h,i)=>{const g=kiGroove(JDKi.toBars(h,n,null,true),'Vorschlag '+(i+1));g.taps=taps;g.kind='Geklopft';return g;});
-    kiSwap(kiCands[0]);if(!run)startRun();
-    kiMsg(kiCands.length+(kiCands.length===1?' Vorschlag':' Vorschläge')+' in '+Math.round(performance.now()-t)+' ms. Nummer 1 läuft; tippe die anderen an und leg ab, was dir gefällt.','ok');setTimeout(paintTap,160);
+    kiShow=kiCands[0];kiSwap(kiCands[0]);if(!run)startRun();
+    kiMsg(kiCands.length+(kiCands.length===1?' Vorschlag':' Vorschläge')+' in '+Math.round(performance.now()-t)+' ms. Nummer 1 läuft.','ok');setTimeout(paintTap,160);
   }catch(e){kiMsg('Das hat nicht geklappt: '+(e&&e.message||e)+'.'+kiNet(),'bad');}
   kiBusy=false;$('kiGen').disabled=false;
 }
@@ -359,13 +382,13 @@ function kiPaintState(){
   if(any){
     if(!kiFits(part))L.push('Der laufende Stil passt nicht ins gerade 4/4-Raster; die Funktionen pausieren.');
     else{if(cfg.human==='ki')L.push(S.real?'Timing: Echte Aufnahmen behalten ihr eigenes.':'Timing: '+((kiHum.get(kiHumKey(part,Math.max(0,barNo)))||{}).f?'bereit.':'noch nicht berechnet.'));
-      if(cfg.morph)L.push('Gleiten: '+(kiMor.A&&kiMor.B?'bereit.':kiKey('A')===kiKey('B')?'Erst Teil B wählen („als Teil B" bei den echten Grooves).':'noch nicht berechnet, bis dahin Wechsel mit Fill.'));
+      if(cfg.morph)L.push('Gleiten: '+(kiMor.A&&kiMor.B?'bereit.':kiKey('A')===kiKey('B')?'Erst Teil B wählen („als Teil B" unter Grooves).':'noch nicht berechnet, bis dahin Wechsel mit Fill.'));
       if(cfg.kiFill)L.push('Fills: '+(kiFil.pool.length>1?kiFil.pool.length+' bereit.':'noch keine.'));}
     if(!run)L.push('Gerechnet wird, sobald der Drummer läuft.');
   }
   if(kiErr)L.push('Modell nicht verfügbar: '+kiErr+'.'+kiNet());
   m.textContent=L.join(' ');m.className='msg'+(kiErr?' bad':'');
-  if(view==='setup')modPaint();
+  if(view==='set'&&setCat==='modelle')modPaint();
 }
 async function modPaint(){
   const box=$('modList');let h={};try{h=await kiCall('have');}catch(e){}
@@ -379,6 +402,11 @@ async function modAll(){
 }
 function kiInit(){
   const on=(id,ev,f)=>$(id).addEventListener(ev,f);
+  [...$('tapNav').children].forEach(b=>b.addEventListener('click',()=>{tapPart=b.dataset.t;paintTap();paintMix();}));
+  [...$('kiFree').children].forEach(b=>b.addEventListener('click',()=>{$('kiTemp').value=b.dataset.f;paintTap();}));
+  on('kiMinus','click',()=>{setBpm(cfg.bpm-1);paintTap();});on('kiPlus','click',()=>{setBpm(cfg.bpm+1);paintTap();});
+  on('kiPlayBtn','click',()=>{if(!kiShow)return;if(run&&S.real&&gmd.A===kiShow)show('play');else kiHear(kiShow);});
+  on('kiKeepBtn','click',()=>{if(kiShow&&kiShow.tmp){kiKeep(kiShow);kiMsg('„'+kiShow.name+'" abgelegt.','ok');}});
   [['wander',1],['morph',1]].forEach(([k])=>{$(k).value=cfg[k];on(k,'change',e=>{cfg[k]=+e.target.value||0;kiErrT=-1e9;kiWan=null;save();kiPaintState();});});
   $('kiFill').checked=cfg.kiFill;on('kiFill','change',e=>{cfg.kiFill=e.target.checked;kiErrT=-1e9;save();kiPaintState();});
   on('human','change',()=>{kiErrT=-1e9;kiPaintState();});

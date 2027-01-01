@@ -1,8 +1,8 @@
 // Jam-Drummer – Copyright (C) 2026 colonade – SPDX-License-Identifier: GPL-3.0-or-later
 // Netz zuerst, damit neue Fassungen sofort ankommen. Antwortet das Netz nicht binnen 2,5 s
 // oder gar nicht, kommt die Seite aus dem Zwischenspeicher.
-const CACHE = 'jam-drummer-45';
-const FILES = ['./', 'index.html', 'engine.js', 'ki-logik.js', 'ki-app.js', 'ki-worker.js', 'manifest.webmanifest', 'jd-cond.woff2', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jam-drummer-46';
+const FILES = ['./', 'index.html', 'engine.js', 'ki-logik.js', 'ki-app.js', 'ki-worker.js', 'ansicht.js', 'manifest.webmanifest', 'jd-cond.woff2', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 // Nur eigene alte Zwischenspeicher löschen: unter derselben Adresse können weitere Apps liegen.
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('jam-drummer-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

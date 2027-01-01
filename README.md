@@ -13,18 +13,19 @@ Die App braucht keinen Server-Teil. Einstellungen bleiben nur im eigenen Browser
 ## Die fünf Ansichten
 
 - **Spielen:** Die Bühnenanzeige trägt die Farbe des Teils (A gelb, B blau) und zeigt Takt in der Phrase, Zählzeit und was als Nächstes kommt. Daneben Tempo, Dichte, Halftime/Doubletime und Stilwahl, darunter die Aktionen. In der Bühne liegt ein Feld mit einem Punkt: nach oben lauter, nach rechts komplexer. Seine drei Zeilen und fünf Spalten sind die Stufen der Knöpfe für Energie und Komplexität; Knöpfe, Pedal und Vorlagen bewegen den Punkt mit. Stufenlos wirken die Lautstärke und, bei echten Grooves, das Ausdünnen; die Figuren der erzeugten Stile wechseln an den Spaltengrenzen. Eigene Voreinstellungen merken sich die Lage des Punkts. Auf schmalen Bildschirmen (Handy) fehlt das Feld.
-- **Songs:** 55 Songvorlagen (The Doors, The Beatles, The Rolling Stones, The Police, Pixies, The Velvet Underground, Air, B.B. King, Stevie Wonder, Herbie Hancock). Eine Vorlage stellt nur Stil, Tempo, Swing, Energie, Komplexität und Fill-Abstand ein; sie spielt keine Aufnahme nach. Tempi stammen überwiegend aus Tempo-Datenbanken, Stilzuordnung und Swing sind Einschätzungen.
-- **Echte Grooves:** 433 Aufnahmen echter Schlagzeuger aus dem Groove MIDI Dataset, nach Stil sortiert, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife; ein zweiter lässt sich als Teil B wählen, der Stern merkt Favoriten. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie sonst, die Fills stammen ebenfalls aus den Aufnahmen. Fills und Ausbrüche, die in einer Aufnahme stecken, laufen nicht in der Schleife mit: Der Drummer zählt in Phrasen von vier Takten und spielt sie und andere Fills von selbst am Phrasenende (Einstellung „Fills von selbst“: aus, selten, öfter, oft). Die Komplexität dünnt die Aufnahme aus (siehe unten); Swing und Halftime gibt es in diesem Modus nicht. Die Daten werden beim ersten Öffnen nachgeladen.
+- **Songvorlagen** (unter Grooves → Stile): 55 Vorlagen (The Doors, The Beatles, The Rolling Stones, The Police, Pixies, The Velvet Underground, Air, B.B. King, Stevie Wonder, Herbie Hancock). Eine Vorlage stellt nur Stil, Tempo, Swing, Energie, Komplexität und Fill-Abstand ein; sie spielt keine Aufnahme nach. Tempi stammen überwiegend aus Tempo-Datenbanken, Stilzuordnung und Swing sind Einschätzungen.
+- **Grooves:** eine Sammlung für Stile, Aufnahmen, Geklopftes und Gemerktes; ▶ spielt direkt in der Liste an, der Name bringt den Groove auf die Bühne. Gemerktes steht auf der Bühne in der Schnellwahl. Songvorlagen liegen unten bei den Stilen.
+- **Aufnahmen:** 433 Aufnahmen echter Schlagzeuger aus dem Groove MIDI Dataset, nach Stil sortiert, mit ihrem eigenen Timing und Anschlag. Ein Groove läuft als Schleife; ein zweiter lässt sich als Teil B wählen, der Stern merkt Favoriten. Fill, Teilwechsel, Break, Pause und Schluss funktionieren wie sonst, die Fills stammen ebenfalls aus den Aufnahmen. Fills und Ausbrüche, die in einer Aufnahme stecken, laufen nicht in der Schleife mit: Der Drummer zählt in Phrasen von vier Takten und spielt sie und andere Fills von selbst am Phrasenende (Einstellung „Fills von selbst“: aus, selten, öfter, oft). Die Komplexität dünnt die Aufnahme aus (siehe unten); Swing und Halftime gibt es in diesem Modus nicht. Die Daten werden beim ersten Öffnen nachgeladen.
 - **Eingebautes Schlagzeug:** Drei Sets aus echten Aufnahmen (Rock, Trocken, Besen) spielen direkt aus dem Gerät, ohne Drumcomputer. Sie kennen alle 23 Spielweisen der echten Grooves, haben drei Anschlagstufen und eine Hi-Hat, die sich abschneidet. Die Aufnahmen stammen von Karoryfer Samples (CC0); siehe [kits/LIZENZ.md](kits/LIZENZ.md).
 - **Feinere Klänge:** Die Aufnahmen unterscheiden 23 Spielweisen (Snare-Rand, getretene und halb offene Hi-Hat, Ride-Glocke, Tom-Ränder, zweites Crash). Mit einem eigenen Drum-Set an der Alesis SR18, das auch die zwölf Percussion-Pads belegt, bekommt jede eine eigene Note; ohne dieses Set spielen sie auf den zehn Grundklängen. Die App kann außerdem das Drum-Set an der SR18 per Bank- und Programmwechsel wählen. Anleitung: [docs/sr18-erweitertes-set.md](docs/sr18-erweitertes-set.md).
 - **Groove:** Kit-Teile stummschalten (Bassdrum, Snare, Hi-Hat und Ride, Toms, Crash), Swing oder Shuffle-Tiefe, Timing (exakt, leicht menschlich, menschlich), Lautstärke, automatischer Fill, Startart, Schlussart, Auto-Jam und eigene Voreinstellungen. Eine Voreinstellung ist ein Profil für einen Song oder eine Spielweise: Sie merkt sich Stil oder echten Groove (auch mit Teil B), Tempo, die Lage im Feld, stumme Kit-Teile und die Fill-Einstellungen; mit den Pfeilen oben oder per Pedal schaltet man zwischen ihnen, auch im Spiel.
-- **Einrichten:** in drei Schritten verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden. „Jetzt neu laden“ holt die App frisch aus dem Netz und zeigt danach an, ob eine neue Fassung gekommen ist und welche jetzt läuft.
+- **Einstellungen** (Symbol mit den zwei Reglern oben rechts), in sieben Bereichen: verbinden, Ton prüfen, Pedal belegen; außerdem Einstellungen als Text sichern und laden. „Jetzt neu laden“ holt die App frisch aus dem Netz und zeigt danach an, ob eine neue Fassung gekommen ist und welche jetzt läuft.
 
 ## Einrichtung an der Alesis SR18
 
 1. System Setup, Seite 2: `DRUM IN` auf `ON V1` stellen.
 2. System Setup, Seite 1: MIDI-Kanal der Drums passend zum Kanal in der App einstellen (`00` = alle Kanäle).
-3. In der App unter „Einrichten" verbinden und jedes Instrument antippen. Abweichende Notennummern lassen sich dort anpassen.
+3. In der App unter „Einstellungen → Drumcomputer" verbinden und jedes Instrument antippen. Abweichende Notennummern lassen sich dort anpassen.
 
 ## Spielablauf
 
@@ -68,7 +69,7 @@ Stile: Rock, Funk, 16tel-Shuffle, Halftime-Shuffle, Disco, Soul, Train, Reggae, 
 
 ## Pedal
 
-Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Bluetooth- oder USB-Pedal, das sich wie eine Tastatur meldet. Unter „Einrichten" lernt die App bis zu vier Pedaltasten an; jede Taste kann eine Funktion fürs Tippen und eine fürs Halten bekommen. Fertige Belegungen gibt es für 1, 2, 3 und 4 Tasten.
+Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Bluetooth- oder USB-Pedal, das sich wie eine Tastatur meldet. Unter „Einstellungen → Pedal" lernt die App bis zu vier Pedaltasten an; jede Taste kann eine Funktion fürs Tippen und eine fürs Halten bekommen. Fertige Belegungen gibt es für 1, 2, 3 und 4 Tasten.
 
 | Belegung | Taste 1 | Taste 2 | Taste 3 | Taste 4 |
 |---|---|---|---|---|
@@ -79,7 +80,7 @@ Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Blueto
 
 Die Belegung für eine Taste folgt dem BeatBuddy-Pedal: Tippen startet und spielt danach einen Fill; ein zweiter Tipp innerhalb von gut einer halben Sekunde macht daraus den Schluss, ein Tipp während des vorgemerkten Schlusses nimmt ihn zurück. Halten spielt einen Übergang, der Takt für Takt weiterläuft, solange die Taste gehalten wird; nach dem Loslassen wechselt der Teil auf der nächsten Eins. Beide Funktionen lassen sich auch einzeln auf andere Tasten legen.
 
-Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus. Die 4-Tasten-Belegung ist die Vorgabe. In der Ansicht „Einrichten" werden Tritte nur angezeigt, nicht ausgeführt.
+Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus. Die 4-Tasten-Belegung ist die Vorgabe. Im Bereich „Einstellungen → Pedal" werden Tritte nur angezeigt, nicht ausgeführt.
 
 ## Tastatur
 
@@ -123,11 +124,12 @@ Fünf kleine Modelle rechnen im Browser, ohne Server. Der Drummer wartet nie auf
 | Mitspielen: der Drummer folgt dem geklopften oder über Mikrofon gehörten Rhythmus | Klopfen, Pedal | `tap2drum_2bar` |
 | Zwei bis vier Grooves mischen, luftiger oder dichter | Klopfen | `groovae_4bar` |
 | Ähnlicher Groove (Taste ≈) | Bühne, Pedal | `groovae_4bar` |
-| Groove wandert, gleitender Teilwechsel | Feinheiten | `groovae_4bar` |
-| Timing „wie ein Schlagzeuger“ für die eigenen Stile | Feinheiten | `groovae_2bar_humanize` |
-| Fills erfinden | Feinheiten | `drum_kit_rnn`, danach `groovae_2bar_humanize` |
+| Groove wandert, gleitender Teilwechsel | Einstellungen → Spielgefühl | `groovae_4bar` |
+| Timing „wie ein Schlagzeuger“ für die eigenen Stile | Einstellungen → Spielgefühl | `groovae_2bar_humanize` |
+| Fills erfinden | Einstellungen → Spielgefühl | `drum_kit_rnn`, danach `groovae_2bar_humanize` |
 
+- `ansicht.js` enthält Sammlung, Schnellwahl und Einstellungen. Die Vorschau in der Sammlung steht in `gmd/index.json`; nach einer neuen Umwandlung `node tools/gmd_vorschau.js` ausführen.
 - `ki-worker.js` rechnet im Hintergrund, `ki-logik.js` rechnet um (ohne Browser prüfbar: `node tools/pruefe-ki.js`), `ki-app.js` verbindet beides mit der App.
-- Die Bibliotheken liegen in `lib/` (Apache 2.0, siehe `lib/LIZENZ.md`). Die Gewichte liegen **nicht** im Repository, weil Google für sie keine Lizenz nennt: Die App lädt sie beim ersten Gebrauch von Googles Speicher und behält sie im Browser. „Einrichten → Modelle auf diesem Gerät“ lädt alle auf einmal.
+- Die Bibliotheken liegen in `lib/` (Apache 2.0, siehe `lib/LIZENZ.md`). Die Gewichte liegen **nicht** im Repository, weil Google für sie keine Lizenz nennt: Die App lädt sie beim ersten Gebrauch von Googles Speicher und behält sie im Browser. „Einstellungen → Modelle“ lädt alle auf einmal.
 - Was wir über diese und andere Modelle wissen (Vergleich, Lizenzen, Versuche, nächste Schritte): [docs/ki-modelle.md](docs/ki-modelle.md).
 - Das Mikrofonsignal wird nur im Gerät auf Anschläge untersucht, nicht aufgezeichnet und nicht gesendet.
