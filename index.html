@@ -94,6 +94,9 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 /* Feld für Lautstärke (hoch) und Komplexität (rechts): drei Zeilen und fünf Spalten entsprechen den Knöpfen rechts */
 #pad{--ps:clamp(110px,min(30vh,30vw),300px);position:relative;flex:none;width:var(--ps);height:var(--ps);border-radius:14px;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;
   background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),rgba(127,127,127,.4) 0 20%),repeating-linear-gradient(0deg,transparent 0 calc(33.333% - 1px),rgba(127,127,127,.4) 0 33.333%),rgba(0,0,0,.22)}
+/* Der Punkt ragt am Rand über das Feld hinaus: Ein unsichtbarer Greifrand gehört noch zum Feld, und knapp daneben scrollt die Seite nicht */
+#pad::after{content:"";position:absolute;inset:-26px}#stTop{position:relative;z-index:1}
+@media (min-width:561px) and (min-height:521px){#stMid,#stTop{touch-action:none}}
 #puck{position:absolute;width:clamp(26px,18%,46px);aspect-ratio:1;border-radius:50%;background:#fff;border:4px solid var(--dark);box-shadow:0 1px 6px rgba(0,0,0,.5);transform:translate(-50%,50%);pointer-events:none}
 #pad span{position:absolute;font:600 .8rem/1 system-ui,sans-serif;opacity:.75;pointer-events:none}
 #pad .pT{top:5px;left:50%;transform:translateX(-50%)}#pad .pB{bottom:5px;left:50%;transform:translateX(-50%)}
@@ -614,7 +617,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='1.1.2027, Stand 46';
+const VERSION='1.1.2027, Stand 47';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
