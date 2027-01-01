@@ -213,6 +213,8 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 #stFav{flex:none;min-width:64px;min-height:56px;padding:0 12px;font-size:2.2rem;line-height:1;background:var(--dark);color:#fff;border:2px solid var(--dark);border-radius:12px}
 #stTop{align-items:center}
 .stNav{flex:none;min-width:64px;min-height:56px;padding:0 12px;font:800 1.5rem/1 system-ui,sans-serif;background:var(--dark);color:#fff;border:2px solid var(--dark);border-radius:12px}
+#stVar{font-size:2.3rem}
+@media (max-width:560px){#tabs{flex-wrap:wrap}#stTop{flex-wrap:wrap}.stNav,#stFav{min-width:52px}}
 #stFav.on{background:var(--dark);border-color:var(--dark);color:#ffd21f}
 .favOn{color:#ffd21f!important;border-color:#ffd21f!important}
 #kiGrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:3px;margin-top:8px}
@@ -220,6 +222,13 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 #kiGrid i.q{background:#3b414d}#kiGrid i.on{background:var(--A)}
 #kiPad{width:100%;min-height:110px;margin:12px 0 4px;font:800 1.5rem/1.1 var(--cond);touch-action:none}
 #kiPad.rec{background:var(--end);border-color:var(--end);color:#fff}
+#mixPad{position:relative;height:clamp(200px,34vh,320px);margin-top:12px;border:2px solid var(--line);border-radius:12px;touch-action:none;cursor:crosshair}
+#mixPad i{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;background:var(--A);left:50%;top:50%;pointer-events:none}
+#mixPad span{position:absolute;font:800 1.3rem var(--cond);color:var(--dim);pointer-events:none}
+#micLvl{position:relative;height:22px;margin-top:12px;border-radius:6px;background:#2a2e37;overflow:hidden}
+#micLvl i{position:absolute;inset:0 auto 0 0;width:0;background:var(--go)}#micLvl b{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+#folPad.hit,#folBtn.on,#kiCands button.sel{background:var(--A);border-color:var(--A);color:var(--dark)}
+#modList div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
 #kiList>div{display:flex;gap:8px;margin-top:8px}#kiList>div>button:first-child{flex:1;text-align:left}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -235,7 +244,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 
 <main id="vPlay" class="view">
   <section id="stage" class="A idle" aria-live="off">
-    <div id="stTop"><span id="stStyle">Rock</span><span id="stFeel"></span><button id="stPrev" class="stNav" hidden aria-label="Voriger Groove">◀</button><button id="stNext" class="stNav" hidden aria-label="Nächster Groove">▶</button><button id="stFav" hidden aria-label="Merken">☆</button></div>
+    <div id="stTop"><span id="stStyle">Rock</span><span id="stFeel"></span><button id="stPrev" class="stNav" hidden aria-label="Voriger Groove">◀</button><button id="stNext" class="stNav" hidden aria-label="Nächster Groove">▶</button><button id="stVar" class="stNav" hidden aria-label="Ähnlicher Groove vom Modell">≈</button><button id="stFav" hidden aria-label="Merken">☆</button></div>
     <div id="stMid">
       <div id="stLetter">A</div>
       <div id="stInfo"><div id="stBar">Bereit</div><div id="stInt"></div><div id="flash"></div></div>
@@ -299,7 +308,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 <main id="vTap" class="view page" hidden><div>
   <div class="card">
     <h2>Rhythmus klopfen, Groove bekommen</h2>
-    <p>Klopf den Rhythmus vor, zum Beispiel den deiner Basslinie. Ein Modell von Google Magenta baut daraus ein ganzes Schlagzeug mit eigenem Timing und Anschlag. Beim ersten Mal werden Bibliothek und Modell aus dem Netz geladen (rund 18 MB); gerechnet wird in diesem Gerät.</p>
+    <p>Klopf den Rhythmus vor, zum Beispiel den deiner Basslinie. Ein Modell von Google Magenta macht daraus vier Vorschläge mit eigenem Timing und Anschlag. Beim ersten Mal wird das Modell aus dem Netz geladen (rund 16 MB), danach geht es auch ohne; gerechnet wird in diesem Gerät.</p>
     <div class="row" style="align-items:flex-end">
       <label class="fld" style="flex:0 1 9em">Länge<select id="kiBars"><option value="2">2 Takte</option><option value="4">4 Takte</option></select></label>
       <label class="fld" style="flex:0 1 7em">Tempo<input type="number" id="kiBpm" min="50" max="200"></label>
@@ -309,13 +318,44 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <p>„Einklopfen" zählt einen Takt vor, danach klopfst du hier, mit dem Pedal oder einer Taste. Oder tippe die Kästchen an: Sechzehntel, die helleren sind die Viertel.</p>
     <div id="kiGrid"></div>
     <div class="row" style="align-items:flex-end;margin-top:12px">
-      <label class="fld" style="flex:1 1 14em">Freiheit des Modells<input type="range" id="kiTemp" min="0" max="1.5" step="0.05" value="0.5"></label>
-      <button id="kiGen" class="pri">Groove erzeugen</button><button id="kiAgain">Noch eine Variante</button>
+      <label class="fld" style="flex:1 1 14em">Freiheit des Modells<input type="range" id="kiTemp" min="0.1" max="1.5" step="0.05" value="0.5"></label>
+      <button id="kiGen" class="pri">Vier Vorschläge</button>
     </div>
+    <label class="chk"><input type="checkbox" id="kiTidy" checked><span>Aufräumen<br><small style="color:var(--dim)">Bassdrum auf der ersten Eins, keine überzähligen Snare-Schläge am Ende, kaum hörbare Schläge weg.</small></span></label>
     <div class="msg" id="kiMsg"></div>
+    <div class="row" id="kiCands" hidden></div>
   </div>
   <div class="card">
-    <h2>Geklopfte Grooves</h2>
+    <h2>Mitspielen</h2>
+    <p>Der Drummer richtet sich nach dir: Er hört zwei Takte lang deinen Rhythmus, rechnet und spielt ab dem übernächsten Takt einen Groove dazu. Spielst du etwas anderes, zieht er nach; machst du Pause, spielt er weiter wie zuvor. Das Tempo gibt die App vor.</p>
+    <div class="row" style="align-items:flex-end">
+      <label class="fld" style="flex:1 1 12em">Woher kommt der Rhythmus?<select id="folSrc"><option value="tap">Klopfen: Fläche oder Pedal</option><option value="mic">Mikrofon oder Audio-Eingang</option></select></label>
+      <button id="folBtn" class="pri">Mitspielen an</button><button id="folKeep" disabled>Groove ablegen</button>
+    </div>
+    <button id="folPad" style="width:100%;min-height:90px;margin-top:12px;font:800 1.4rem/1.1 var(--cond);touch-action:none">Hier mitklopfen</button>
+    <div id="micBox" hidden>
+      <label class="fld" style="margin-top:12px">Eingang<select id="micSel"><option value="">Standard</option></select></label>
+      <div id="micLvl"><i></i><b></b></div>
+      <div class="row">
+        <label class="fld" style="flex:1 1 12em">Empfindlichkeit<input type="range" id="micThr" min="0" max="100" step="1"></label>
+        <label class="fld" style="flex:1 1 12em"><span>Verzögerung ausgleichen: <b id="micLagL" style="color:var(--ink)"></b></span><input type="range" id="micLag" min="0" max="200" step="5"></label>
+      </div>
+      <p>Der Strich zeigt die Schwelle: Jeder gespielte Ton soll darüber ausschlagen. Am besten geht es mit dem Bass über ein Audio-Interface. Über das eingebaute Mikrofon hört die App auch Gitarre und Schlagzeug; dann folgt der Drummer leicht sich selbst. Der Ton wird nur ausgewertet, nicht aufgenommen und nicht gesendet.</p>
+    </div>
+    <div class="msg" id="folMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Grooves mischen</h2>
+    <p>Lege zwei bis vier Grooves in die Ecken und zieh den Punkt dazwischen. Zur Auswahl stehen gemerkte und abgelegte Grooves, dazu der gerade laufende. Triolische Aufnahmen passen nicht in das Raster des Modells.</p>
+    <div id="mixSel" class="row"></div>
+    <div id="mixPad" role="group" aria-label="Mischfeld"><i></i><span style="left:10px;top:8px">1</span><span style="right:10px;top:8px">2</span><span style="left:10px;bottom:8px">3</span><span style="right:10px;bottom:8px">4</span></div>
+    <label class="fld" style="margin-top:12px"><span>luftiger – dichter <b id="mixDL" style="color:var(--ink)"></b></span><input type="range" id="mixD" min="-2" max="2" step="0.25" value="0"></label>
+    <p>Beim ersten Gebrauch dieses Reglers wertet die App einen Teil der echten Aufnahmen aus, um die Richtung „dichter" zu finden. Das dauert einmalig einen Moment.</p>
+    <div class="row"><button id="mixGo" class="pri">Mischung spielen</button><button id="mixKeep" disabled>Groove ablegen</button></div>
+    <div class="msg" id="mixMsg"></div>
+  </div>
+  <div class="card">
+    <h2>Abgelegte Grooves</h2>
     <p>Sie stehen auch unter „Echte Grooves" in der Gruppe „Geklopft" und lassen sich dort merken, als Teil B wählen und auf der Bühne durchblättern.</p>
     <div id="kiList"></div>
   </div>
@@ -333,7 +373,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <input type="range" id="swing" min="50" max="75" step="1"></label>
     <label class="chk"><input type="checkbox" id="swingTempo"><span>Bei hohem Tempo gerader spielen<br><small style="color:var(--dim)">Schlagzeuger swingen schnelle Stücke flacher als langsame.</small></span></label>
     <div class="row">
-      <label class="fld">Timing<select id="human"><option value="off">exakt auf dem Raster</option><option value="light">leicht menschlich</option><option value="human">menschlich</option></select></label>
+      <label class="fld">Timing<select id="human"><option value="off">exakt auf dem Raster</option><option value="light">leicht menschlich</option><option value="human">menschlich</option><option value="ki">wie ein Schlagzeuger (Modell)</option></select></label>
       <label class="fld">Becken<select id="cymSel"><option value="soft">dezent</option><option value="mid">normal</option><option value="loud">kräftig</option></select></label>
       <label class="fld">Lautstärke<select id="energy"><option value="auto">folgt der Dichte</option><option value="soft">leise</option><option value="mid">mittel</option><option value="loud">laut</option></select></label>
       <label class="fld">Automatischer Fill<select id="auto"><option value="0">aus</option><option value="2">alle 2 Takte</option><option value="4">alle 4 Takte</option><option value="6">alle 6 Takte</option><option value="8">alle 8 Takte</option><option value="12">alle 12 Takte</option><option value="16">alle 16 Takte</option><option value="24">alle 24 Takte</option><option value="32">alle 32 Takte</option></select></label>
@@ -341,6 +381,17 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <label class="chk"><input type="checkbox" id="bUp"><span>Teil B eine Stufe energischer spielen als Teil A</span></label>
     <label class="chk"><input type="checkbox" id="autoJam"><span>Auto-Jam<br><small style="color:var(--dim)">Am Ende jeder Phrase wechselt der Drummer gelegentlich von selbst den Teil oder spielt eine Stufe einfacher oder komplexer. Deine Einstellung bleibt dabei erhalten.</small></span></label>
     <div class="row"><button id="btnReroll">Neue Bassdrum-Figur würfeln</button><span class="msg ok" id="rerollMsg" style="margin:0"></span></div>
+  </div>
+  <div class="card">
+    <h2>Lebendiger mit dem Modell</h2>
+    <p>Diese Funktionen nutzen kleine Modelle von Google Magenta, die in diesem Gerät rechnen. Sie gelten für gerade 4/4-Stile und gerade Aufnahmen; bei Shuffle, 6/8 und 3/4 spielt der Drummer wie gewohnt. „Wie ein Schlagzeuger" findest du oben unter Timing.</p>
+    <div class="row">
+      <label class="fld">Groove wandert<select id="wander"><option value="0">aus</option><option value="1">dezent</option><option value="2">mittel</option><option value="3">deutlich</option></select></label>
+      <label class="fld">Teilwechsel<select id="morph"><option value="0">mit Fill</option><option value="4">gleitend über 4 Takte</option><option value="8">gleitend über 8 Takte</option></select></label>
+    </div>
+    <p>Wandert der Groove, spielt der Drummer abwechselnd vier Takte wie vorgegeben und vier Takte in einer neuen, ähnlichen Fassung. Beim gleitenden Teilwechsel verwandelt sich Teil A Takt für Takt in Teil B.</p>
+    <label class="chk"><input type="checkbox" id="kiFill"><span>Fills vom Modell erfinden lassen<br><small style="color:var(--dim)">Es setzt den laufenden Groove fort; brauchbare Fortsetzungen kommen als Fill. Solange keine da sind, spielt der Drummer seine üblichen Fills.</small></span></label>
+    <div class="msg" id="kiState"></div>
   </div>
   <div class="card">
     <h2>Anfang und Schluss</h2>
@@ -444,6 +495,13 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
     <p>Versuch mit den Modellen von Google Magenta: zwei Takte Rhythmus klopfen, das Modell baut einen Groove dazu. Braucht beim ersten Mal das Netz und lädt rund 18 MB. <a href="labor.html" style="color:var(--B)">Labor öffnen</a></p>
   </div>
   <div class="card">
+    <h2>Modelle auf diesem Gerät</h2>
+    <p>Jedes Modell wird beim ersten Gebrauch geladen und bleibt dann hier gespeichert, damit es auch ohne Netz geht. Vor einer Probe kannst du alle auf einmal holen (zusammen rund 75 MB).</p>
+    <div id="modList"></div>
+    <div class="row" style="margin-top:10px"><button id="modAll" class="pri">Alle laden</button><button id="modWipe">Alle löschen</button></div>
+    <div class="msg" id="modMsg"></div>
+  </div>
+  <div class="card">
     <h2>Neue Version holen</h2>
     <p>Lädt die App frisch aus dem Netz. Deine Einstellungen bleiben erhalten. Diese Fassung: <b id="verLbl" style="color:var(--ink)"></b></p>
     <div class="row"><button id="btnUpdate" class="pri">Jetzt neu laden</button><span class="msg" id="updMsg" style="margin:0"></span></div>
@@ -452,6 +510,8 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 </div>
 
 <script src="engine.js"></script>
+<script src="ki-logik.js"></script>
+<script src="ki-app.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -465,7 +525,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='31.12.2026, Stand 41';
+const VERSION='1.1.2027, Stand 42';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -543,12 +603,12 @@ const LAYOUTS={1:{tap:['bb','','',''],hold:['trans','','','']},
                2:{tap:['fill','part','',''],hold:['end','break','','']},
                3:{tap:['fill','part','end',''],hold:['accent','break','stop','']},
                4:{tap:['fill','part','end','int'],hold:['accent','break','stop','half']}};
-const DEF={gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,gcx:5,gfill:1,px:-1,py:-1,gpx:-1,mute:[],multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
+const DEF={wander:0,morph:0,kiFill:false,folSrc:'tap',micThr:50,micLag:0,gmdLast:'',gmdGrp:'',curve:0,cym:'mid',sound:'rock',xdone:'',gmdKick:0,gmdQ:0,gmdMin:0,gmdLen:0,gcx:5,gfill:1,px:-1,py:-1,gpx:-1,mute:[],multi:false,ext:false,kitOn:false,kitBank:1,kitNo:0,bpm:100,int:2,cx:3,bOff:-9,songSwing:0,intro:false,human:'light',gmdA:'',gmdB:'',kAuto:-1,kInt:2,kCx:3,style:'rock',ch:10,audio:true,auto:8,start:'now',countSnd:'hat',endType:'fill',bUp:true,energy:'auto',autoJam:false,tapStart:false,swingTempo:false,styleB:'',song:'',outName:'',toneOk:false,pedalOk:false};
 let cfg={...DEF,notes:{},xn:{},swing:{},presets:[],ki:[],gmdFav:[],
   pedal:{slots:[['ArrowRight','PageDown'],['ArrowLeft','PageUp'],['ArrowUp'],['ArrowDown']],tap:[...LAYOUTS[4].tap],hold:[...LAYOUTS[4].hold]}};
 for(const d in DRUMS)cfg.notes[d]=DRUMS[d][1];
 for(const d in XDEF)cfg.xn[d]=XDEF[d];
-const ACT={bb:'Start, Fill, zweimal schnell: Schluss',trans:'Übergang, solange gehalten (dann Teil wechseln)',fill:'Start, danach Fill',part:'Teil wechseln',end:'Schluss',stop:'Start/Stopp sofort',break:'Break an/aus',pause:'Pause an/aus',accent:'Akzent (Crash)',int:'Energie weiterschalten',intUp:'Energie höher',intDown:'Energie niedriger',cx:'Komplexität weiterschalten',cxUp:'Komplexität höher',cxDown:'Komplexität niedriger',half:'Halftime an/aus',double:'Doubletime an/aus',tap:'Tap-Tempo',pNext:'Nächste Voreinstellung',pPrev:'Vorige Voreinstellung','':'nichts'};
+const ACT={bb:'Start, Fill, zweimal schnell: Schluss',trans:'Übergang, solange gehalten (dann Teil wechseln)',fill:'Start, danach Fill',part:'Teil wechseln',end:'Schluss',stop:'Start/Stopp sofort',break:'Break an/aus',pause:'Pause an/aus',accent:'Akzent (Crash)',int:'Energie weiterschalten',intUp:'Energie höher',intDown:'Energie niedriger',cx:'Komplexität weiterschalten',cxUp:'Komplexität höher',cxDown:'Komplexität niedriger',half:'Halftime an/aus',double:'Doubletime an/aus',tap:'Tap-Tempo',pNext:'Nächste Voreinstellung',pPrev:'Vorige Voreinstellung',vari:'Ähnlicher Groove (Modell)',folgen:'Mitspielen an/aus (Modell)',klopf:'Schlag fürs Mitspielen','':'nichts'};
 const num=(v,lo,hi,d)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d;
 const one=(v,list,d)=>list.includes(v)?v:d;
 const muteList=v=>Array.isArray(v)?MUTE_GROUPS.filter(g=>v.includes(g)):[];
@@ -564,7 +624,7 @@ function mergeCfg(s,imported){
   cfg.bpm=num(cfg.bpm,40,220,100);cfg.int=num(cfg.int,1,3,2);cfg.cx=num(cfg.cx,1,5,3);cfg.ch=num(cfg.ch,1,16,10);
   cfg.bOff=cfg.bOff===-9?-9:num(cfg.bOff,-2,2,-9);cfg.songSwing=cfg.songSwing?num(cfg.songSwing,50,75,0):0;
   cfg.auto=one(cfg.auto,AUTO,8);cfg.energy=one(cfg.energy,['auto','soft','mid','loud'],'auto');
-  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human'],'light');cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);cfg.gcx=num(cfg.gcx,1,5,5);cfg.gfill=num(cfg.gfill,0,3,1);for(const k of['px','py','gpx'])cfg[k]=pos01(cfg[k]);cfg.mute=muteList(cfg.mute);
+  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human','ki'],'light');cfg.wander=one(cfg.wander,[0,1,2,3],0);cfg.morph=one(cfg.morph,[0,4,8],0);cfg.folSrc=one(cfg.folSrc,['tap','mic'],'tap');cfg.micThr=num(cfg.micThr,0,100,50);cfg.micLag=num(cfg.micLag,0,200,0);cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);cfg.gcx=num(cfg.gcx,1,5,5);cfg.gfill=num(cfg.gfill,0,3,1);for(const k of['px','py','gpx'])cfg[k]=pos01(cfg[k]);cfg.mute=muteList(cfg.mute);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
   cfg.curve=one(cfg.curve,[0,1,2],0);cfg.cym=one(cfg.cym,['soft','mid','loud'],'mid');cfg.sound=one(cfg.sound,['rock','trocken','besen','synth'],'rock');cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
@@ -717,7 +777,7 @@ let run=false,step=0,barNo=0,part='A',nextT=0,bar=null,pend=null,fill=null,endin
     mode='play',modeNext=null,feel='normal',feelNext=null,pendingStyle=null,pendingB=null,pendingFn=null,jamOff=0,drift=0,jamInt=false;
 const stepDur=()=>60000/cfg.bpm/S.spb;
 /* Energie (1–3) bestimmt Lautstärke, Becken und Crash-Häufigkeit; Komplexität (1–5) bestimmt Figuren, Ghost Notes und Unterteilung */
-const effInt=()=>part!=='B'?cfg.int:Math.max(1,Math.min(3,cfg.int+(cfg.bOff>-9?cfg.bOff:cfg.bUp?1:0)));
+const effInt=(p=part)=>p!=='B'?cfg.int:Math.max(1,Math.min(3,cfg.int+(cfg.bOff>-9?cfg.bOff:cfg.bUp?1:0)));
 /* Das Feld: px und gpx (Komplexität für erzeugte Stile und für echte Grooves) und py (Lautstärke) liegen zwischen 0 und 1.
    Die Stufen der Knöpfe sind Zonen im Feld, fünf nebeneinander und drei übereinander. Ändern Knopf, Pedal, Vorlage oder
    Voreinstellung eine Stufe, springt der Punkt in die Mitte ihrer Zone. Stufenlos wirken die Lautstärke und, bei echten
@@ -742,10 +802,11 @@ const curCx=()=>S.real?cfg.gcx:cfg.cx,cxName=c=>(S.real?CX_REAL:CX_NAME)[c];
 const effCx=()=>S.real?cfg.gcx:Math.max(1,Math.min(5,cfg.cx+jamOff));
 const ectx=()=>(syncPad(),{S,styleB:STYLES[cfg.styleB]||null,part,barNo,mode,feel,E:effInt(),C:S.real?Math.max(1,Math.min(5,.5+cfg.gpx*5)):effCx(),vs:velScale(),gs:lerp3(effPy(),.8,1,1.15),bpm:cfg.bpm,cym:cfg.cym,start:cfg.start,countSnd:cfg.countSnd,crash:crashNext,
   groove:gmd[part]||gmd.A,fills:gFills,gset:{q:cfg.gmdQ,kick:cfg.gmdKick,min:cfg.gmdMin,len:cfg.gmdLen},gfill:cfg.gfill,mute:cfg.mute});
-function newCore(){ENG.newCore(ectx());}
+let coreId=0;
+function newCore(){coreId++;ENG.newCore(ectx());}
 function makeBar(){const r=ENG.makeBar(ectx());if(r.crashUsed)crashNext=false;return r.bar;}
 const entry=size=>size==='full'?0:S.fe[size];
-function buildFill(from,size,want){return ENG.buildFill(ectx(),from,size,want);}
+function buildFill(from,size,want){return kiFillFor(from,want)||ENG.buildFill(ectx(),from,size,want);}
 function startBar(){
   if(pendingStyle){
     cfg.style=pendingStyle;S=STYLES[pendingStyle];pendingStyle=null;if(pendingB!==null){cfg.styleB=pendingB;pendingB=null;}
@@ -759,7 +820,7 @@ function startBar(){
   if(modeNext!==null){if(mode!=='play'&&modeNext==='play')crashNext=true;mode=modeNext;modeNext=null;}
   if(barNo>=0){
     if(pend&&pend.from===null){pend.from=entry(pend.size);fill=buildFill(pend.from,pend.size);}
-    else if(!pend&&mode==='play'){
+    else if(!pend&&mode==='play'&&!kiMorph){
       const ph=S.real?0:cfg.auto||(cfg.autoJam?8:0);                   // echte Grooves: kein Auto-Jam; ihre Fills setzt der Phrasenbogen der Engine
       const af=S.real?ENG.autoFill(ectx()):null;
       if(af){pend={kind:'fill',size:af.size,from:entry(af.size),auto:true,t:0};fill=buildFill(pend.from,pend.size,af.want);}
@@ -772,10 +833,11 @@ function startBar(){
       }
     }
   }
-  bar=makeBar();
+  const cr=crashNext,base=makeBar();bar=kiBar(base,cr);
 }
 function endBar(){
   const pre=barNo<0;
+  kiEndBar();
   if(transHeld&&pend&&pend.kind==='part'&&pend.from!==null){pend.size='full';pend.from=null;fill=null;barNo++;return;}   // Übergang wird gehalten: noch ein Takt Fill, der Wechsel wartet
   if(pend&&pend.from!==null){
     crashNext=true;
@@ -803,9 +865,9 @@ function tick(){
   const now=performance.now();
   if(run&&nextT<now-200){nextT=now+60;drift=0;}                      // Haupt-Thread stand: nichts nachholen, neu aufsetzen
   const early=S.tri?Math.max(0,(2-3*swingA())*stepDur()):0;          // flacher Shuffle zieht Noten vor
-  while(run&&nextT<now+120+early+lookExtra){
+  while(run&&nextT<now+120+early){
     if(step===0&&ending===2){hit('kick',118,nextT);hit('crash',122,nextT);const t=nextT;stopRun();later(()=>flash('Schluss'),t);return;}
-    if(step===0)startBar();
+    if(step===0){startBar();kiBarAt(nextT);}
     const inFill=pend&&pend.from!==null&&fill&&step>=pend.from,hits=inFill?fill[step]||[]:bar[step];
     const t=nextT+swingOff(step)+((TIMING[cfg.human]||TIMING.light)[2]?drift:0);
     const T=TIMING[cfg.human]||TIMING.light,late16=S.spb===4&&step%2?4:0;
@@ -830,7 +892,7 @@ function clockRun(on){
 /* ---------- Echte Grooves (Groove MIDI Dataset, Google LLC, CC BY 4.0) ----------
    Die Daten liegen in gmd/ und werden erst geladen, wenn man die Liste öffnet oder einen Groove wählt. */
 const GNAME={ki:'Geklopft',rock:'Rock',pop:'Pop',funk:'Funk',soul:'Soul',hiphop:'Hip-Hop',reggae:'Reggae',latin:'Latin',blues:'Blues',jazz:'Jazz',neworleans:'New Orleans',afrobeat:'Afrobeat',andere:'Andere'};
-let lookExtra=0,gNextName='',gQueued=null,gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
+let gNextName='',gQueued=null,gRestart=false,gIndex=null,gFills=null,gFilter='rock';const gFiles={},gmd={A:null,B:null};
 const gJson=async f=>{const r=await fetch('gmd/'+f);if(!r.ok)throw new Error(f);return r.json();};
 let gRes=1;
 async function gLoadIndex(){if(!gIndex){const j=await gJson('index.json');gRes=j.res||1;gIndex=j.grooves;kiSync();}return gIndex;}
@@ -839,18 +901,27 @@ async function gLoad(id){
   if(!gFiles[e[1]]){const f=await gJson(e[1]+'.json');if(gRes>1)for(const k in f)for(const b of f[k])for(let i=0;i<b.length;i+=3)b[i]/=gRes;gFiles[e[1]]=f;}   // Positionen sind feiner gespeichert als 1/384 Takt
   const bars=gFiles[e[1]][id];if(!Array.isArray(bars)||!bars.length)return null;
   if(!gFills)gJson('fills.json').then(f=>{if(gRes>1)for(const k in f)for(const a of f[k])for(let i=1;i<a.length;i+=3)a[i]/=gRes;gFills=f;}).catch(()=>{});
+  return gMake(id,e[1],e[2]+(e[1]==='ki'?'':' · Drummer '+e[5]),e[3],bars);
+}
+/* Aus Takten einen spielbaren Groove machen: Verstärkung, Gefühl und Gewichte für die Komplexität bestimmen */
+function gMake(id,grp,name,bpm,bars){
   const vs=bars.flatMap(b=>b.filter((x,i)=>i%3===2)).sort((x,y)=>x-y),p90=vs[Math.floor(vs.length*.9)]||100;
   const ks=bars.flatMap(b=>b.filter((x,i)=>i%3===2&&b[i-1]===0)).sort((x,y)=>x-y),k90=ks[Math.floor(ks.length*.9)]||p90;
-  return JDEngine.weigh({id,grp:e[1],bpm:e[3],bars,k90,tri:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name:e[2]+(e[1]==='ki'?'':' · Drummer '+e[5])});   // lauteste Schläge der Aufnahme auf etwa 112 heben
+  return JDEngine.weigh({id,grp,bpm,bars,k90,tri:grp==='ki'?0:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name});   // lauteste Schläge der Aufnahme auf etwa 112 heben
 }
 const gLen=g=>JDEngine.gLen(g,cfg.gmdLen);
 async function gPick(id,onlyB,quiet){
   let g=null;try{g=await gLoad(id);}catch(e){}
   if(!g){if(!quiet){const m=$('realMsg');m.textContent='Dieser Groove ließ sich nicht laden. Beim ersten Mal braucht die Sammlung eine Netzverbindung.';m.className='msg bad';}return false;}
+  return gUse(g,onlyB,quiet);
+}
+/* Groove auf die Bühne bringen. g.tmp = vom Modell, noch nicht abgelegt; g.from = Aufnahme, von der er stammt */
+function gUse(g,onlyB,quiet){
+  const id=g.tmp?g.from||'':g.id;
   remember();gNextName=g.name+' · '+g.bpm;
   setStyle('gmd',{next:!(onlyB&&gmd.A),fn(){
     if(onlyB&&gmd.A){gmd.B=g;cfg.gmdB=id;}
-    else{cfg.gmdLast=id;gRestart=run;jamOff=0;jamInt=false;if(gQueued===id)gQueued=null;gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
+    else{if(id)cfg.gmdLast=id;gRestart=run;jamOff=0;jamInt=false;if(gQueued===id)gQueued=null;gmd.A=g;gmd.B=null;cfg.gmdA=id;cfg.gmdB='';setBpm(g.bpm);}
     songIdx=-1;presetIdx=-1;cfg.auto=0;cfg.bOff=0;cfg.songSwing=0;
     cfg.song=gmd.A.name+(gmd.B?' / B: '+gmd.B.name:'');}});
   if(!quiet){show('play');flash(onlyB&&gmd.A!==g?'Teil B gewählt':g.name);}
@@ -881,92 +952,12 @@ async function paintReal(){
     row.appendChild(a);row.appendChild(bb);row.appendChild(st);box.appendChild(row);});
 }
 
-/* ---------- Klopfen: Rhythmus vorgeben, Groove vom Modell ----------
-   GrooVAE „tap2drum" von Google Magenta: Bibliothek @magenta/music (Apache 2.0) und Gewichte werden bei Bedarf aus dem Netz geladen.
-   Das Modell liefert vorab einen fertigen Groove im Format der aufgezeichneten Grooves; gespielt wird er auf dem üblichen Weg. */
-const KI_LIB='https://cdn.jsdelivr.net/npm/@magenta/music@1.23.1/dist/magentamusic.js';
-const KI_CKPT=n=>'https://storage.googleapis.com/magentadata/js/checkpoints/groovae/tap2drum_'+n+'bar';
-const KI_V={36:0,38:1,42:3,46:4,51:5,49:6,50:7,48:8,45:9};              // Notennummern des Modells → Spielweisen (Reihenfolge wie in der Sammlung)
-let kiLib=null,kiModels={},kiN=2,kiTaps=new Array(32).fill(false),kiRec=null,kiQuiet=0,kiBusy=false;
-function kiSync(){if(!gIndex)return;gIndex=gIndex.filter(e=>e[1]!=='ki').concat(cfg.ki.map(k=>[k.id,'ki',k.name,k.bpm,k.bars.length,'Modell']));gFiles.ki={};cfg.ki.forEach(k=>{gFiles.ki[k.id]=k.bars;});}
-function kiMsg(t,c){const m=$('kiMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');}
-function paintTap(){
-  $('kiBpm').value=cfg.bpm;$('kiBars').value=kiN;
-  const g=$('kiGrid');g.textContent='';
-  kiTaps.forEach((on,i)=>{const c=document.createElement('i');c.className=(i%4===0?'q ':'')+(on?'on':'');c.addEventListener('click',()=>{kiTaps[i]=!kiTaps[i];paintTap();});g.appendChild(c);});
-  const l=$('kiList');l.textContent='';
-  if(!cfg.ki.length){const p=document.createElement('p');p.textContent='Noch keine.';l.appendChild(p);}
-  cfg.ki.forEach(k=>{const r=document.createElement('div'),a=document.createElement('button'),t=document.createElement('button'),d=document.createElement('button');
-    a.textContent=k.name+' · Tempo '+k.bpm+' · '+k.bars.length+' Takte';if(S.real&&cfg.gmdA===k.id)a.className='sel';
-    a.addEventListener('click',async()=>{await gLoadIndex();if(await gPick(k.id,false,true)){if(!run)startRun();paintTap();}});
-    t.textContent='Rhythmus holen';t.addEventListener('click',()=>{kiN=k.bars.length>2?4:2;kiTaps=new Array(kiN*16).fill(false);k.taps.forEach(s=>{if(s<kiTaps.length)kiTaps[s]=true;});setBpm(k.bpm);paintTap();});
-    d.textContent='Löschen';d.addEventListener('click',()=>{if(S.real&&(cfg.gmdA===k.id||cfg.gmdB===k.id)){kiMsg('Dieser Groove läuft gerade. Wähle erst einen anderen.','bad');return;}
-      cfg.ki=cfg.ki.filter(x=>x.id!==k.id);cfg.gmdFav=cfg.gmdFav.filter(x=>x!==k.id);if(cfg.gmdLast===k.id)cfg.gmdLast='';save();kiSync();paintTap();});
-    r.appendChild(a);r.appendChild(t);r.appendChild(d);l.appendChild(r);});
-}
-/* Einklopfen: ein Takt Vorzähler, dann kiN Takte aufnehmen und auf Sechzehntel runden */
-function kiClick(t,strong){
-  if(out||cfg.audio){hit('stick',strong?115:80,t,true);return;}
-  initAudio();const at=ac.currentTime+Math.max(0,(t-performance.now())/1000),o=ac.createOscillator(),g=ac.createGain();
-  o.frequency.value=strong?1500:1000;g.gain.setValueAtTime(.25,at);g.gain.exponentialRampToValueAtTime(.001,at+.05);o.connect(g);g.connect(ac.destination);o.start(at);o.stop(at+.06);
-}
-function kiStart(){
-  if(kiRec)return;if(run)stopRun();if(cfg.audio)initAudio();
-  const beat=60000/cfg.bpm,t0=performance.now()+250,start=t0+4*beat,n=kiN*4,pad=$('kiPad');
-  for(let i=0;i<4+n;i++)kiClick(t0+i*beat,i%4===0);
-  kiTaps=new Array(kiN*16).fill(false);paintTap();
-  kiRec={start,step:beat/4,n:kiN*16};kiQuiet=start+n*beat+500;
-  pad.disabled=false;pad.textContent='Vorzählen …';
-  setTimeout(()=>{if(kiRec){pad.classList.add('rec');pad.textContent='Jetzt klopfen';}},Math.max(0,start-performance.now()-beat/2));
-  setTimeout(()=>{kiRec=null;pad.classList.remove('rec');pad.disabled=true;pad.textContent='Erst „Einklopfen" antippen';
-    kiMsg(kiTaps.some(x=>x)?kiTaps.filter(x=>x).length+' Schläge aufgenommen. Jetzt „Groove erzeugen".':'Nichts aufgenommen.',kiTaps.some(x=>x)?'ok':'bad');},start+n*beat+beat/4-performance.now());
-}
-function kiTap(ts){
-  if(!kiRec)return;
-  const lag=cfg.audio&&!out&&ac?((ac.outputLatency||ac.baseLatency||0)*1000):0;      // der Vorzähler kommt aus dem Lautsprecher etwas später an
-  const s=Math.round(((ts||performance.now())-lag-kiRec.start)/kiRec.step);
-  if(s>=-1&&s<=kiRec.n){kiTaps[(s+kiRec.n)%kiRec.n]=true;paintTap();}
-}
-function kiLoadLib(){return kiLib||(kiLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=KI_LIB;s.onload=()=>window.mm&&window.mm.MusicVAE?ok(window.mm):no(new Error('Bibliothek unvollständig'));s.onerror=()=>no(new Error('Bibliothek nicht erreichbar'));document.head.appendChild(s);}).catch(e=>{kiLib=null;throw e;}));}
-async function kiModel(n){
-  if(kiModels[n])return kiModels[n];
-  kiMsg('Lade Bibliothek …');const mm=await kiLoadLib();
-  kiMsg('Lade Modell (rund 16 MB) …');const m=new mm.MusicVAE(KI_CKPT(n));await m.initialize();return kiModels[n]=m;
-}
-/* Ausgabe des Modells (Zeiten in Sekunden) in Takte der Sammlung: Position in 1/384 Takt, Spielweise, Anschlag */
-function kiBars(ns,qpm,n){
-  const step=60/qpm/4,total=n*384,bars=Array.from({length:n},()=>[]),ev=[];
-  ns.notes.forEach(x=>{const v=KI_V[x.pitch];if(v===undefined)return;let p=x.startTime/step*24;if(p<0)p+=total;if(p>=total)p-=total;if(p<0||p>=total)return;
-    ev.push([Math.round(p*4)/4,v,Math.max(1,Math.min(127,Math.round(x.velocity||80)))]);});
-  ev.sort((a,b)=>a[0]-b[0]).forEach(([p,v,vel])=>{const b=Math.min(n-1,Math.floor(p/384));bars[b].push(p-b*384,v,vel);});
-  return bars;
-}
-async function kiGen(){
-  if(kiBusy)return;
-  const taps=kiTaps.map((on,i)=>on?i:-1).filter(i=>i>=0);
-  if(!taps.length){kiMsg('Erst einen Rhythmus vorgeben: einklopfen oder Kästchen antippen.','bad');return;}
-  kiBusy=true;$('kiGen').disabled=$('kiAgain').disabled=true;
-  try{
-    const n=kiN,m=await kiModel(n),qpm=cfg.bpm,t=performance.now();
-    const seq={notes:taps.map(s=>({pitch:42,quantizedStartStep:s,quantizedEndStep:s+1,velocity:80,isDrum:true})),quantizationInfo:{stepsPerQuarter:4},totalQuantizedSteps:n*16,tempos:[{time:0,qpm}]};
-    if(run){lookExtra=800;tick();}                                        // läuft der Drummer, vorher weit genug vorausplanen: das Rechnen hält die Seite kurz an
-    let res;try{const z=await m.encode([seq]);res=await m.decode(z,+$('kiTemp').value||undefined,undefined,4,qpm);z.dispose();}finally{lookExtra=0;}
-    const bars=kiBars(res[0],qpm,n);
-    if(bars.some(b=>!b.length)||bars.flat().length<12)throw new Error('Das Modell hat zu wenige Schläge geliefert. Versuch es mit mehr Freiheit oder einem volleren Rhythmus.');
-    const nr=1+cfg.ki.reduce((a,k)=>Math.max(a,+(/^Geklopft (\d+)$/.exec(k.name)||[0,0])[1]),0),id='ki-'+Date.now().toString(36);
-    cfg.ki=[{id,name:'Geklopft '+nr,bpm:qpm,bars,taps},...cfg.ki].slice(0,40);save();
-    await gLoadIndex();kiSync();gFilter='ki';cfg.gmdGrp='ki';
-    if(await gPick(id,false,true)&&!run)startRun();
-    kiMsg('„Geklopft '+nr+'" erzeugt in '+Math.round(performance.now()-t)+' ms und gestartet.','ok');paintTap();
-  }catch(e){kiMsg('Das hat nicht geklappt: '+(e&&e.message||e)+(navigator.onLine?'':' Es besteht keine Netzverbindung.'),'bad');}
-  kiBusy=false;$('kiGen').disabled=$('kiAgain').disabled=false;
-}
-
 /* ---------- Spielablauf ---------- */
 function request(kind){
   if(!run){if(kind==='fill')startRun();else if(kind==='part'){part=part==='A'?'B':'A';paint();}return;}
   if(ending===2)return;
   if(barNo<0){flash('Erst nach dem '+(cfg.start==='count'?'Einzählen':'Auftakt'));return;}
+  if(kind==='part'&&!transHeld&&kiMorphTap())return;
   const now=performance.now(),other=part==='A'?'B':'A',NAME={fill:'Fill',part:'Teil '+other,end:'Schluss'};
   if(pend&&!pend.auto&&pend.kind===kind){
     if(now-pend.t<350)return;                                   // Doppeltritt ist kein Zurücknehmen
@@ -1005,7 +996,7 @@ function setFeel(f){
 }
 function accent(){if(cfg.audio)initAudio();const t=performance.now()+5;hit('crash',122,t);hit('kick',112,t);flash('Akzent');}
 function stopRun(){
-  run=false;clockRun(false);transHeld=false;pend=null;fill=null;ending=0;mode='play';modeNext=null;feelNext=null;jamOff=0;
+  run=false;clockRun(false);kiStopRun();transHeld=false;pend=null;fill=null;ending=0;mode='play';modeNext=null;feelNext=null;jamOff=0;
   if(pendingStyle){
     if(pendingB!==null){cfg.styleB=pendingB;pendingB=null;}
     const k=pendingStyle,fn=pendingFn;pendingStyle=null;pendingFn=null;
@@ -1051,6 +1042,7 @@ function paint(){
   let arm='',txt='';
   if(run){
     if(ending===2||(pend&&pend.kind==='end')){arm='toEnd';txt='Gleich: Schluss';}
+    else if(kiMorph){arm='to'+kiMorph.to;txt=(kiMorph.i<0?'Gleich: gleitend zu Teil ':'Gleitet, noch '+(kiMorph.n-kiMorph.i)+(kiMorph.n-kiMorph.i===1?' Takt':' Takte')+' → Teil ')+kiMorph.to;}
     else if(pend&&pend.kind==='part'){arm='to'+other;txt=transHeld?'Übergang – loslassen: Teil '+other:'Gleich: Teil '+other;}
     else if(modeNext==='break'||modeNext==='pause'){arm='toBrk';txt='Gleich: '+(modeNext==='break'?'Break':'Pause');}
     else if(modeNext==='play'){arm='to'+part;txt='Gleich: weiter';}
@@ -1064,7 +1056,7 @@ function paint(){
   st.className=part+(run?'':' idle')+(run&&mode==='break'?' brk':'')+(run&&mode==='pause'?' pause':'')+(arm?' '+arm:'');
   st.dataset.arm=arm;
   $('stLetter').textContent=part;
-  {const g=S.real&&(gmd[part]||gmd.A),b=$('stFav');b.hidden=!g;$('stPrev').hidden=$('stNext').hidden=!g;if(g){const f=cfg.gmdFav.includes(g.id);b.textContent=f?'★':'☆';b.classList.toggle('on',f);b.setAttribute('aria-label',f?'Nicht mehr merken':'Diesen Groove merken');}}
+  {const g=S.real&&(gmd[part]||gmd.A),b=$('stFav');b.hidden=!g;$('stPrev').hidden=$('stNext').hidden=!g;$('stVar').hidden=!g||g.tri===1;if(g){const f=!g.tmp&&cfg.gmdFav.includes(g.id);b.textContent=f?'★':'☆';b.classList.toggle('on',f);b.setAttribute('aria-label',f?'Nicht mehr merken':'Diesen Groove merken');}}
   {const zb=styleOf('B');$('stStyle').textContent=S.name+(zb!==S?' / '+zb.name:'');}
   $('stFeel').textContent=[cfg.song,feel==='half'?'Halftime':feel==='double'?'Doubletime':''].filter(Boolean).join(' · ');
   $('stBar').textContent=!run?(S.steps/S.spb===2?'6/8':S.name==='3/4'?'3/4':'4/4'):barNo<0?(cfg.start==='count'?'Einzählen':'Auftakt'):'Takt '+(cur+1)+' von '+n;
@@ -1073,13 +1065,13 @@ function paint(){
   const ph=$('phrase');
   if(ph.children.length!==cells){ph.innerHTML='';for(let i=0;i<cells;i++)ph.appendChild(document.createElement('i'));}
   [...ph.children].forEach((e,i)=>{e.className=(run&&i<cc?'done':run&&i===cc?'cur':'')+(cfg.auto&&i===cells-1?' mark':'');});
-  const uf=run&&pend&&!pend.auto,k=uf?pend.kind:'',snd=uf&&pend.from!==null&&step>pend.from;
+  const uf=run&&pend&&!pend.auto,k=kiMorph?'part':uf?pend.kind:'',snd=uf&&pend.from!==null&&step>pend.from;
   const aF=$('aFill'),aP=$('aPart'),aE=$('aEnd'),aB=$('aBreak');
   aF.className=(run?'run':'')+(k==='fill'?' armed':'');
   aF.innerHTML=!run?'Start':k==='fill'&&!snd?'Fill<small>nochmal = zurück</small>':'Fill';
   aP.style.setProperty('--tgt','var(--'+other+')');
   aP.className=k==='part'?'armed':'';
-  aP.innerHTML='Teil '+other+(k==='part'?'<small>nochmal = zurück</small>':run?'<small>mit Fill</small>':'');
+  aP.innerHTML='Teil '+other+(k==='part'?'<small>nochmal = zurück</small>':run?'<small>'+(kiMorphReady()?'gleitend':'mit Fill')+'</small>':'');
   aE.className=k==='end'||ending===2?'armed':'';
   aE.innerHTML='Schluss'+(k==='end'?'<small>nochmal = zurück</small>':'');
   const m=modeNext!==null?modeNext:mode;
@@ -1186,7 +1178,7 @@ function paintPresets(){
 const DO={bb:bbTap,trans:transStart,fill:()=>request('fill'),part:()=>request('part'),end:()=>request('end'),stop:toggleRun,break:()=>setMode('break'),pause:()=>setMode('pause'),
   accent,int:()=>{setInt(cfg.int%3+1);flash(INT_NAME[cfg.int]);},intUp:()=>{setInt(cfg.int+1);flash(INT_NAME[cfg.int]);},intDown:()=>{setInt(cfg.int-1);flash(INT_NAME[cfg.int]);},
   cx:()=>{setCx(curCx()%5+1);flash(cxName(curCx()));},cxUp:()=>{setCx(curCx()+1);flash(cxName(curCx()));},cxDown:()=>{setCx(curCx()-1);flash(cxName(curCx()));},
-  half:()=>setFeel('half'),double:()=>setFeel('double'),tap,pNext:()=>presetStep(1),pPrev:()=>presetStep(-1),
+  half:()=>setFeel('half'),double:()=>setFeel('double'),tap,pNext:()=>presetStep(1),pPrev:()=>presetStep(-1),vari:kiVariant,folgen:kiFollowToggle,klopf:()=>kiOnset(performance.now()),
   bpmUp:()=>setBpm(cfg.bpm+1),bpmDown:()=>setBpm(cfg.bpm-1)};
 function doAct(a){if(a&&DO[a])DO[a]();}
 /* Eine Taste für alles, nach Art des BeatBuddy-Pedals: Tippen startet oder spielt einen Fill, ein zweiter Tipp kurz danach
@@ -1202,7 +1194,7 @@ function bbTap(){
 }
 function transStart(){
   if(!run){request('part');return;}
-  if(!(pend&&pend.kind==='part'))request('part');
+  kiMorph=null;transHeld=true;if(!(pend&&pend.kind==='part'))request('part');
   transHeld=!!(pend&&pend.kind==='part');paint();
 }
 function transEnd(){if(transHeld){transHeld=false;paint();}}
@@ -1218,7 +1210,8 @@ function show(v){
   [...$('tabs').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===v));
   if(v!=='setup'&&!cfg.intro){cfg.intro=true;save();}
   $('runTop').hidden=!run||v==='play';
-  if(v==='tap')paintTap();
+  if(v==='tap'){paintTap();paintMix();}
+  if(v==='groove'||v==='setup')kiPaintState();
   if(v==='real'){const r=paintReal();Promise.resolve(r).then(()=>{const el=document.getElementById('gLastRow');if(el)el.scrollIntoView({block:'center'});});}
   if(v==='play'&&run)focusPlay();else if(v!=='play')scrollTo(0,0);
 }
@@ -1273,6 +1266,7 @@ function presetSave(){
   const name=$('presetName').value.trim().slice(0,60),m=$('presetMsg');
   if(S.real&&!gmd.A){m.textContent='Erst einen echten Groove wählen.';m.className='msg bad';return;}
   if(!name){m.textContent='Gib der Voreinstellung zuerst einen Namen.';m.className='msg bad';$('presetName').focus();return;}
+  if(S.real)for(const k of['A','B'])if(gmd[k]&&gmd[k].tmp)kiKeep(gmd[k]);      // Groove vom Modell gehört zur Voreinstellung: ablegen
   const p={name,style:cfg.style,b:S.real?'':cfg.styleB,bOff:cfg.bOff,bpm:cfg.bpm,int:cfg.int,cx:cfg.cx,px:cfg.px,py:cfg.py,mute:[...cfg.mute],ga:S.real?gmd.A.id:'',gb:S.real&&gmd.B?gmd.B.id:'',gcx:cfg.gcx,gpx:cfg.gpx,gfill:cfg.gfill,glen:cfg.gmdLen,
     auto:cfg.auto,start:cfg.start,swing:S.real?50:cfg.songSwing||cfg.swing[cfg.style]||swDefault()},i=cfg.presets.findIndex(x=>x.name===name);
   if(i>=0)cfg.presets[i]=p;else cfg.presets.push(p);
@@ -1523,23 +1517,24 @@ $('gfill').value=cfg.gfill;$('gfill').addEventListener('change',e=>{cfg.gfill=+e
 $('cymSel').value=cfg.cym;$('cymSel').addEventListener('change',e=>{cfg.cym=e.target.value;save();});
 /* Auf der Bühne zum vorigen oder nächsten echten Groove der gerade gewählten Liste blättern */
 async function gStep(dir){
-  if(!S.real||!gmd.A)return;const idx=await gLoadIndex(),cur=(pendingStyle==='gmd'&&gQueued)||gmd.A.id;   // mehrmals tippen blättert weiter, auch wenn der Wechsel erst am Taktende kommt
+  if(!S.real||!gmd.A)return;const idx=await gLoadIndex(),cur=(pendingStyle==='gmd'&&gQueued)||gmd.A.from||gmd.A.id;   // mehrmals tippen blättert weiter, auch wenn der Wechsel erst am Taktende kommt
   let list=idx.filter(e=>gFilter==='fav'?cfg.gmdFav.includes(e[0]):e[1]===gFilter);
   if(!list.some(e=>e[0]===cur))list=idx.filter(e=>e[1]===gmd.A.grp);             // läuft ein Groove aus einer anderen Gruppe, in dessen Gruppe blättern
-  if(list.length<2)return;const i=list.findIndex(e=>e[0]===cur),n=list[(i+dir+list.length)%list.length];
+  if(list.length<2)return;const i=Math.max(0,list.findIndex(e=>e[0]===cur)),n=list[(i+dir+list.length)%list.length];
   gQueued=n[0];
   if(await gPick(n[0],false,true)){
     if(run&&pendingStyle==='gmd'&&gQueued===n[0]){step=0;nextT=performance.now()+70;pend=null;fill=null;modeNext=null;}   // beim Blättern sofort umschalten, nicht erst am Taktende
     flash(n[2]+' · '+n[3]);paint();if(view==='real')paintReal();}
 }
+kiInit();
 $('kiRecBtn').addEventListener('click',kiStart);
 $('kiPad').addEventListener('pointerdown',e=>{e.preventDefault();kiTap(e.timeStamp);});
 $('kiClear').addEventListener('click',()=>{kiTaps.fill(false);paintTap();});
 $('kiBars').addEventListener('change',e=>{kiN=+e.target.value===4?4:2;const o=kiTaps;kiTaps=new Array(kiN*16).fill(false);o.forEach((x,i)=>{if(x&&i<kiTaps.length)kiTaps[i]=true;});paintTap();});
 $('kiBpm').addEventListener('change',e=>{setBpm(+e.target.value);e.target.value=cfg.bpm;});
-$('kiGen').addEventListener('click',kiGen);$('kiAgain').addEventListener('click',kiGen);
+$('kiGen').addEventListener('click',kiGen);
 $('stPrev').addEventListener('click',()=>gStep(-1));$('stNext').addEventListener('click',()=>gStep(1));
-$('stFav').addEventListener('click',()=>{const g=S.real&&(gmd[part]||gmd.A);if(!g)return;const f=cfg.gmdFav.includes(g.id);cfg.gmdFav=f?cfg.gmdFav.filter(x=>x!==g.id):[...cfg.gmdFav,g.id];save();paint();flash(f?'Nicht mehr gemerkt':'Gemerkt');if(view==='real')paintReal();});
+$('stFav').addEventListener('click',()=>{let g=S.real&&(gmd[part]||gmd.A);if(!g)return;if(g.tmp)kiKeep(g);const f=cfg.gmdFav.includes(g.id);cfg.gmdFav=f?cfg.gmdFav.filter(x=>x!==g.id):[...cfg.gmdFav,g.id];save();paint();flash(f?'Nicht mehr gemerkt':'Gemerkt');if(view==='real')paintReal();});
 $('gmdLen').value=cfg.gmdLen;
 $('gmdLen').addEventListener('change',e=>{cfg.gmdLen=+e.target.value||0;save();paint();});
 /* Rand nach dem Antippen nicht stehen lassen: der Fokusrahmen ist nur für die Bedienung mit der Tabulatortaste gedacht */

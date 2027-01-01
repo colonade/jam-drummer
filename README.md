@@ -113,4 +113,20 @@ Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) un
 
 `labor.html` ist eine abgetrennte Versuchsseite: Sie lädt die Bibliothek `@magenta/music` (Apache 2.0) und ein GrooVAE-Modell von Google Magenta aus dem Netz und erzeugt aus zwei geklopften Takten einen Groove oder vermenschlicht ein gerastertes Muster. Die App selbst hängt nicht davon ab.
 
-Seit Stand 41 steckt der erste Versuch auch in der App: Der Reiter „Klopfen“ nimmt zwei oder vier Takte Rhythmus auf (Finger, Taste oder Pedal), lässt das Modell „tap2drum“ einen Groove dazu erzeugen und legt ihn in der Gruppe „Geklopft“ der echten Grooves ab. Bibliothek und Gewichte werden erst dabei aus dem Netz geladen.
+## Modelle von Google Magenta in der App
+
+Fünf kleine Modelle rechnen im Browser, ohne Server. Der Drummer wartet nie auf sie: Ist ein Ergebnis noch nicht fertig oder passt der Stil nicht (Shuffle, 6/8, 3/4, triolische Aufnahmen), spielt er wie ohne Modell.
+
+| Funktion | Wo | Modell |
+|---|---|---|
+| Rhythmus klopfen, vier Vorschläge | Klopfen | `tap2drum_2bar`, `tap2drum_4bar` |
+| Mitspielen: der Drummer folgt dem geklopften oder über Mikrofon gehörten Rhythmus | Klopfen, Pedal | `tap2drum_2bar` |
+| Zwei bis vier Grooves mischen, luftiger oder dichter | Klopfen | `groovae_4bar` |
+| Ähnlicher Groove (Taste ≈) | Bühne, Pedal | `groovae_4bar` |
+| Groove wandert, gleitender Teilwechsel | Feinheiten | `groovae_4bar` |
+| Timing „wie ein Schlagzeuger“ für die eigenen Stile | Feinheiten | `groovae_2bar_humanize` |
+| Fills erfinden | Feinheiten | `drum_kit_rnn`, danach `groovae_2bar_humanize` |
+
+- `ki-worker.js` rechnet im Hintergrund, `ki-logik.js` rechnet um (ohne Browser prüfbar: `node tools/pruefe-ki.js`), `ki-app.js` verbindet beides mit der App.
+- Die Bibliotheken liegen in `lib/` (Apache 2.0, siehe `lib/LIZENZ.md`). Die Gewichte liegen **nicht** im Repository, weil Google für sie keine Lizenz nennt: Die App lädt sie beim ersten Gebrauch von Googles Speicher und behält sie im Browser. „Einrichten → Modelle auf diesem Gerät“ lädt alle auf einmal.
+- Das Mikrofonsignal wird nur im Gerät auf Anschläge untersucht, nicht aufgezeichnet und nicht gesendet.
