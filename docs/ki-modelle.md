@@ -6,7 +6,7 @@ Lizenz-Aussagen sind keine Rechtsberatung.
 
 ## Kurzfassung
 
-- In der App laufen fünf kleine Modelle von Google Magenta. Ein nachweislich besseres Modell zum einfachen Austausch wurde nicht gefunden.
+- In der App laufen sechs kleine Modelle von Google Magenta. Ein nachweislich besseres Modell zum einfachen Austausch wurde nicht gefunden.
 - **Tap2Drum** (UPF Barcelona) ist der beste Kandidat als Ersatz fürs Klopfen: gleiche Aufgabe, 2 bis 4,5 MB, CC BY 4.0. Noch nicht angehört.
 - **LTA** (gleiche Gruppe) wurde privat getestet: findet schnell einen passenden Groove, auch im Shuffle, folgt danach aber kaum. Keine Lizenz, darf nicht ins Repo.
 - Wer dem Spieler besser folgen will, braucht eher besseres Zuhören (Takt, Tempo, Akzente) als einen anderen Generator.
@@ -109,3 +109,21 @@ Gemessen am 1. Januar 2027 mit dem echten Zwei-Takt-Modell, 24 Vorgaben aus Bass
 | hohes Tom | 13 % | 0 % | 3 % | 18 % |
 
 Das Modell liefert Seltenes also fast nur bei hoher Freiheit und dann meist so leise, dass das alte Aufräumen es strich (hohes Tom bei 1,1: 18 % vor, 6 % nach dem Aufräumen). Seit Stand 48 hebt `tidy` solche Schläge an passenden Stellen an, und `colour` in `ki-logik.js` baut drei der vier Vorschläge mit festen Regeln um (offene Hi-Hat, Ride, Toms). Googles Speicher war dabei aus der Entwicklungsumgebung erreichbar.
+
+## Nachtrag: Drum-Stem zu Groove (seit Stand 49)
+
+Gesucht war ein Modell, das Schläge aus einer Tonspur erkennt und zur GPL passt. Gewählt: **Onsets and Frames für Schlagzeug** von Magenta ([Code, Apache 2.0](https://github.com/magenta/magenta/tree/main/magenta/models/onsets_frames_transcription), [Paper](https://arxiv.org/abs/2004.00188)), trainiert mit E-GMD (CC BY 4.0). Für die Gewichte selbst ist keine eigene Lizenz genannt; sie kommen deshalb wie die übrigen von Googles Speicher und liegen nicht im Repo.
+
+- ADTOF und alles, was darauf aufbaut (drumextract, drum2midi), ist nicht-kommerziell lizenziert. ADT_STR hat 69 Mio. Werte und ist zu groß. Inverse Drum Machine (Apache 2.0, 2,5 MB) könnte offene und geschlossene Hi-Hat trennen, ist aber ungetestet.
+- Genutzt werden nur die Zweige für Anschläge und Anschlagstärke (1,2 Mio. Werte). Sie stehen an festen Stellen in Googles Datei, siehe `PARTS` in `stem-logik.js`.
+- **Gemessen** (F1 in Prozent, Toleranz 50 ms, mit den Schwellen der App):
+
+| | Bassdrum | Snare | Hi-Hat | Toms | Becken |
+|---|---|---|---|---|---|
+| 23 echte Aufnahmen (MDB Drums), nicht im Training | 95 | 88 | 85 | 48 | 68 |
+| 20 Aufnahmen aus dem Testteil von E-GMD | 99 | 88 | 97 | 96 | 93 |
+
+- Die Schwellen sind an denselben Aufnahmen gewählt, die Werte also etwas günstig. MDB Drums ist nicht-kommerziell lizenziert und wurde nur lokal zum Messen benutzt.
+- Offene Hi-Hats über das Ausklingen zu erkennen wurde versucht und verworfen: höchstens 31 % der so gemeldeten waren wirklich offen.
+- Tempo und Eins aus den bekannten Schlägen der 433 Aufnahmen: Tempo 88 % richtig, 9 % halb oder doppelt, Eins 66 % richtig. Deshalb lassen sich beide von Hand ändern.
+- Die Rechnung im Browser stimmt mit dem nativen Lauf bis auf 0,0001 überein. 28 s Ton dauerten in der Entwicklungsumgebung ohne Grafikchip rund 8 s. Auf dem Tablet ungemessen.

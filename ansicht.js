@@ -42,7 +42,7 @@ function rowSty(k){const z=STYLES[k],fav=cfg.styFav.includes(k);
   return libRow({name:z.name,meta:'Stil · Tempo '+z.bpm+' · '+(z.steps===16?'4/4':z.steps===24?'4/4 triolisch':z.spb===3?'triolisch':z.spb===6?'6/8':'3/4'),on:isSty(k),fav,strip:stripOf('s'+k,()=>styStrip(k)),
     play(){setStyle(k);if(!run)startRun();paintLib();},stage(){setStyle(k);show('play');flash(z.name);},star(){cfg.styFav=fav?cfg.styFav.filter(x=>x!==k):[...cfg.styFav,k];}});}
 function rowGro(e){const fav=cfg.gmdFav.includes(e[0]);
-  const r=libRow({name:shortName(e),meta:'Tempo '+e[3]+' · '+e[4]+' Takte · '+(e[1]==='ki'?'vom Modell':'Drummer '+e[5]+(e[6]?' · Shuffle':''))+(e[0]===cfg.gmdLast?' · zuletzt gespielt':''),on:isGro(e[0]),fav,isB:S.real&&cfg.gmdB===e[0],
+  const r=libRow({name:shortName(e),meta:'Tempo '+e[3]+' · '+e[4]+' Takte · '+(e[1]==='ki'?(e[5]==='Stem'?'aus Drum-Stem':'vom Modell'):'Drummer '+e[5]+(e[6]?' · Shuffle':''))+(e[0]===cfg.gmdLast?' · zuletzt gespielt':''),on:isGro(e[0]),fav,isB:S.real&&cfg.gmdB===e[0],
     strip:stripOf(e[0],()=>e[1]==='ki'?kiStrip(e[0]):e[7]||''),
     async play(){if(!await gPick(e[0],false,true))return;if(!run)startRun();else if(pendingStyle==='gmd'){step=0;nextT=performance.now()+70;pend=null;fill=null;modeNext=null;}setTimeout(()=>{if(view==='lib')paintLib();},160);},
     stage(){if(isGro(e[0]))show('play');else gPick(e[0],false);},async asB(){await gPick(e[0],true,true);setTimeout(()=>{if(view==='lib')paintLib();},60);},star(){cfg.gmdFav=fav?cfg.gmdFav.filter(x=>x!==e[0]):[...cfg.gmdFav,e[0]];}});
@@ -76,7 +76,7 @@ async function paintLib(jump){
 let quickSig='';
 function paintQuick(){
   const box=$('styles'),ix=gIndex||[],items=[];
-  const gro=id=>{const e=ix.find(x=>x[0]===id);if(e)items.push({id,t:shortName(e),s:(e[1]==='ki'?'vom Modell':'Aufnahme')+' · '+e[3]});},sty=k=>items.push({k,t:STYLES[k].name,s:'Stil'+(cfg.styFav.includes(k)?' ★':'')});
+  const gro=id=>{const e=ix.find(x=>x[0]===id);if(e)items.push({id,t:shortName(e),s:(e[1]==='ki'?(e[5]==='Stem'?'aus Drum-Stem':'vom Modell'):'Aufnahme')+' · '+e[3]});},sty=k=>items.push({k,t:STYLES[k].name,s:'Stil'+(cfg.styFav.includes(k)?' ★':'')});
   if(!gIndex&&(cfg.gmdFav.length||cfg.gmdLast)&&!paintQuick.load){paintQuick.load=true;gLoadIndex().then(()=>{paintQuick();}).catch(()=>{});}
   if(cfg.gmdLast&&!cfg.gmdFav.includes(cfg.gmdLast))gro(cfg.gmdLast);
   cfg.styFav.forEach(sty);cfg.gmdFav.slice(0,24).forEach(gro);STYLE_KEYS.filter(k=>!cfg.styFav.includes(k)).forEach(sty);

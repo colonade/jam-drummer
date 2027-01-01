@@ -119,6 +119,7 @@ Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) un
 ## Prüfen
 
 - `node tools/pruefe-tabellen.js` prüft die Stil-, Fill- und Songtabellen (Schritte im Raster, Fill-Längen, gültige Vorlagen).
+- `node tools/pruefe-stem.js` prüft den Weg von erkannten Schlägen zum Groove: Tempo und Eins an den aufgezeichneten Grooves, wanderndes Tempo, Lagen im Takt.
 - `node tools/pruefe-pedal.js` prüft `pedal.js`: Serien kurzer Tritte, Doppeltippen und dass normales Tippen nicht als Serie gilt.
 - `node tools/pruefe-engine.js` prüft die Groove-Engine: gleicher Startwert ergibt gleiche Takte, Grundfigur der Bassdrum und Backbeat bleiben auf jeder Stufe stehen, höchstens zwei Hände je Schlag, Fills nur ab ihrem Einstieg, und jeder Schlag der aufgezeichneten Grooves kommt auf Stufe 5 an; jede Stufe darunter nimmt nur weg und lässt ein Gerüst stehen. Außerdem vergleicht das Skript die erzeugten Takte mit festgehaltenen Werten in `tools/engine-referenz.json` und meldet, sobald sich etwas ändert. Ist die Änderung gewollt, legt `node tools/pruefe-engine.js --schreiben` die Werte neu an.
 
@@ -128,11 +129,12 @@ Die Schriftdatei `jd-cond.woff2` ist ein Auszug aus Roboto (schmale Schnitte) un
 
 ## Modelle von Google Magenta in der App
 
-Fünf kleine Modelle rechnen im Browser, ohne Server. Der Drummer wartet nie auf sie: Ist ein Ergebnis noch nicht fertig oder passt der Stil nicht (Shuffle, 6/8, 3/4, triolische Aufnahmen), spielt er wie ohne Modell.
+Sechs kleine Modelle rechnen im Browser, ohne Server. Der Drummer wartet nie auf sie: Ist ein Ergebnis noch nicht fertig oder passt der Stil nicht (Shuffle, 6/8, 3/4, triolische Aufnahmen), spielt er wie ohne Modell.
 
 | Funktion | Wo | Modell |
 |---|---|---|
 | Rhythmus klopfen, vier Vorschläge: einer wie vom Modell, je einer mit offener Hi-Hat, Ride und Toms | Klopfen | `tap2drum_2bar`, `tap2drum_4bar` |
+| Aus Aufnahme: Groove aus einer Schlagzeugspur (Audio) | Klopfen | „Onsets and Frames“ für Schlagzeug (`e-gmd_checkpoint`) |
 | Mitspielen: der Drummer folgt dem geklopften oder über Mikrofon gehörten Rhythmus | Klopfen, Pedal | `tap2drum_2bar` |
 | Zwei bis vier Grooves mischen, luftiger oder dichter | Klopfen | `groovae_4bar` |
 | Ähnlicher Groove (Taste ≈) | Bühne, Pedal | `groovae_4bar` |
@@ -142,6 +144,7 @@ Fünf kleine Modelle rechnen im Browser, ohne Server. Der Drummer wartet nie auf
 
 - `ansicht.js` enthält Sammlung, Schnellwahl und Einstellungen. Die Vorschau in der Sammlung steht in `gmd/index.json`; nach einer neuen Umwandlung `node tools/gmd_vorschau.js` ausführen.
 - `ki-worker.js` rechnet im Hintergrund, `ki-logik.js` rechnet um (ohne Browser prüfbar: `node tools/pruefe-ki.js`), `ki-app.js` verbindet beides mit der App.
+- **Aus Aufnahme:** `stem-app.js` (Bedienung) und `stem-logik.js` (Rechnen, ohne Browser prüfbar: `node tools/pruefe-stem.js`). Die App liest eine Schlagzeugspur oder mehrere Einzelspuren, erkennt Bassdrum, Snare, Hi-Hat, Toms, Ride und Crash mit Anschlagstärke, sucht Tempo und Eins und schlägt den typischsten Ausschnitt vor. Im Raster lassen sich Schläge setzen und wegnehmen. Grenzen: nur 4/4, höchstens acht Minuten, offene Hi-Hats werden als geschlossene erkannt, Toms oft falsch. Die Tondatei verlässt das Gerät nicht. Beim ersten Mal werden 26 MB von Googles Speicher geladen, 5 MB davon bleiben im Browser.
 - Die Bibliotheken liegen in `lib/` (Apache 2.0, siehe `lib/LIZENZ.md`). Die Gewichte liegen **nicht** im Repository, weil Google für sie keine Lizenz nennt: Die App lädt sie beim ersten Gebrauch von Googles Speicher und behält sie im Browser. „Einstellungen → Modelle“ lädt alle auf einmal.
 - Was wir über diese und andere Modelle wissen (Vergleich, Lizenzen, Versuche, nächste Schritte): [docs/ki-modelle.md](docs/ki-modelle.md).
 - Das Mikrofonsignal wird nur im Gerät auf Anschläge untersucht, nicht aufgezeichnet und nicht gesendet.

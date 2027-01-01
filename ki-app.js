@@ -4,7 +4,7 @@
    Vereinbarungen; kiInit() läuft am Ende des Hauptteils. Grundsatz: Der Drummer wartet nie auf ein Modell. Ist etwas nicht fertig
    oder passt der Stil nicht, spielt er wie ohne Modell weiter. */
 'use strict';
-const MOD_NAME={tap2:['Klopfen und Mitspielen, 2 Takte','16 MB'],tap4:['Klopfen, 4 Takte','16 MB'],hum:['Wie ein Schlagzeuger','16 MB'],groove4:['Varianten, Gleiten, Mischen','16 MB'],rnn:['Fills erfinden','12 MB']};
+const MOD_NAME={tap2:['Klopfen und Mitspielen, 2 Takte','16 MB'],tap4:['Klopfen, 4 Takte','16 MB'],hum:['Wie ein Schlagzeuger','16 MB'],groove4:['Varianten, Gleiten, Mischen','16 MB'],rnn:['Fills erfinden','12 MB'],stem:['Drum-Stem erkennen','26 MB laden, 5 MB behalten']};
 const K4=64,KI_WANT=[0,.15,.28,.42];
 
 /* ---------- Verbindung zum Hintergrund ---------- */
@@ -37,8 +37,8 @@ function kiSrc(p,start,n){
 }
 let kiTmp=0;
 /* Groove vom Modell, der über dem laufenden liegt (over) oder auf die Bühne kommt */
-function kiGroove(bars,name,over){
-  const g=gMake('tmp-'+(++kiTmp),'ki',name,cfg.bpm,bars);g.core=bars.map((_,i)=>i);g.own=[];g.tmp=true;if(over){g.gain=1;g.tri=0;}return g;
+function kiGroove(bars,name,over,st){
+  const g=gMake('tmp-'+(++kiTmp),'ki',name,cfg.bpm,bars,st);g.core=bars.map((_,i)=>i);g.own=[];g.tmp=true;if(over){g.gain=1;g.tri=0;}return g;
 }
 function kiPlay(g,i,crash){
   const x=ectx();return ENG.makeBar({...x,S:STYLES.gmd,groove:g,barNo:i,crash,C:S.real?x.C:5,gs:S.real?x.gs:velScale(),gset:S.real?{...x.gset,len:0}:{q:0,kick:0,min:0,len:0}}).bar;
@@ -119,7 +119,7 @@ function kiKeep(g){
   if(!g||!g.tmp)return;
   const kind=g.kind||'Geklopft',nr=1+cfg.ki.reduce((a,k)=>{const m=new RegExp('^'+kind+' (\\d+)').exec(k.name);return Math.max(a,m?+m[1]:0);},0),id='ki-'+Date.now().toString(36)+(kiTmp%36).toString(36);
   const bars=g.bars.map(b=>b.map((x,i)=>i%3===2?Math.min(127,Math.round(x*g.gain)):x));
-  const inUse=new Set([cfg.gmdA,cfg.gmdB,...cfg.gmdFav]),all=[{id,name:(kind+' '+nr+(g.base?' ('+g.base+')':'')).slice(0,40),bpm:g.bpm,bars,taps:g.taps||[]},...cfg.ki];
+  const inUse=new Set([cfg.gmdA,cfg.gmdB,...cfg.gmdFav]),all=[{id,name:(kind+' '+nr+(g.base?' ('+g.base+')':'')).slice(0,40),bpm:g.bpm,bars,taps:g.taps||[],...(g.st?{st:1}:{})},...cfg.ki];
   while(all.length>40){let i=all.length-1;while(i>0&&inUse.has(all[i].id))i--;all.splice(i||all.length-1,1);}
   cfg.ki=all;g.tmp=false;g.id=id;g.name=all[0].name;
   if(gmd.A===g){cfg.gmdA=id;cfg.gmdLast=id;cfg.song=g.name+(gmd.B?' / B: '+gmd.B.name:'');}if(gmd.B===g)cfg.gmdB=id;
@@ -296,12 +296,12 @@ let kiN=2,kiTaps=new Array(32).fill(false),kiRec=null,kiQuiet=0,kiLock=0,kiCands
 /* Nach der Aufnahme klopft man leicht noch einen Schlag zu viel. Bis kurz nach dem letzten Schlag startet deshalb nichts neu */
 const kiLate=()=>{const t=performance.now();if(t>=kiLock)return false;kiLock=Math.max(kiLock,t+1000);return true;};
 function kiUnlock(){const r=kiLock-performance.now();if(r>0){setTimeout(kiUnlock,r+10);return;}$('kiPad').classList.remove('done');if(!kiRec)paintTap();}
-function kiSync(){if(!gIndex)return;gIndex=gIndex.filter(e=>e[1]!=='ki').concat(cfg.ki.map(k=>[k.id,'ki',k.name,k.bpm,k.bars.length,'Modell']));gFiles.ki={};cfg.ki.forEach(k=>{gFiles.ki[k.id]=k.bars;});}
+function kiSync(){if(!gIndex)return;gIndex=gIndex.filter(e=>e[1]!=='ki').concat(cfg.ki.map(k=>[k.id,'ki',k.name,k.bpm,k.bars.length,k.st?'Stem':'Modell']));gFiles.ki={};cfg.ki.forEach(k=>{gFiles.ki[k.id]=k.bars;});}
 function kiMsg(t,c){const m=$('kiMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');}
 let tapPart='tpTap',kiShow=null;                                             // kiShow: der Groove, den Spalte 3 zeigt
 function paintTap(){
-  for(const k of['tpTap','tpPlay','tpMix'])$(k).hidden=k!==tapPart;
-  [...$('tapNav').children].forEach(b=>b.classList.toggle('sel',b.dataset.t===tapPart));
+  for(const k of['tpTap','tpStem','tpPlay','tpMix'])$(k).hidden=k!==tapPart;
+  [...$('tapNav').children].forEach(b=>b.classList.toggle('sel',b.dataset.t===tapPart));if(tapPart==='tpStem')stemPaint();else stemQuiet();
   if(document.activeElement!==$('kiBpm'))$('kiBpm').value=cfg.bpm;[...$('kiBars').children].forEach(b=>b.classList.toggle('sel',+b.dataset.n===kiN));folPaint();
   [...$('kiFree').children].forEach(b=>b.classList.toggle('sel',b.dataset.f===$('kiTemp').value));
   const g=$('kiGrid');g.textContent='';

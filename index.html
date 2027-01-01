@@ -159,7 +159,11 @@ select,input[type=number],input[type=text],textarea{background:var(--panel);bord
 
 /* ---------- Klopfen ---------- */
 .page.wide>div{max-width:1400px}
-#tapNav{max-width:560px}
+#tapNav{max-width:720px}@media (max-width:560px){#tapNav{grid-auto-flow:row;grid-template-columns:1fr 1fr}#stPick{white-space:nowrap}}
+#stLanes{overflow-x:auto;background:var(--dark);border-radius:12px;padding:10px;display:grid;gap:4px;margin-top:12px}
+#stLanes>div{display:grid;grid-template-columns:72px repeat(var(--n),minmax(24px,1fr));gap:3px;align-items:center}#stLanes span{position:sticky;left:-10px;padding-left:2px;background:var(--dark);color:var(--dim);font-size:.85rem;line-height:38px}
+#stLanes button{height:38px;min-width:0;padding:0;border:0;border-radius:5px;background:#22262d;color:var(--dark);font:800 .95rem/1 var(--cond)}#stLanes button.q{background:#363c48}#stLanes button.one{margin-left:3px}
+#tpStem>p,#stEdit>p{max-width:none}#tpStem .big{min-height:58px;font:800 1.2rem var(--cond)}#tpStem .lab{color:var(--dim);font-size:.9rem}#tpStem button.sel{background:var(--ink);color:var(--dark)}#tpStem button:disabled{opacity:.4}
 #tpTap{display:grid;grid-template-columns:minmax(0,1.25fr) 250px minmax(0,1fr);gap:14px;flex:1;min-height:0}
 #tpTap[hidden]{display:none}
 #tpTap .card{display:flex;flex-direction:column;gap:12px;min-width:0}#tpTap .card h2{display:flex;align-items:center;gap:12px;margin:0;font-size:1.6rem}#tpTap .card p,#tpTap .card h3{margin:0}#tpTap h3{font:700 1.1rem var(--cond)}
@@ -359,7 +363,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 </main>
 
 <main id="vTap" class="view page wide" hidden><div>
-  <div class="seg" id="tapNav" role="group" aria-label="Bereich"><button data-t="tpTap">Vorklopfen</button><button data-t="tpPlay">Mitspielen</button><button data-t="tpMix">Mischen</button></div>
+  <div class="seg" id="tapNav" role="group" aria-label="Bereich"><button data-t="tpTap">Vorklopfen</button><button data-t="tpStem">Aus Aufnahme</button><button data-t="tpPlay">Mitspielen</button><button data-t="tpMix">Mischen</button></div>
   <div id="tpTap">
     <section class="card tap1">
       <h2><i class="nr">1</i>Rhythmus vorgeben</h2>
@@ -389,6 +393,26 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <h3>Frühere</h3>
       <div id="kiList"></div>
     </section>
+  </div>
+  <div class="card" id="tpStem" hidden>
+    <h2>Groove aus einer Schlagzeugspur</h2>
+    <p>Wähle eine Tondatei, auf der nur das Schlagzeug zu hören ist, oder alle Einzelspuren zugleich. Die App macht aus einem Ausschnitt einen Groove, mit Timing und Anschlag der Aufnahme. Nur 4/4. Die Datei bleibt auf dem Gerät.</p>
+    <div class="row" style="flex-wrap:nowrap"><button id="stPick" class="pri big" style="flex:none">Drum-Stem wählen</button><input type="file" id="stFile" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.opus,.aif,.aiff" multiple hidden><div class="msg" id="stMsg" role="status" style="margin:0"></div></div>
+    <div id="stEdit" hidden>
+      <div class="row">
+        <span><b id="stBpm" style="font:800 1.7rem var(--cond)"></b> <small class="lab">bpm</small></span>
+        <button id="stHalf">halbes Tempo</button><button id="stDouble">doppeltes Tempo</button><button id="stOther">anderes Tempo</button>
+        <span class="lab">Eins verschieben</span><button id="stOneL" aria-label="Eins ein Achtel früher">◀</button><button id="stOneR" aria-label="Eins ein Achtel später">▶</button>
+      </div>
+      <div class="row">
+        <div class="seg" id="stLen" role="group" aria-label="Länge" style="flex:0 1 360px"><button data-n="1">1 Takt</button><button data-n="2">2 Takte</button><button data-n="4">4 Takte</button><button data-n="8">8 Takte</button></div>
+        <label class="fld" style="flex:2 1 240px"><span id="stFromL"></span><input type="range" id="stFrom" min="0" max="0" step="1" value="0"></label>
+        <label class="fld" style="flex:1 1 200px"><span>nur Deutliches – auch Leises</span><input type="range" id="stSens" min="-1" max="1" step="0.25" value="0"></label>
+      </div>
+      <div id="stLanes"></div>
+      <p style="margin-top:8px">Feld antippen setzt einen Schlag oder nimmt ihn weg, bei der Hi-Hat über die offene (Ring), bei den Toms über hoch, mittel, tief. Offene Hi-Hats erkennt das Modell nicht von selbst. Tempo, Eins, Länge oder Ausschnitt zu ändern verwirft Nachbesserungen.</p>
+      <div class="row"><button id="stOrig" class="big">Original anhören</button><button id="stPlay" class="pri big">Groove spielen</button><button id="stKeep" class="big">Ablegen</button></div>
+    </div>
   </div>
   <div class="card" id="tpPlay" hidden>
     <h2>Mitspielen</h2>
@@ -568,7 +592,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   <section data-c="modelle" hidden>
   <div class="card">
     <h2>Modelle auf diesem Gerät</h2>
-    <p>Jedes Modell wird beim ersten Gebrauch geladen und bleibt dann hier gespeichert, damit es auch ohne Netz geht. Vor einer Probe kannst du alle auf einmal holen (zusammen rund 75 MB).</p>
+    <p>Jedes Modell wird beim ersten Gebrauch geladen und bleibt dann hier gespeichert, damit es auch ohne Netz geht. Vor einer Probe kannst du alle auf einmal holen (zusammen rund 100 MB).</p>
     <div id="modList"></div>
     <div class="row" style="margin-top:10px"><button id="modAll" class="pri">Alle laden</button><button id="modWipe">Alle löschen</button></div>
     <div class="msg" id="modMsg"></div>
@@ -606,6 +630,8 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
 <script src="engine.js"></script>
 <script src="ki-logik.js"></script>
 <script src="ki-app.js"></script>
+<script src="stem-logik.js"></script>
+<script src="stem-app.js"></script>
 <script src="ansicht.js"></script>
 <script src="pedal.js"></script>
 <script>
@@ -621,7 +647,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='1.1.2027, Stand 48';
+const VERSION='1.1.2027, Stand 49';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -732,7 +758,7 @@ function mergeCfg(s,imported){
     if(typeof p.hold[i]==='string'&&Object.hasOwn(ACT,p.hold[i]))cfg.pedal.hold[i]=p.hold[i];}
   if(p&&typeof p==='object'){cfg.pedal.dbl=p.dbl===true;cfg.pedal.rep={};
     if(p.rep&&typeof p.rep==='object')for(const [k,r] of Object.entries(p.rep).slice(0,8))if(k.length<=20&&k!=='__proto__'&&r&&Number.isFinite(r.first)&&Number.isFinite(r.gap))cfg.pedal.rep[k]={first:num(r.first,10,1200,500),gap:num(r.gap,10,260,100)};}
-  if(Array.isArray(s.ki))cfg.ki=s.ki.filter(x=>x&&typeof x.id==='string'&&/^ki-[a-z0-9]{1,16}$/.test(x.id)&&typeof x.name==='string'&&Number.isFinite(x.bpm)&&Array.isArray(x.bars)&&x.bars.length>=1&&x.bars.length<=8&&x.bars.every(b=>Array.isArray(b)&&b.length%3===0&&b.length<=900&&b.every(Number.isFinite))).slice(0,40).map(x=>({id:x.id,name:x.name.slice(0,40),bpm:num(x.bpm,40,220,100),bars:x.bars,taps:Array.isArray(x.taps)?x.taps.filter(Number.isInteger).slice(0,64):[]}));
+  if(Array.isArray(s.ki))cfg.ki=s.ki.filter(x=>x&&typeof x.id==='string'&&/^ki-[a-z0-9]{1,16}$/.test(x.id)&&typeof x.name==='string'&&Number.isFinite(x.bpm)&&Array.isArray(x.bars)&&x.bars.length>=1&&x.bars.length<=8&&x.bars.every(b=>Array.isArray(b)&&b.length%3===0&&b.length<=900&&b.every(Number.isFinite))).slice(0,40).map(x=>({id:x.id,name:x.name.slice(0,40),bpm:num(x.bpm,40,220,100),bars:x.bars,taps:Array.isArray(x.taps)?x.taps.filter(Number.isInteger).slice(0,64):[],...(x.st?{st:1}:{})}));
   cfg.lib=one(cfg.lib,['fav','sty','rec','ki'],'sty');cfg.styFav=Array.isArray(s.styFav)?s.styFav.filter(k=>Object.hasOwn(STYLES,k)&&!STYLES[k].real):[];
   if(Array.isArray(s.gmdFav))cfg.gmdFav=s.gmdFav.filter(x=>typeof x==='string'&&x.length<40).slice(0,500);
   if(Array.isArray(s.presets))cfg.presets=s.presets.filter(x=>x&&typeof x.name==='string'&&x.name&&Object.hasOwn(STYLES,x.style)&&(!STYLES[x.style].real||(typeof x.ga==='string'&&x.ga))).slice(0,200).map(x=>{const z=STYLES[x.style];return{
@@ -1000,13 +1026,13 @@ async function gLoad(id){
   if(!gFiles[e[1]]){const f=await gJson(e[1]+'.json');if(gRes>1)for(const k in f)for(const b of f[k])for(let i=0;i<b.length;i+=3)b[i]/=gRes;gFiles[e[1]]=f;}   // Positionen sind feiner gespeichert als 1/384 Takt
   const bars=gFiles[e[1]][id];if(!Array.isArray(bars)||!bars.length)return null;
   if(!gFills)gJson('fills.json').then(f=>{if(gRes>1)for(const k in f)for(const a of f[k])for(let i=1;i<a.length;i+=3)a[i]/=gRes;gFills=f;}).catch(()=>{});
-  return gMake(id,e[1],e[2]+(e[1]==='ki'?'':' · Drummer '+e[5]),e[3],bars);
+  return gMake(id,e[1],e[2]+(e[1]==='ki'?'':' · Drummer '+e[5]),e[3],bars,e[5]==='Stem');
 }
 /* Aus Takten einen spielbaren Groove machen: Verstärkung, Gefühl und Gewichte für die Komplexität bestimmen */
-function gMake(id,grp,name,bpm,bars){
+function gMake(id,grp,name,bpm,bars,st){
   const vs=bars.flatMap(b=>b.filter((x,i)=>i%3===2)).sort((x,y)=>x-y),p90=vs[Math.floor(vs.length*.9)]||100;
   const ks=bars.flatMap(b=>b.filter((x,i)=>i%3===2&&b[i-1]===0)).sort((x,y)=>x-y),k90=ks[Math.floor(ks.length*.9)]||p90;
-  return JDEngine.weigh({id,grp,bpm,bars,k90,tri:grp==='ki'?0:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name});   // lauteste Schläge der Aufnahme auf etwa 112 heben
+  return JDEngine.weigh({id,grp,bpm,bars,k90,tri:grp==='ki'&&!st?0:gTri(bars.slice(0,8).flat(),0),gain:Math.max(1,Math.min(2.2,112/p90)),name});   // lauteste Schläge der Aufnahme auf etwa 112 heben
 }
 const gLen=g=>JDEngine.gLen(g,cfg.gmdLen);
 async function gPick(id,onlyB,quiet){
@@ -1100,6 +1126,7 @@ function stopRun(){
   paint();idleLoop();
 }
 function startRun(at){
+  stemQuiet();
   focusPlay();
   if(cfg.audio)initAudio();
   keepAwake();
@@ -1307,7 +1334,7 @@ function show(v,c){
   ['play','lib','tap','set'].forEach(x=>{$('v'+x[0].toUpperCase()+x.slice(1)).hidden=x!==v;});
   [...$('tabs').children].forEach(b=>b.classList.toggle('sel',b.dataset.v===v));$('btnSet').classList.toggle('sel',v==='set');
   if(v!=='set'&&!cfg.intro){cfg.intro=true;save();}
-  if(v==='tap'){paintTap();paintMix();}
+  if(v==='tap'){paintTap();paintMix();}else stemQuiet();
   if(v==='set')paintSet();
   if(v==='lib')paintLib(true);
   paint();
@@ -1664,7 +1691,7 @@ async function gStep(dir){
     if(run&&pendingStyle==='gmd'&&gQueued===n[0]){step=0;nextT=performance.now()+70;pend=null;fill=null;modeNext=null;}   // beim Blättern sofort umschalten, nicht erst am Taktende
     flash(n[2]+' · '+n[3]);paint();if(view==='lib')paintLib();}
 }
-kiInit();aInit();
+kiInit();stemInit();aInit();
 $('kiPad').addEventListener('pointerdown',e=>{e.preventDefault();if(kiRec)kiTap(e.timeStamp);else if(!kiLate())kiStart();});
 $('kiClear').addEventListener('click',()=>{if(kiRec)return;kiTaps.fill(false);paintTap();});
 [...$('kiBars').children].forEach(b=>b.addEventListener('click',()=>{if(kiRec)return;kiN=+b.dataset.n;const o=kiTaps;kiTaps=new Array(kiN*16).fill(false);o.forEach((x,i)=>{if(x&&i<kiTaps.length)kiTaps[i]=true;});paintTap();}));
