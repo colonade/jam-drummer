@@ -292,7 +292,10 @@ async function mixGo(){
 }
 
 /* ---------- Klopfen ---------- */
-let kiN=2,kiTaps=new Array(32).fill(false),kiRec=null,kiQuiet=0,kiCands=[];
+let kiN=2,kiTaps=new Array(32).fill(false),kiRec=null,kiQuiet=0,kiLock=0,kiCands=[];
+/* Nach der Aufnahme klopft man leicht noch einen Schlag zu viel. Bis kurz nach dem letzten Schlag startet deshalb nichts neu */
+const kiLate=()=>{const t=performance.now();if(t>=kiLock)return false;kiLock=Math.max(kiLock,t+1000);return true;};
+function kiUnlock(){const r=kiLock-performance.now();if(r>0){setTimeout(kiUnlock,r+10);return;}$('kiPad').classList.remove('done');if(!kiRec)paintTap();}
 function kiSync(){if(!gIndex)return;gIndex=gIndex.filter(e=>e[1]!=='ki').concat(cfg.ki.map(k=>[k.id,'ki',k.name,k.bpm,k.bars.length,'Modell']));gFiles.ki={};cfg.ki.forEach(k=>{gFiles.ki[k.id]=k.bars;});}
 function kiMsg(t,c){const m=$('kiMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');}
 let tapPart='tpTap',kiShow=null;                                             // kiShow: der Groove, den Spalte 3 zeigt
@@ -303,7 +306,7 @@ function paintTap(){
   [...$('kiFree').children].forEach(b=>b.classList.toggle('sel',b.dataset.f===$('kiTemp').value));
   const g=$('kiGrid');g.textContent='';
   kiTaps.forEach((on,i)=>{const c=document.createElement('i');c.className=(i%4===0?'q ':'')+(on?'on':'');c.addEventListener('click',()=>{if(kiRec)return;kiTaps[i]=!kiTaps[i];paintTap();});g.appendChild(c);});
-  if(!kiRec&&!$('kiPad').classList.contains('run'))kiPadText('KLOPFEN',kiTaps.some(x=>x)?'Antippen, um neu aufzunehmen':'Antippen: erst zählt ein Takt vor, dann klopfst du');
+  if(!kiRec&&!/run|done/.test($('kiPad').className))kiPadText('KLOPFEN',kiTaps.some(x=>x)?'Antippen, um neu aufzunehmen':'Antippen: erst zählt ein Takt vor, dann klopfst du');
   const live=S.real&&gmd.A&&(kiCands.includes(gmd.A)||gmd.A.grp==='ki')?gmd.A:null;if(live)kiShow=live;
   const cb=$('kiCands'),c=kiShow;cb.textContent='';cb.hidden=!kiCands.length;
   kiCands.forEach((x,i)=>{const b=document.createElement('button');b.textContent=i+1;b.setAttribute('aria-label','Vorschlag '+(i+1));if(c===x)b.className='sel';b.addEventListener('click',()=>kiHear(x));cb.appendChild(b);});
@@ -324,14 +327,15 @@ function paintTap(){
 }
 function kiHear(g){kiShow=g;kiSwap(g);if(!run)startRun();setTimeout(paintTap,160);}
 function kiPadText(a,b){const p=$('kiPad');p.children[0].textContent=a;p.children[1].textContent=b;}
-/* Bild des Grooves: drei Zeilen, kräftiger = lauter */
+/* Bild des Grooves: eine Zeile je Instrument, kräftiger = lauter; ein Ring ist die offene Hi-Hat */
 function kiLanes(g){
   const box=$('kiLanes');box.textContent='';if(!g){box.textContent='Hier erscheint, was das Modell aus deinem Rhythmus macht.';return;}
-  const n=g.bars.length*16,h=JDKi.fromBars(g.bars,g.gain);
-  [['Becken','57,182,242',[2,3,7,8]],['Snare','243,241,234',[1]],['Toms','183,156,247',[4,5,6]],['Bassdrum','245,179,46',[0]]].forEach(([t,c,cl])=>{
-    const v=new Array(n).fill(0);h.forEach(x=>{if(cl.includes(x[1]))v[x[0]]=Math.max(v[x[0]],x[2]);});if(t==='Toms'&&!v.some(x=>x))return;
+  const n=g.bars.length*16,h=JDKi.fromBars(g.bars,g.gain),basic=['Hi-Hat','Snare','Bassdrum'];
+  [['Crash','240,138,93',[7]],['Ride','94,214,190',[8]],['Hi-Hat','57,182,242',[2,3]],['Snare','243,241,234',[1]],['Toms','183,156,247',[4,5,6]],['Bassdrum','245,179,46',[0]]].forEach(([t,c,cl])=>{
+    const v=new Array(n).fill(0);h.forEach(x=>{if(cl.includes(x[1]))v[x[0]]=Math.max(v[x[0]],x[2]);});if(!basic.includes(t)&&!v.some(x=>x))return;
+    const open=t==='Hi-Hat'?new Set(h.filter(x=>x[1]===3).map(x=>x[0])):null;
     const r=document.createElement('div'),s=document.createElement('span'),st=document.createElement('div');s.textContent=t;st.className='strip';st.style.display='grid';
-    v.forEach((x,i)=>{const e=document.createElement('i');if(i%4===0)e.className='q';if(x)e.style.setProperty('--c','rgba('+c+','+(.25+.75*x/127).toFixed(2)+')');st.appendChild(e);});r.appendChild(s);r.appendChild(st);box.appendChild(r);});
+    v.forEach((x,i)=>{const e=document.createElement('i');if(i%4===0)e.className='q';if(x)e.style.setProperty('--c','rgba('+c+','+(.25+.75*x/127).toFixed(2)+')');if(open&&open.has(i))e.classList.add('op');st.appendChild(e);});r.appendChild(s);r.appendChild(st);box.appendChild(r);});
 }
 /* Einklopfen: ein Takt Vorzähler, dann kiN Takte aufnehmen und auf Sechzehntel runden */
 function kiClick(t,strong){
@@ -349,8 +353,8 @@ function kiStart(){
   const dots=[...pad.querySelectorAll('.dots i')];
   for(let i=0;i<4+n;i++)setTimeout(()=>{if(!kiRec)return;dots.forEach((d,k)=>d.classList.toggle('on',k===i%4));if(i>=4)kiPadText('KLOPFEN','Takt '+(Math.floor(i/4))+' von '+kiN+' · Finger, Taste oder Pedal');},Math.max(0,t0+i*beat-performance.now()));
   setTimeout(()=>{if(kiRec){pad.classList.add('rec');kiPadText('JETZT','Finger, Taste oder Pedal');}},Math.max(0,start-performance.now()-beat/2));
-  setTimeout(()=>{kiRec=null;pad.classList.remove('rec','run');paintTap();
-    const c=kiTaps.filter(x=>x).length;kiMsg(c?c+' Schläge aufgenommen. Jetzt erzeugen.':'Nichts aufgenommen.',c?'ok':'bad');},start+n*beat+beat/4-performance.now());
+  setTimeout(()=>{kiRec=null;pad.classList.remove('rec','run');pad.classList.add('done');kiLock=performance.now()+Math.max(1500,2*beat);
+    const c=kiTaps.filter(x=>x).length;kiPadText('FERTIG',c?c+' Schläge aufgenommen':'Nichts aufgenommen');paintTap();kiUnlock();kiMsg(c?c+' Schläge aufgenommen. Jetzt erzeugen.':'Nichts aufgenommen.',c?'ok':'bad');},start+n*beat+beat/4-performance.now());
 }
 function kiTap(ts){
   if(!kiRec)return;
@@ -359,7 +363,7 @@ function kiTap(ts){
   if(s>=-1&&s<=kiRec.n){const i=(s+kiRec.n)%kiRec.n;kiTaps[i]=true;const c=$('kiGrid').children[i];if(c)c.classList.add('on');const p=$('kiPad');p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),80);}
 }
 async function kiGen(){
-  if(kiBusy)return;
+  if(kiBusy)return;kiLock=0;
   const taps=kiTaps.map((on,i)=>on?i:-1).filter(i=>i>=0);
   if(!taps.length){kiMsg('Erst einen Rhythmus vorgeben: einklopfen oder Kästchen antippen.','bad');return;}
   kiBusy=true;$('kiGen').disabled=true;
@@ -369,9 +373,11 @@ async function kiGen(){
     const ok=$('kiTidy').checked,list=[];
     for(let r=0;r<3&&list.length<4;r++)list.push(...(await kiCall('dec',mod,{zs:[z,z,JDKi.near(z,1-.15*temp),JDKi.near(z,1-.35*temp)],temp},kiMsg)).map(h=>ok?JDKi.tidy(h,n,{keep:taps,kick1:true}):h).filter(h=>h.length>=6*n&&Array.from({length:n},(_,b)=>h.some(x=>x[0]>>4===b)).every(x=>x)));
     list.length=Math.min(4,list.length);if(!list.length)throw new Error('Das Modell hat zu wenige Schläge geliefert. Versuch es mit mehr Freiheit oder einem volleren Rhythmus');
-    kiCands=list.map((h,i)=>{const g=kiGroove(JDKi.toBars(h,n,null,true),'Vorschlag '+(i+1));g.taps=taps;g.kind='Geklopft';return g;});
+    /* Nummer 1 bleibt, wie das Modell sie spielt; die übrigen bringen weitere Instrumente ins Spiel */
+    const KIND=[['',''],['offen','offene Hi-Hat'],['ride','Ride'],['toms','Toms']];
+    kiCands=KIND.map(([k,t],i)=>{const src=list[i%list.length],h=k?JDKi.colour(src,n,k,taps):src,g=kiGroove(JDKi.toBars(h,n,null,true),(i+1)+(t?' · '+t:' · wie vom Modell'));g.taps=taps;g.kind='Geklopft';return g;});
     kiShow=kiCands[0];kiSwap(kiCands[0]);if(!run)startRun();
-    kiMsg(kiCands.length+(kiCands.length===1?' Vorschlag':' Vorschläge')+' in '+Math.round(performance.now()-t)+' ms. Nummer 1 läuft.','ok');setTimeout(paintTap,160);
+    kiMsg('4 Vorschläge in '+Math.round(performance.now()-t)+' ms. Nummer 1 läuft.','ok');setTimeout(paintTap,160);
   }catch(e){kiMsg('Das hat nicht geklappt: '+(e&&e.message||e)+'.'+kiNet(),'bad');}
   kiBusy=false;$('kiGen').disabled=false;
 }

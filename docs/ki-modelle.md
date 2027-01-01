@@ -96,3 +96,16 @@ Aufbau: Netz aus den veröffentlichten Gewichten nachgebaut, je ein Viertel im V
 
 Ausführlich mit Quellen: [Magenta: was die Modelle noch können](recherche/magenta-modelle-moeglichkeiten.md) und [Modelle außerhalb von Google](recherche/modelle-ausserhalb-google.md).
 Beide entstanden vor dem LTA-Versuch; bei Widersprüchen gilt dieses Dokument.
+
+## Nachtrag: Welche Instrumente tap2drum spielt
+
+Gemessen am 1. Januar 2027 mit dem echten Zwei-Takt-Modell, 24 Vorgaben aus Bassdrum und Snare echter Grooves, je 3 Ausgaben pro Freiheit. Anteil der Grooves, in denen das Instrument mindestens einmal vorkommt:
+
+| | echte Aufnahmen | Freiheit 0,25 | 0,6 | 1,1 |
+|---|---|---|---|---|
+| offene Hi-Hat | 25 % | 0 % | 1 % | 24 % |
+| Ride | 25 % | 6 % | 14 % | 26 % |
+| Crash | 17 % | 0 % | 4 % | 13 % |
+| hohes Tom | 13 % | 0 % | 3 % | 18 % |
+
+Das Modell liefert Seltenes also fast nur bei hoher Freiheit und dann meist so leise, dass das alte Aufräumen es strich (hohes Tom bei 1,1: 18 % vor, 6 % nach dem Aufräumen). Seit Stand 48 hebt `tidy` solche Schläge an passenden Stellen an, und `colour` in `ki-logik.js` baut drei der vier Vorschläge mit festen Regeln um (offene Hi-Hat, Ride, Toms). Googles Speicher war dabei aus der Entwicklungsumgebung erreichbar.

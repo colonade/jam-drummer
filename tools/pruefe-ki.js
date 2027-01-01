@@ -9,6 +9,13 @@ const idx=JSON.parse(fs.readFileSync(path.join(dir,'index.json'))),files={};
 for(const e of idx.grooves){const f=files[e[1]]=files[e[1]]||JSON.parse(fs.readFileSync(path.join(dir,e[1]+'.json'))),bars=f[e[0]].slice(0,4).map(b=>b.map((x,i)=>i%3?x:x/idx.res));
   const h=K.fromBars(bars,1),h2=K.fromBars(K.toBars(h,bars.length,null,true),1);ok(h.every(x=>x[3]>=-.5&&x[3]<=.5&&x[0]>=0&&x[0]<bars.length*16),'Wertebereich '+e[0]);
   ok(Math.abs(h.length-h2.length)<=3&&K.dist(h,h2)<.12,'Hin- und Rückweg '+e[0]+' '+h.length+'/'+h2.length);}
+/* Instrumentierung: Seltenes wird hörbar, jede Fassung bringt ihr Instrument, Bassdrum und Raster bleiben */
+{const base=n=>Array.from({length:n*8},(_,i)=>[i*2,2,70,0]).concat(...Array.from({length:n*2},(_,i)=>[[i*8,0,100,0],[i*8+4,1,100,0]]));
+ for(const n of[2,4])for(let k=0;k<50;k++){const b=base(n),taps=b.filter(()=>rnd()<.3).map(x=>x[0]);
+  for(const [kind,c] of[['offen',[3]],['ride',[8]],['toms',[4,5,6]]]){const h=K.colour(b,n,kind,taps,rnd),t=kind+' '+n;
+   ok(h.some(x=>c.includes(x[1])),'Instrument fehlt: '+t);ok(h.every(x=>x[0]>=0&&x[0]<n*16&&x[2]>=1&&x[2]<=127),'Raster '+t);
+   ok(b.filter(x=>x[1]===0).every(x=>h.some(y=>y[0]===x[0]&&y[1]===0)),'Bassdrum bleibt '+t);ok(new Set(h.map(x=>x[0]*9+x[1])).size===h.length,'doppelt '+t);}}
+ const q=K.tidy([[0,0,90,0],[4,5,5,0],[8,7,4,0],[3,7,4,0],[6,2,5,0]],2,{});ok(q.some(x=>x[1]===5&&x[2]===80)&&q.some(x=>x[1]===7&&x[0]===8)&&!q.some(x=>x[0]===3||x[1]===2),'leise Toms und Crash an der richtigen Stelle werden hörbar');}
 /* Mischen und Überblenden */
 const v=()=>Array.from({length:256},()=>rnd()*2-1),a=v(),b=v();
 ok(K.slerp(a,b,0).every((x,i)=>near(x,a[i],1e-9))&&K.slerp(a,b,1).every((x,i)=>near(x,b[i],1e-9)),'Überblenden trifft beide Enden');

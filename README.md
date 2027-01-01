@@ -132,7 +132,7 @@ Fünf kleine Modelle rechnen im Browser, ohne Server. Der Drummer wartet nie auf
 
 | Funktion | Wo | Modell |
 |---|---|---|
-| Rhythmus klopfen, vier Vorschläge | Klopfen | `tap2drum_2bar`, `tap2drum_4bar` |
+| Rhythmus klopfen, vier Vorschläge: einer wie vom Modell, je einer mit offener Hi-Hat, Ride und Toms | Klopfen | `tap2drum_2bar`, `tap2drum_4bar` |
 | Mitspielen: der Drummer folgt dem geklopften oder über Mikrofon gehörten Rhythmus | Klopfen, Pedal | `tap2drum_2bar` |
 | Zwei bis vier Grooves mischen, luftiger oder dichter | Klopfen | `groovae_4bar` |
 | Ähnlicher Groove (Taste ≈) | Bühne, Pedal | `groovae_4bar` |

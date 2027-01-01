@@ -41,13 +41,37 @@ function toBars(hits,n,map,loop){
     .sort((a,b)=>a[0]-b[0]).forEach(([p,d,v])=>{const b=Math.min(n-1,Math.floor(p/384));bars[b].push(p-b*384,d,v);});
   return bars;
 }
+/* Seltene Instrumente (offene Hi-Hat, Toms, Crash) schlägt das Modell fast immer so leise vor, dass sie beim Aufräumen herausfielen.
+   An einer Stelle, an die sie gehören, werden sie stattdessen hörbar gemacht. */
+const FLOOR={3:72,4:80,5:80,6:80,7:92};
+function rescue(x){const [s,c,v,o]=x;return v>=3&&v<FLOOR[c]&&(c===7?s%8===0:c===3?s%2===0:true)?[s,c,FLOOR[c],o]:x;}
 /* Aufräumen nach dem Modell. o.keep = Schritte der Vorgabe: Schnelle Snare-Schläge in den letzten drei Sechzehnteln bleiben nur, wenn sie
    vorgegeben waren; o.kick1 = Bassdrum auf der ersten Eins sicherstellen; kaum hörbare Schläge fallen weg. */
 function tidy(hits,n,o){
   o=o||{};const keep=new Set(o.keep||[]),end=n*16;
-  let h=hits.filter(x=>x[2]>=(o.min===undefined?10:o.min)&&!(x[1]===1&&x[0]>=end-3&&!keep.has(x[0])));
+  let h=hits.map(rescue).filter(x=>x[2]>=(o.min===undefined?10:o.min)&&!(x[1]===1&&x[0]>=end-3&&!keep.has(x[0])));
   if(o.kick1&&!h.some(x=>x[1]===0&&x[0]===0)){const k=h.filter(x=>x[1]===0).map(x=>x[2]).sort((a,b)=>a-b);h=[[0,0,k.length?k[k.length>>1]:96,0],...h];}
   return h;
+}
+/* Instrumentierung: Das Modell bleibt meist bei Bassdrum, Snare und geschlossener Hi-Hat. Diese drei Fassungen behalten seinen Rhythmus und
+   verteilen ihn anders: 'offen' öffnet die Hi-Hat einmal je Takt, 'ride' spielt das Becken auf dem Ride, 'toms' endet mit einem Lauf über die Toms.
+   Was das Modell davon schon selbst spielt, bleibt, wie es ist. taps = vorgegebene Schritte */
+function colour(hits,n,kind,taps,rnd){
+  rnd=rnd||Math.random;const cnt=c=>hits.filter(x=>c.includes(x[1])).length,at=(s,c)=>hits.some(x=>x[0]===s&&x[1]===c);let h=hits;
+  if(kind==='offen'&&cnt([3])<n){
+    for(let b=0;b<n;b++){if(hits.some(x=>x[1]===3&&x[0]>>4===b))continue;
+      const all=[14,6,10,2].map(s=>s+b*16),on=all.filter(s=>at(s,2)),s=(on.length?on:all)[rnd()<.6?0:Math.min(1,(on.length||4)-1)];
+      h=h.filter(x=>!(x[0]===s&&(x[1]===2||x[1]===8))).concat([[s,3,84,0]]);}
+  }else if(kind==='ride'&&cnt([8])<6*n){
+    const loud=cnt([2])>=4*n?h:h.concat(Array.from({length:n*8},(_,i)=>[i*2,2,i%2?62:80,0]).filter(x=>!at(x[0],2)));    // zu dünn für ein Ride: Achtel ergänzen
+    h=loud.filter(x=>x[1]!==3).flatMap(x=>x[1]!==2?[x]:x[0]%8===4?[[x[0],8,Math.max(x[2],70),x[3]],[x[0],2,55,x[3]]]:[[x[0],8,Math.max(x[2],58),x[3]]]);
+  }else if(kind==='toms'&&cnt([4,5,6])<3){
+    const run=(e,len)=>{const keep=new Set(taps||[]);let st=[];for(let s=e-len;s<e;s++)if(keep.has(s)||s%2===0||s===e-1)st.push(s);
+      h=h.filter(x=>!(x[0]>=e-len&&x[0]<e&&(x[1]===2||x[1]===3||x[1]===8||x[1]===1)));
+      st.forEach((s,i)=>h=h.concat([[s,6-Math.min(2,Math.floor(3*i/st.length)),Math.round(82+22*i/Math.max(1,st.length-1)),0]]));};
+    run(n*16,6);if(n>2){run(n*8,2);if(!at(0,7))h=h.filter(x=>!(x[0]===0&&x[1]===2)).concat([[0,7,100,0]]);}
+  }
+  return dedupe(h);
 }
 /* Das Gerüst einer Vorlage (kräftige Bassdrum und Snare auf den Zählzeiten) bleibt in jeder Variante stehen */
 function backbone(src,hits){
@@ -125,5 +149,5 @@ function makeOnset(sr,opt){
         hold.push(h);if(hold.length>9)hold.shift();}}},
     level:()=>lvl,pos:()=>pos};
 }
-return{PITCH,VOICES,CLS,GV,dedupe,fromBars,fromSteps,voiceMap,namesOfBars,namesOfSteps,toBars,tidy,backbone,dist,pickNear,norm,slerp,mix,near,direction,add,corners,feelTable,applyFeel,fillScore,commonShift,tapsFrom,makeOnset};
+return{PITCH,VOICES,CLS,GV,dedupe,fromBars,fromSteps,voiceMap,namesOfBars,namesOfSteps,toBars,tidy,colour,backbone,dist,pickNear,norm,slerp,mix,near,direction,add,corners,feelTable,applyFeel,fillScore,commonShift,tapsFrom,makeOnset};
 });
