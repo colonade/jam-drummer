@@ -80,6 +80,8 @@ Die App reagiert auf Tastendrücke. Als Fußpedal eignet sich deshalb ein Blueto
 
 Die Belegung für eine Taste folgt dem BeatBuddy-Pedal: Tippen startet und spielt danach einen Fill; ein zweiter Tipp innerhalb von gut einer halben Sekunde macht daraus den Schluss, ein Tipp während des vorgemerkten Schlusses nimmt ihn zurück. Halten spielt einen Übergang, der Takt für Takt weiterläuft, solange die Taste gehalten wird; nach dem Loslassen wechselt der Teil auf der nächsten Eins. Beide Funktionen lassen sich auch einzeln auf andere Tasten legen.
 
+Liegt Break auf Halten, beginnt er mit dem nächsten Takt und läuft, solange man hält; nach dem Loslassen kommt der Groove auf der nächsten Eins zurück. Wer vor dem nächsten Takt loslässt, nimmt den Break zurück. Auf Tippen oder Doppeltippen schaltet Break an und aus.
+
 Hat eine Taste eine Halte-Funktion, löst das Tippen erst beim Loslassen aus.
 
 Unter Android wiederholt das System eine gehaltene Taste alle 50 ms, teils ohne sie als Wiederholung zu kennzeichnen. Die App wertet Drücken ohne Loslassen dazwischen deshalb als ein Halten.

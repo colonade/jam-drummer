@@ -614,7 +614,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='1.1.2027, Stand 45';
+const VERSION='1.1.2027, Stand 46';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -959,7 +959,7 @@ function tick(){
   const early=S.tri?Math.max(0,(2-3*swingA())*stepDur()):0;          // flacher Shuffle zieht Noten vor
   while(run&&nextT<now+120+early){
     if(step===0&&ending===2){hit('kick',118,nextT);hit('crash',122,nextT);const t=nextT;stopRun();later(()=>flash('Schluss'),t);return;}
-    if(step===0){startBar();kiBarAt(nextT);}
+    if(step===0){startBar();barT=nextT;kiBarAt(nextT);}
     const inFill=pend&&pend.from!==null&&fill&&step>=pend.from,hits=inFill?fill[step]||[]:bar[step];
     const t=nextT+swingOff(step)+((TIMING[cfg.human]||TIMING.light)[2]?drift:0);
     const T=TIMING[cfg.human]||TIMING.light,late16=S.spb===4&&step%2?4:0;
@@ -1055,6 +1055,28 @@ function setMode(m){
   modeNext=to===mode?null:to;
   flash(to==='play'?'Weiter':m==='break'?'Break':'Pause');paint();
 }
+/* Break, solange das Pedal gehalten wird: Er beginnt auf der nächsten Eins nach dem Tritt. Dass es ein Halten ist, steht erst nach einer knappen
+   halben Sekunde fest; lag die Eins dazwischen, setzt der Break sofort ein. Nach dem Loslassen kommt der Groove auf der nächsten Eins zurück;
+   ist der Break beim Loslassen noch nicht dran, entfällt er. */
+let brkHeld=false,barT=0;
+function brkStart(){
+  if(!run)return;
+  if(barNo<0){setMode('break');return;}                           // meldet nur, dass es noch nicht geht
+  brkHeld=true;
+  if(mode==='break')modeNext=null;
+  else if(step>0&&barT>performance.now()-JDPedal.HOLD){mode='break';modeNext=null;if(pend&&pend.auto){pend=null;fill=null;}bar=kiBar(makeBar(),false);}
+  else modeNext='break';
+  flash('Break');paint();
+}
+function brkEnd(){
+  if(!brkHeld)return;brkHeld=false;
+  if(mode==='break'){
+    if(step>0&&barT>performance.now()-150){mode='play';modeNext=null;crashNext=false;bar=kiBar(makeBar(),false);}   // auf der Eins losgelassen: dieser Takt zählt schon
+    else modeNext='play';
+    flash('Weiter');}
+  else if(modeNext==='break'){modeNext=null;flash('Zurückgenommen');}
+  paint();
+}
 function setFeel(f){
   if(S.steps!==16||S.real){flash(S.real?'Nicht bei echten Grooves':'Nur im 4/4-Raster');return;}
   const cur=feelNext!==null?feelNext:feel,to=cur===f?'normal':f;
@@ -1063,7 +1085,7 @@ function setFeel(f){
 }
 function accent(){if(cfg.audio)initAudio();const t=performance.now()+5;hit('crash',122,t);hit('kick',112,t);flash('Akzent');}
 function stopRun(){
-  run=false;clockRun(false);kiStopRun();transHeld=false;pend=null;fill=null;ending=0;mode='play';modeNext=null;feelNext=null;jamOff=0;
+  run=false;clockRun(false);kiStopRun();transHeld=brkHeld=false;pend=null;fill=null;ending=0;mode='play';modeNext=null;feelNext=null;jamOff=0;
   if(pendingStyle){
     if(pendingB!==null){cfg.styleB=pendingB;pendingB=null;}
     const k=pendingStyle,fn=pendingFn;pendingStyle=null;pendingFn=null;
@@ -1116,7 +1138,7 @@ function paint(){
     else if(pend&&pend.kind==='fill'){arm='to'+part;txt=pend.auto?'Fill':'Gleich: Fill';}
     else if(pendingStyle){arm='to'+part;txt='Gleich: '+(pendingStyle==='gmd'&&gNextName||STYLES[pendingStyle].name);}
     else if(feelNext!==null){arm='to'+part;txt='Gleich: '+(feelNext==='normal'?'normal':feelNext==='half'?'Halftime':'Doubletime');}
-    else if(mode==='break')txt='Break';
+    else if(mode==='break')txt=brkHeld?'Break – loslassen: weiter auf der Eins':'Break';
     else if(mode==='pause')txt='Pause – Takt läuft weiter';
     else if(!out&&!cfg.audio)txt='Kein Ton – MIDI nicht verbunden';
   }else txt=cfg.pedalOk?'Bereit':'Bereit. Start mit dem Pedal, der Leertaste oder der Taste unten.';
@@ -1266,7 +1288,7 @@ function transStart(){
   transHeld=!!(pend&&pend.kind==='part');paint();
 }
 function transEnd(){if(transHeld){transHeld=false;paint();}}
-const UP={trans:transEnd};                                          // Halte-Funktionen, die auch das Loslassen brauchen
+const UP={trans:transEnd,break:brkEnd};                                          // Halte-Funktionen, die auch das Loslassen brauchen
 
 let view='play';
 /* Gestapelte Ansicht (Hochformat, schmales Fenster): beim Spielen die Kopfzeile aus dem Bild schieben, damit Bühne und Tasten ganz zu sehen sind */
@@ -1445,7 +1467,7 @@ function paintSlots(){
     [['tap','Tippen'],['hold',!D?'Halten':cfg.pedal.tap[i]==='bb'?'Dreimal tippen':'Doppeltippen']].forEach(([w,lab])=>{
       const f=document.createElement('label');f.className='fld';f.textContent=lab;
       const s=document.createElement('select');
-      for(const a in ACT){const o=document.createElement('option');o.value=a;o.textContent=D&&a==='trans'?'Übergang bis zum nächsten Tritt (dann Teil wechseln)':ACT[a];s.appendChild(o);}
+      for(const a in ACT){const o=document.createElement('option');o.value=a;o.textContent=D&&a==='trans'?'Übergang bis zum nächsten Tritt (dann Teil wechseln)':!D&&w==='hold'&&a==='break'?BRK_HOLD:ACT[a];s.appendChild(o);}
       s.value=cfg.pedal[w][i];s.addEventListener('change',()=>{cfg.pedal[w][i]=s.value;save();paintSlots();});
       f.appendChild(s);s2.appendChild(f);});
     r.appendChild(n);r.appendChild(k);r.appendChild(l);r.appendChild(s2);box.appendChild(r);
@@ -1453,18 +1475,19 @@ function paintSlots(){
 }
 document.querySelectorAll('[data-lay]').forEach(b=>b.addEventListener('click',()=>{const L=LAYOUTS[b.dataset.lay];cfg.pedal.tap=[...L.tap];cfg.pedal.hold=[...L.hold];save();paintSlots();$('pedalMsg').textContent=b.dataset.lay==='1'?'Belegung für eine Taste gesetzt: tippen = Start oder Fill, zweimal schnell = Schluss, '+(cfg.pedal.dbl?'dreimal schnell = Übergang, noch ein Tritt':'halten = Übergang, loslassen')+' = Teil wechseln.':'Belegung für '+b.dataset.lay+' Tasten gesetzt.';$('pedalMsg').className='msg ok';}));
 document.querySelectorAll('[data-dbl]').forEach(b=>b.addEventListener('click',()=>{dropHeld();cfg.pedal.dbl=b.dataset.dbl==='1';save();paintSlots();}));
+const BRK_HOLD='Break, solange gehalten';
 function pedalSeen(slot,how,a){
   if(!cfg.pedalOk){cfg.pedalOk=true;save();midiState();}
-  const m=$('pedalMsg');m.textContent='Erkannt: Taste '+(slot+1)+' '+how+' → '+(ACT[a]||'nichts');m.className='msg ok';
+  const m=$('pedalMsg');m.textContent='Erkannt: Taste '+(slot+1)+' '+how+' → '+(how==='gehalten'&&a==='break'?BRK_HOLD:ACT[a]||'nichts');m.className='msg ok';
 }
 addEventListener('change',e=>{const t=e.target;if(t&&(t.tagName==='SELECT'||t.type==='number')&&t.blur)t.blur();});
-const dropHeld=()=>{for(const k in held){clearTimeout(held[k].timer);delete held[k];}ser.drop();dbl.drop();transEnd();};
+const dropHeld=()=>{for(const k in held){clearTimeout(held[k].timer);delete held[k];}ser.drop();dbl.drop();transEnd();brkEnd();};
 addEventListener('blur',dropHeld);                                // verlorenes Loslassen darf keine Halte-Funktion auslösen
 document.addEventListener('visibilitychange',dropHeld);
 /* Halte-Funktionen: Drei Wege führen dorthin. Echtes Halten läuft über held; Serien kurzer Tritte (in der Pedal-Prüfung angelernt) fasst
    serie() zusammen; mit der Einstellung „Doppeltippen" übernimmt doppel(). Ausgeführt wird im Bereich „Pedal" nichts. */
 const pTap=slot=>{const a=cfg.pedal.tap[slot];pedalSeen(slot,'getippt',a);if(!pedalTest())doAct(a);};
-const pHold=(slot,how)=>{const a=cfg.pedal.hold[slot];pedalSeen(slot,how,a);if(!pedalTest())doAct(a);};
+const pHold=(slot,how)=>{const a=cfg.pedal.hold[slot];pedalSeen(slot,how,a);if(pedalTest())return;if(how==='gehalten'&&a==='break')brkStart();else doAct(a);};
 const pRelease=slot=>{const up=UP[cfg.pedal.hold[slot]];if(up)up();};
 const dbl=JDPedal.doppel({has:slot=>!!cfg.pedal.hold[slot],instant:slot=>cfg.pedal.tap[slot]==='bb',tap:pTap,
   second:slot=>pHold(slot,cfg.pedal.tap[slot]==='bb'?'dreimal getippt':'doppelt getippt'),
