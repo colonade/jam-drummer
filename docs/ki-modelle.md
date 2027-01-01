@@ -62,7 +62,7 @@ Aufbau: Netz aus den veröffentlichten Gewichten nachgebaut, je ein Viertel im V
 - Würfeln statt Schwelle bringt Abwechslung, aber bei den eigenen Basslinien auch fast leere Takte.
 - Rechenzeit ohne Zwischenspeicher: rund 8 ms je Sechzehntel auf einem Server mit zwei Kernen, höchstens 25 ms. Im Browser ungemessen.
 
-**Folgerung:** Als Begleiter, der auf Änderungen eingeht, nicht besser als das vorhandene „Mitspielen“, das alle zwei Takte neu rechnet. Denkbar wäre der Einsatz als schneller Groove-Finder (ein Takt zuhören, dann spielen). Dafür bräuchte es eine Lizenz vom Autor Behzad Haki. Eine Anfrage wurde bisher nicht gestellt.
+**Folgerung:** Als Begleiter, der auf Änderungen eingeht, nicht besser als das vorhandene „Mitspielen“, das alle zwei Takte neu rechnet. Denkbar wäre der Einsatz als schneller Groove-Finder (ein Takt zuhören, dann spielen). Dafür bräuchte es eine Lizenz vom Autor Behzad Haki. Angefragt am 1.1.2027, Antwort steht aus.
 
 ## 3. Lizenzregeln für dieses Repo
 
