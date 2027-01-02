@@ -71,4 +71,7 @@ ok(near(K.corners(.3,.7,[1,1,1,1]).reduce((x,y)=>x+y,0),1,1e-9)&&K.corners(0,1,[
   const d=144,bars=[0,1,2,3].map(b=>({t:b*16*d,d}));ok(K.beatFit([0,577,1154],bars)===null,'zu wenige Viertel');
   ok(K.beatFit(Array.from({length:16},(_,i)=>i*577+(i*211)%577),bars)===null,'ungleichmäßige Töne');
   console.log('Verzögerung aus Vierteln: auf '+worst+' ms genau');}
+/* Jede Programmdatei trägt die Nummer der Fassung, sonst mischen sich nach einem Update alte und neue Dateien */
+{const h=require('fs').readFileSync(require('path').join(__dirname,'../index.html'),'utf8'),v=h.match(/VERSION='[^']*Stand (\d+)'/)[1],l=[...h.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]);
+  l.forEach(u=>ok(u.endsWith('?v='+v),'Nummer der Fassung fehlt: '+u+' (Stand '+v+')'));}
 console.log(bad?bad+' Fehler bei '+n+' Prüfungen':'In Ordnung: '+n+' Prüfungen');process.exit(bad?1:0);

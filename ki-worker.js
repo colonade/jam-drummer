@@ -41,7 +41,7 @@ async function stemWeights(say){
 }
 function stemNet(say){
   if(live.stem)return live.stem;
-  const p=(async()=>{say('Lade Bibliothek …');loadTf();if(typeof JDStem==='undefined')importScripts('stem-logik.js');await tf.ready();return JDStem.net(tf,await stemWeights(say));})();
+  const p=(async()=>{say('Lade Bibliothek …');loadTf();if(typeof JDStem==='undefined')importScripts('stem-logik.js'+self.location.search);await tf.ready();return JDStem.net(tf,await stemWeights(say));})();
   live.stem=p;p.catch(()=>{delete live.stem;});return p;
 }
 const PITCH=[36,38,42,46,45,48,50,49,51],CLASS={};PITCH.forEach((p,c)=>{CLASS[p]=c;});

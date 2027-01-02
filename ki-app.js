@@ -11,7 +11,7 @@ const K4=64,KI_WANT=[0,.15,.28,.42];
 let kiW=null,kiSeq=0,kiErr='',kiErrT=-1e9;const kiOpen=new Map();
 function kiCall(op,model,args,say){
   if(!kiW){
-    kiW=new Worker('ki-worker.js');
+    kiW=new Worker('ki-worker.js?v='+VERSION.replace(/\D+/g,''));
     kiW.onmessage=e=>{const d=e.data,p=kiOpen.get(d.id);if(!p)return;if(d.say!==undefined){if(p.say)p.say(d.say);return;}kiOpen.delete(d.id);'err' in d?p.no(new Error(d.err)):p.ok(d.ok);};
     kiW.onerror=e=>{const w=new Error('Der Rechen-Prozess ist abgebrochen'+(e.message?': '+e.message:''));kiOpen.forEach(p=>p.no(w));kiOpen.clear();try{kiW.terminate();}catch(x){}kiW=null;};
   }
@@ -69,7 +69,7 @@ function kiPrep(){
   if(cfg.wander&&barNo%4<2&&(barNo>>2)%2===0&&kiFits(part))kiWanPrep((barNo>>2)+1);
   if(cfg.kiFill&&!kiFol.on&&kiFits(part))kiFillPrep();
 }
-function kiStopRun(){kiMorph=null;kiLog.length=0;kiFol.base=null;kiFol.pos=[];kiFol.own=[];if(kiFol.raw)kiFol.raw=[];if(kiFol.tap)kiFol.tap={a:[],bars:[]};}
+function kiStopRun(){kiMorph=null;kiLog.length=0;kiFol.base=null;kiFol.pos=[];kiFol.own=[];if(kiFol.raw)kiFol.raw=[];if(kiFol.want||kiFol.tap){kiFol.want=false;kiFol.tap=null;kiFol.st='hört zu';tapLabel();folMsg('Messung abgebrochen, weil der Drummer gestoppt wurde.');}}
 
 /* ---------- Gefühl: das Modell setzt Timing und Anschlag, die Schläge bleiben die der Engine ---------- */
 const kiHum=new Map();
@@ -208,30 +208,33 @@ function kiMicOnset(t,l){
   if(!kiFol.on||!run)return;
   if(kiFol.raw){kiFol.raw.push([t,l]);return;}
   if(kiFol.fit){if(JDKi.isEcho(t,l,kiFol.own,kiFol.fit)){kiFol.self++;return;}t-=kiFol.fit.lag;}
-  else{if(kiFol.tap)kiFol.tap.a.push(t-kiOutLag());t-=cfg.micLag;}
+  else{if(kiFol.tap){kiFol.tap.a.push(t-kiOutLag());tapLabel('Viertel: '+kiFol.tap.a.length+(kiFol.tap.a.length===1?' Ton':' Töne'),true);}t-=cfg.micLag;}
   kiOnset(t);
 }
 /* Ohne mitgehörtes Schlagzeug (Audio-Interface) ist die Verzögerung so nicht zu messen. Dafür spielt man vier Takte lang Viertel mit. */
-function kiTapGo(){kiFol.want=false;kiFol.tap={a:[],bars:[]};kiFol.g=null;kiFol.last=null;kiFol.st='spiel Viertel';folStage();flash('Viertel mitspielen');
+function kiTapGo(){kiFol.want=false;kiFol.tap={a:[],bars:[]};kiFol.g=null;kiFol.last=null;kiFol.st='spiel Viertel';folStage();tapLabel('Jetzt Viertel spielen',true);flash('Viertel mitspielen');
   folMsg('Spiel jetzt auf jede Zählzeit einen kurzen Ton, genau mit dem Schlagzeug, bis hier das Ergebnis steht (rund vier Takte).');}
 function kiTapEnd(p){
   if(!kiFol.on||!run||kiFol.tap!==p)return;
   const f=JDKi.beatFit(p.a,p.bars);kiFol.tap=null;kiFol.base=null;kiFol.pos=[];kiFol.st='hört zu';
-  if(f&&f.lag<=400){cfg.micLag=Math.max(0,f.lag);$('micLag').value=cfg.micLag;save();folPaint();flash('Verzögerung: '+cfg.micLag+' ms');folMsg('Gemessen: Deine Töne kommen '+cfg.micLag+' ms später an ('+f.n+' von '+f.of+' Tönen passen zusammen). Das wird ab jetzt ausgeglichen. Spiel einfach weiter.','ok');}
-  else{folStage();flash('Messung ungenau');folMsg(p.a.length<6?'Nur '+p.a.length+' Töne gehört, das reicht nicht. Stell die Empfindlichkeit höher und miss noch einmal.':'Die Töne lagen zu ungleichmäßig. Miss noch einmal und spiel nur auf die vier Zählzeiten.','bad');}
+  if(f&&f.lag<=400){cfg.micLag=Math.max(0,f.lag);$('micLag').value=cfg.micLag;save();folPaint();flash('Verzögerung: '+cfg.micLag+' ms');tapLabel(cfg.micLag+' ms gemessen');folMsg('Gemessen: Deine Töne kommen '+cfg.micLag+' ms später an ('+f.n+' von '+f.of+' Tönen passen zusammen). Das wird ab jetzt ausgeglichen. Spiel einfach weiter.','ok');}
+  else{folStage();flash('Messung ungenau');tapLabel(p.a.length<6?'Zu wenig gehört':'Zu ungleichmäßig');folMsg(p.a.length<6?'Nur '+p.a.length+' Töne gehört, das reicht nicht. Stell die Empfindlichkeit höher und miss noch einmal.':'Die Töne lagen zu ungleichmäßig. Miss noch einmal und spiel nur auf die vier Zählzeiten.','bad');}
 }
-function kiTapStart(){
-  if(kiFol.tap||kiFol.want)return;
-  if(kiFol.on&&kiFol.fit){folMsg('Das Mikrofon hört das Schlagzeug, die Verzögerung ist damit schon gemessen ('+Math.round(kiFol.fit.lag)+' ms). Spielst du über ein Interface, schalte Mitspielen aus und wieder ein und warte zwei Takte.');return;}
-  if(kiFol.on&&!kiFol.raw&&run){kiTapGo();return;}
-  kiFol.want=true;if(!kiFol.on)kiFollowToggle().then(()=>{if(!kiFol.on)kiFol.want=false;});else if(!run)startRun();
+/* Der Knopf startet die Messung jedes Mal von vorn und zeigt selbst, was gerade dran ist */
+async function kiTapStart(){
+  if(S.steps!==16){folMsg('Mitspielen geht nur im 4/4-Raster. Wähle einen anderen Stil.','bad');tapLabel('Nur im 4/4-Raster');return;}
+  if(!kiFol.on){tapLabel('Öffne den Eingang …');folMsg('Öffne den Eingang. Fragt der Browser nach dem Mikrofon, erlaube es.');await kiFollowToggle();if(!kiFol.on){tapLabel('Eingang geht nicht auf');return;}}
+  Object.assign(kiFol,{want:true,tap:null,raw:[],fit:null,g:null,last:null,base:null,pos:[],self:0,st:'nicht spielen'});if(!run)startRun();
+  folStage();flash('Nicht spielen');tapLabel('Jetzt nicht spielen …',true);folMsg('Spiel gerade nichts, rund drei Takte lang. Danach sagt der Knopf, wann du Viertel mitspielst.');
 }
+let tapT=0;
+function tapLabel(t,keep){const b=$('micTap');clearTimeout(tapT);b.textContent=t||'Verzögerung messen';b.classList.toggle('pri',!!keep);if(t&&!keep)tapT=setTimeout(tapLabel,6000);}
 function kiCalib(){
   if(!kiFol.on||!run||!kiFol.raw)return;
   const raw=kiFol.raw,f=JDKi.echoFit(raw,kiFol.own,60000/cfg.bpm);kiFol.raw=null;kiFol.fit=f;kiFol.self=0;kiFol.pos=[];kiFol.st='hört zu';folStage();flash('Jetzt dazuspielen');
   folMsg(f?'Eingemessen: Das Schlagzeug kommt '+Math.round(f.lag)+' ms später im Mikrofon an und wird ausgeblendet. Jetzt dazuspielen.':
     raw.length<4?'Das Mikrofon hört das Schlagzeug kaum, es muss nichts ausgeblendet werden. Jetzt dazuspielen.'+(cfg.micLag?'':' Landen deine Töne daneben, tippe einmal auf „Verzögerung messen“.'):'Das Schlagzeug ließ sich im Mikrofon nicht sicher erkennen. Hast du schon mitgespielt? Dann schalte Mitspielen aus und wieder ein und warte zwei Takte.',f||raw.length<4?'ok':'bad');
-  if(kiFol.want){if(f)kiFol.want=false;else kiTapGo();}
+  if(kiFol.want){if(f){kiFol.want=false;tapLabel('Schlagzeug gehört: '+Math.round(f.lag)+' ms');folMsg('Der Eingang hört das Schlagzeug, '+Math.round(f.lag)+' ms verspätet. Das ist jetzt ausgeglichen, du musst nichts weiter messen. Hast du eben doch gespielt? Dann tippe noch einmal und warte.','ok');}else kiTapGo();}
 }
 async function kiListen(n){
   if(!kiFol.on||!run||kiFol.tap)return;
@@ -259,7 +262,7 @@ function folBuild(){
 }
 const folMsg=(t,c)=>{const m=$('folMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');};
 async function kiFollowToggle(){
-  if(kiFol.on){kiFol.on=false;kiFol.tap=null;kiFol.want=false;kiFol.g=null;kiFol.last=null;kiMicStop();folPaint();folMsg('Aus. Der Drummer spielt wieder seinen Groove.');flash('Mitspielen aus');return;}
+  if(kiFol.on){tapLabel();kiFol.on=false;kiFol.tap=null;kiFol.want=false;kiFol.g=null;kiFol.last=null;kiMicStop();folPaint();folMsg('Aus. Der Drummer spielt wieder seinen Groove.');flash('Mitspielen aus');return;}
   if(S.steps!==16){folMsg('Mitspielen geht nur im 4/4-Raster. Wähle einen anderen Stil.','bad');flash('Nur im 4/4-Raster');return;}
   if(cfg.folSrc==='mic'){if(kiFol.busy)return;kiFol.busy=true;const ok=await kiMicStart();kiFol.busy=false;if(!ok)return;}   // zweites Tippen während der Mikrofon-Freigabe zählt nicht
   const mic=cfg.folSrc==='mic';Object.assign(kiFol,{on:true,own:[],raw:mic?[]:null,fit:null,self:0,st:mic?'bitte zwei Takte warten':'hört zu',g:null,last:null,base:null,pos:[],ready:false});folPaint();
@@ -278,7 +281,7 @@ async function kiMicStart(){
   try{
     if(!ac.jdOnset){
       const code='const mk='+JDKi.makeOnset.toString()+';registerProcessor("jd-onset",class extends AudioWorkletProcessor{constructor(o){super();this.d=mk(sampleRate,o.processorOptions);this.n=0;this.on=true;this.port.onmessage=e=>{if(e.data.stop)this.on=false;else this.d.set(e.data);};}'+
-        'process(i){const x=i[0][0];if(x){const b=currentTime-this.d.pos()/sampleRate;this.d.push(x,(p,l)=>this.port.postMessage({o:b+p/sampleRate,v:l}),()=>this.port.postMessage({b:1}));}if(++this.n%16===0)this.port.postMessage({l:this.d.level()});return this.on;}});';
+        'process(i){const c=i[0];let x=c[0];if(x&&c[1]){x=x.slice();for(let k=0;k<x.length;k++)x[k]+=c[1][k];}if(x){const b=currentTime-this.d.pos()/sampleRate;this.d.push(x,(p,l)=>this.port.postMessage({o:b+p/sampleRate,v:l}),()=>this.port.postMessage({b:1}));}if(++this.n%16===0)this.port.postMessage({l:this.d.level()});return this.on;}});';
       const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));await ac.audioWorklet.addModule(u);URL.revokeObjectURL(u);ac.jdOnset=true;}
     const src=ac.createMediaStreamSource(st),node=new AudioWorkletNode(ac,'jd-onset',{processorOptions:{low:1200,thr:Math.pow(10,micDb()/20)}}),z=ac.createGain();z.gain.value=0;
     node.port.onmessage=e=>{const d=e.data;if(d.l!==undefined){$('micLvl').firstElementChild.style.width=Math.max(0,Math.min(100,100*(20*Math.log10(d.l+1e-6)+70)/70))+'%';return;}
