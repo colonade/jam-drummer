@@ -93,6 +93,8 @@ Nicht jedes Bluetooth-Pedal meldet, dass man draufbleibt. Dafür gibt es zwei We
 
 Der Bereich zeigt außerdem den Rohverlauf der Tastenereignisse. Die 4-Tasten-Belegung ist die Vorgabe. Im Bereich „Einstellungen → Pedal" werden Tritte nur angezeigt, nicht ausgeführt.
 
+Auf „Spielen" zeigt die Bühne, wann zuletzt ein Pedaltritt ankam, sobald einmal ein Pedal erkannt wurde. Ob das Pedal verbunden ist, kann die App nicht wissen: Für den Browser ist es eine Tastatur, und deren Verbindung gibt er Webseiten nicht preis. Zum Prüfen reicht ein Tritt; die Anzeige leuchtet dabei auf.
+
 ## Tastatur
 
 Leertaste Start/Stopp · Enter Fill · Esc Schluss · B Break · P Pause · A Akzent · T Tap · H Halftime · D Doubletime · + und − Tempo · Ziffern 1–9 und 0 für die ersten zehn Stile
