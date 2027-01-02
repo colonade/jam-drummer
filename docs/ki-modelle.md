@@ -131,3 +131,11 @@ Gesucht war ein Modell, das Schläge aus einer Tonspur erkennt und zur GPL passt
 ## Nachtrag: Mitspielen ersetzt den Groove nicht mehr (Stand 51)
 
 Bis Stand 50 legte „Mitspielen" die Ausgabe von `tap2drum_2bar` unverändert über den laufenden Groove. Nachgestellt mit Disco bei Tempo 116 und einer künstlichen Basslinie am Mikrofon fiel der Groove von 23 auf 7 bis 16 Schläge je Takt, die Bassdrum von Anschlag 99 auf 40 bis 65, die Snare von 104 auf 36 bis 72. Auf der Bühne klang das wie ein verstummter Drummer. Seit Stand 51 bleibt der laufende Groove stehen; `follow` in `ki-logik.js` ergänzt höchstens drei Bassdrum-Schläge je Takt auf dem Gehörten, das Modell hilft nur bei der Auswahl und steuert leise Snare-Schläge bei.
+
+## Nachtrag: Mitspielen blendet das eigene Schlagzeug aus (Stand 52)
+
+Über ein Mikrofon hört die App auch das Schlagzeug, das sie selbst spielt, um die Laufzeit des Geräts und des Eingangs verspätet. Ohne Gegenmaßnahme landen diese Schläge auf falschen Sechzehnteln, und der Drummer folgt sich selbst. Deshalb spielt das Schlagzeug nach dem Einschalten rund zwei Takte allein. `echoFit` bestimmt daraus Verzögerung und Pegel je Instrument, `isEcho` verwirft danach jeden Anschlag, der zu einem eigenen Schlag passt und nicht deutlich lauter ist.
+
+Geprüft im Browser mit dem Klang der App als Mikrofonsignal (60 bis 250 ms verzögert), mit und ohne künstliche Basslinie: ohne Bass blieb kein eigener Schlag übrig, mit Bass kamen die Töne zwischen den Schlägen an. Mit einem echten Mikrofon und einer SR18 im Raum ist es nicht geprüft.
+
+**Grenzen:** Ein Basston genau auf einem gleich lauten oder lauteren Schlag geht verloren. Laute Becken können leise Töne verdecken. Eine Gitarre im Raum zählt mit. Ändert sich Lautstärke oder Mikrofonplatz, muss neu eingemessen werden (aus- und einschalten). Zuverlässig ist nur der Bass über ein Audio-Interface.

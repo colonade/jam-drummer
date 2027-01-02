@@ -49,4 +49,18 @@ ok(near(K.corners(.3,.7,[1,1,1,1]).reduce((x,y)=>x+y,0),1,1e-9)&&K.corners(0,1,[
     soll+=on.length;const used=new Set();on.forEach(t=>{let b=-1;got.forEach((g,i)=>{if(!used.has(i)&&Math.abs(g-t)<.035&&(b<0||Math.abs(g-t)<Math.abs(got[b]-t)))b=i;});if(b>=0){used.add(b);hit++;const e=(got[b]-t)*1000;sum+=e;worst=Math.max(worst,Math.abs(e));}});extra+=got.length-used.size;}
   console.log('Anschlag-Erkennung an künstlichen Basstönen: '+hit+' von '+soll+' erkannt, '+extra+' falsche, im Mittel '+(sum/hit).toFixed(1)+' ms spät, höchstens '+worst.toFixed(1)+' ms');
   ok(hit>=.9*soll&&extra<=.1*soll,'Anschlag-Erkennung');}
+/* Eigenes Schlagzeug im Mikrofon: Verzögerung finden, eigene Schläge aussortieren, Bass behalten */
+{let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647,LV={kick:.3,snare:.4,hat:.02,ohat:.04},G={rock:[[0,'kick'],[8,'kick'],[10,'kick'],[4,'snare'],[12,'snare']],disco:[[0,'kick'],[4,'kick'],[8,'kick'],[12,'kick'],[4,'snare'],[12,'snare'],[2,'ohat'],[10,'ohat']]};
+  let worst=0,echo=0,kept=0,want=0;
+  for(const g in G)for(const bpm of[80,104,140])for(const lag of[15,60,130,220,300]){const st=15000/bpm,own=[],hear=(t,own)=>{const o=[];for(const[x,d,v]of own)if(x>=t[0]&&x<t[1]&&!(own.some(y=>y!==own&&y[0]===x&&LV[y[1]]>LV[d])))if(d!=='hat'||R()<.5)o.push([x+lag+R()*16-8,LV[d]*Math.pow(v/100,1.5)*(.85+R()*.3)]);return o;};
+    for(let b=0;b<6;b++){for(const[s,d]of G[g])own.push([(b*16+s)*st,d,95+R()*20]);for(let s=0;s<16;s+=2)own.push([(b*16+s)*st,'hat',60+R()*30]);}
+    const two=32*st,f=K.echoFit(hear([0,two],own),own.filter(x=>x[0]<two),60000/bpm);ok(f,'Einmessen '+g+' '+bpm+' '+lag);if(!f)continue;
+    worst=Math.max(worst,Math.abs(f.lag-lag));ok(Math.abs(f.lag-lag)<=14,'Verzögerung '+g+' '+bpm+' '+lag+' statt '+f.lag);
+    const e=hear([two,6*16*st],own);echo+=e.filter(x=>!K.isEcho(x[0],x[1],own,f)).length;
+    for(let b=2;b<6;b++)for(const s of[3,7,9,15]){want++;if(!K.isEcho((b*16+s)*st+lag,.2,own,f))kept++;}
+    ok(!K.isEcho(two+lag,1.2,own,f),'lauter Bass auf der Bassdrum bleibt');}
+  ok(echo===0,'eigene Schläge übrig: '+echo);ok(kept===want,'Bass neben den Schlägen behalten: '+kept+' von '+want);
+  ok(K.echoFit([],[[0,'kick',100]],600)===null,'ohne Schlagzeug im Mikrofon kein Einmessen');
+  ok(K.echoFit(Array.from({length:14},(_,i)=>[i*271+R()*90,.3]),Array.from({length:8},(_,i)=>[i*577,i%2?'snare':'kick',100]),577)===null,'fremde Anschläge werden nicht als Schlagzeug eingemessen');
+  console.log('Eigenes Schlagzeug im Mikrofon: Verzögerung auf '+worst.toFixed(0)+' ms genau, '+echo+' eigene Schläge übrig, '+kept+' von '+want+' Basstönen behalten');}
 console.log(bad?bad+' Fehler bei '+n+' Prüfungen':'In Ordnung: '+n+' Prüfungen');process.exit(bad?1:0);

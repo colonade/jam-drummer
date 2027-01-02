@@ -420,7 +420,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
   </div>
   <div class="card" id="tpPlay" hidden>
     <h2>Mitspielen</h2>
-    <p>Starte einen Groove, tippe auf „Mitspielen an“ und spiel dazu. Der Drummer spielt ohne Pause weiter. Alle zwei Takte hört er deinen Rhythmus und legt die Bassdrum darauf; Hi-Hat und Snare bleiben. Spielst du etwas anderes, zieht er nach. Das Tempo gibt die App vor.</p>
+    <p>Starte einen Groove, tippe auf „Mitspielen an“ und spiel dazu. Der Drummer spielt ohne Pause weiter. Mit Mikrofon warte erst zwei Takte: So lange misst die App ein, wie das Schlagzeug dort klingt, um es auszublenden. Alle zwei Takte hört er deinen Rhythmus und legt die Bassdrum darauf; Hi-Hat und Snare bleiben. Spielst du etwas anderes, zieht er nach. Das Tempo gibt die App vor.</p>
     <div class="row" style="align-items:flex-end">
       <label class="fld" style="flex:1 1 12em">Woher kommt der Rhythmus?<select id="folSrc"><option value="tap">Klopfen: Fläche oder Pedal</option><option value="mic">Mikrofon oder Audio-Eingang</option></select></label>
       <button id="folBtn" class="pri">Mitspielen an</button><button id="folKeep" disabled>Groove ablegen</button>
@@ -433,7 +433,7 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
         <label class="fld" style="flex:1 1 12em">Empfindlichkeit<input type="range" id="micThr" min="0" max="100" step="1"></label>
         <label class="fld" style="flex:1 1 12em"><span>Verzögerung ausgleichen: <b id="micLagL" style="color:var(--ink)"></b></span><input type="range" id="micLag" min="0" max="200" step="5"></label>
       </div>
-      <p>Der Strich zeigt die Schwelle: Jeder gespielte Ton soll darüber ausschlagen. Am besten geht es mit dem Bass über ein Audio-Interface. Über das eingebaute Mikrofon hört die App auch Gitarre und Schlagzeug; dann folgt er leicht sich selbst. Halte das Mikrofon deshalb nah an den Bassverstärker und weg vom Schlagzeug. Der Ton wird nur ausgewertet, nicht aufgenommen und nicht gesendet.</p>
+      <p>Der Strich zeigt die Schwelle: Jeder gespielte Ton soll darüber ausschlagen. Am besten geht es mit dem Bass über ein Audio-Interface. Die App blendet ihr eigenes Schlagzeug aus. Das hat Grenzen: Ist der Bass im Mikrofon leiser als das Schlagzeug, gehen gleichzeitige Töne verloren, und die Gitarre hört sie immer mit. Änderst du die Lautstärke, schalte Mitspielen aus und wieder ein. Halte das Mikrofon deshalb nah an den Bassverstärker und weg vom Schlagzeug. Der Ton wird nur ausgewertet, nicht aufgenommen und nicht gesendet.</p>
     </div>
     <div class="msg" id="folMsg"></div>
   </div>
@@ -651,7 +651,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='2.1.2027, Stand 51';
+const VERSION='2.1.2027, Stand 52';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -907,6 +907,7 @@ function synth(d,v,t){
 }
 function hit(d,v,t,exact){
   v=Math.max(1,Math.min(127,Math.round(exact?v:v+(Math.random()-.5)*Math.min(8,v*.15))));   // leise Schläge nur wenig streuen, sonst werden Ghost Notes zu laut
+  if(kiFol.mic)kiOwn(t,d,v);                                       // das Mikrofon hört diese Schläge mit
   const x=XV[d],d0=d,v0=v;let n;
   if(cfg.ext)n=cfg.xn[d];else{if(x){v=Math.max(1,Math.round(v*x[2]));d=x[1];}n=cfg.notes[d];}
   if(out){const c=cfg.ch-1,mv=cfg.curve?Math.max(1,Math.round(127*Math.pow(v/127,cfg.curve===2?2.4:1.6))):v;   // Anschlagskurve nur für den Drumcomputer: leise Schläge leiser

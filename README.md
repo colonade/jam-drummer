@@ -137,7 +137,7 @@ Sechs kleine Modelle rechnen im Browser, ohne Server. Der Drummer wartet nie auf
 |---|---|---|
 | Rhythmus klopfen, vier Vorschläge: einer wie vom Modell, je einer mit offener Hi-Hat, Ride und Toms | Klopfen | `tap2drum_2bar`, `tap2drum_4bar` |
 | Aus Aufnahme: Groove aus einer Schlagzeugspur (Audio) | Klopfen | „Onsets and Frames“ für Schlagzeug (`e-gmd_checkpoint`) |
-| Mitspielen: der laufende Groove bleibt, seine Bassdrum folgt dem geklopften oder über Mikrofon gehörten Rhythmus (geht auch ohne Modell) | Klopfen, Pedal | `tap2drum_2bar` |
+| Mitspielen: der laufende Groove bleibt, seine Bassdrum folgt dem geklopften oder über Mikrofon gehörten Rhythmus (geht auch ohne Modell); über Mikrofon wird das eigene Schlagzeug eingemessen und ausgeblendet | Klopfen, Pedal | `tap2drum_2bar` |
 | Zwei bis vier Grooves mischen, luftiger oder dichter | Klopfen | `groovae_4bar` |
 | Ähnlicher Groove (Taste ≈) | Bühne, Pedal | `groovae_4bar` |
 | Groove wandert, gleitender Teilwechsel | Einstellungen → Spielgefühl | `groovae_4bar` |

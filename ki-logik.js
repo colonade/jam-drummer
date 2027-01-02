@@ -148,6 +148,28 @@ function ownEcho(base,taps){
   const top=c=>Math.max(1,...base.filter(x=>x[1]===c).map(x=>x[2])),own=new Set(base.filter(x=>x[1]<2&&x[2]>=.6*top(x[1])).map(x=>x[0])),T=new Set(taps),both=[...T].filter(s=>own.has(s)).length;
   return own.size>0&&both>=.85*T.size&&both>=.8*own.size;
 }
+/* Eigenes Schlagzeug im Mikrofon. on = gehörte Anschläge [Zeit ms, Pegel], own = gespielte Schläge [Zeit ms, Instrument, Anschlag].
+   echoFit wertet ein Stück aus, in dem nur das Schlagzeug spielt: um wie viel später kommt es im Mikrofon an, und wie laut ist jedes
+   Instrument dort (auf Anschlag 100 bezogen; nie gehört = der leiseste Anschlag)? null = das Schlagzeug ist im Mikrofon nicht zu erkennen. */
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0;},loudV=v=>Math.pow(v/100,1.5);
+function echoFit(on,own,beat){
+  const main=own.filter(x=>CLS[x[1]]<2&&x[2]>=60);if(on.length<4||main.length<4)return null;
+  const ref=[...on].map(x=>x[1]).sort((a,b)=>a-b)[Math.floor(on.length*.75)]||1e-9;let best=0,lag=0;
+  for(let L=-10;L<=Math.min(450,(beat||600)*.85);L+=4){let s=-L*.0004;for(const m of main){let b=0;for(const o of on)if(Math.abs(o[0]-m[0]-L)<=24)b=Math.max(b,Math.min(1,o[1]/ref));s+=b;}if(s>best){best=s;lag=L;}}
+  if(best<.55*main.length)return null;
+  lag+=med(main.flatMap(m=>on.filter(o=>Math.abs(o[0]-m[0]-lag)<=30).map(o=>o[0]-m[0]-lag)));
+  const at=t=>on.filter(o=>Math.abs(o[0]-t-lag)<=35),lev={},seen={},low=Math.min(...on.map(x=>x[1]));
+  for(const x of own){if(own.some(y=>y!==x&&Math.abs(y[0]-x[0])<=45&&(CLS[y[1]]<2||CLS[x[1]]>1)))if(CLS[x[1]]>1||own.some(y=>y!==x&&Math.abs(y[0]-x[0])<=45&&CLS[y[1]]<2&&y[2]>x[2]))continue;   // nur Schläge, die dort den Ton angeben
+    const o=at(x[0]);(seen[x[1]]=seen[x[1]]||[]).push(o.length?Math.max(...o.map(y=>y[1]))/loudV(x[2]):0);}
+  for(const d in seen)lev[d]=med(seen[d].filter(x=>x>0))||low;   // selten gehört heißt: liegt knapp an der Schwelle
+  return{lag,lev,top:Math.max(...Object.values(lev),0)};
+}
+/* Ist dieser Anschlag das eigene Schlagzeug? Ja, wenn dort ein eigener Schlag zu erwarten ist und er nicht deutlich lauter ist als dieser.
+   Für Instrumente, die beim Einmessen nicht vorkamen, gilt vorsichtig der lauteste Wert, für Becken die Hälfte. */
+function isEcho(t,l,own,fit){
+  let e=-1;for(const x of own)if(Math.abs(t-fit.lag-x[0])<=45){const c=CLS[x[1]],v=fit.lev[x[1]]!==undefined?fit.lev[x[1]]:c===2||c===3||c>6?fit.top*.5:fit.top;e=Math.max(e,v*loudV(x[2]));}
+  return e>0&&l<=1.7*e;
+}
 /* Lagen in Schritten (ab Fensteranfang) → Klopfschläge für das Modell, je Schritt höchstens einer */
 function tapsFrom(pos,n){
   const sh=commonShift(pos),m=new Map();pos.forEach(p=>{const q=p-sh,s=Math.round(q);if(s>=0&&s<n&&(!m.has(s)||Math.abs(q-s)<Math.abs(m.get(s))))m.set(s,q-s);});
@@ -158,14 +180,15 @@ function tapsFrom(pos,n){
    Viertel gegenüber der Zeit davor. Der Quelltext dieser Funktion läuft auch im AudioWorklet, deshalb ohne Bezug nach außen. */
 function makeOnset(sr,opt){
   const hop=Math.max(32,Math.round(sr*.005)),kh=Math.exp(-2*Math.PI*35/sr),kl=1-Math.exp(-2*Math.PI*opt.low/sr),pk=[],hold=[];
-  let hp=0,px=0,l1=0,l2=0,m=0,n=0,last=-1e9,pos=0,lvl=0;
+  let hp=0,px=0,l1=0,l2=0,m=0,n=0,last=-1e9,pos=0,lvl=0,wait=null;
   return{set(o){if(o.thr!==undefined)opt.thr=o.thr;},
     push(x,cb){for(let i=0;i<x.length;i++){hp=kh*(hp+x[i]-px);px=x[i];l1+=kl*(hp-l1);l2+=kl*(l1-l2);const a=l2<0?-l2:l2;if(a>m)m=a;pos++;
       if(++n===hop){const p=m;m=0;n=0;lvl=Math.max(p,lvl*.9);pk.push(p);if(pk.length>6)pk.shift();
         const h=Math.max(...pk),ref=hold.length>=5?Math.min(...hold.slice(0,5)):0;
-        if(p===h&&h>opt.thr&&h>1.28*ref&&pos-last>sr*.09){last=pos;cb(pos-hop,p);}
+        if(p===h&&h>opt.thr&&h>1.28*ref&&pos-last>sr*.09){last=pos;wait={at:pos-hop,l:p,k:7};}
+        if(wait){wait.l=Math.max(wait.l,p);if(--wait.k===0){cb(wait.at,wait.l);wait=null;}}      // Pegel = Spitze der ersten 30 ms
         hold.push(h);if(hold.length>9)hold.shift();}}},
     level:()=>lvl,pos:()=>pos};
 }
-return{PITCH,VOICES,CLS,GV,dedupe,fromBars,fromSteps,voiceMap,namesOfBars,namesOfSteps,toBars,tidy,colour,backbone,dist,pickNear,norm,slerp,mix,near,direction,add,corners,feelTable,applyFeel,fillScore,commonShift,follow,ownEcho,tapsFrom,makeOnset};
+return{PITCH,VOICES,CLS,GV,dedupe,fromBars,fromSteps,voiceMap,namesOfBars,namesOfSteps,toBars,tidy,colour,backbone,dist,pickNear,norm,slerp,mix,near,direction,add,corners,feelTable,applyFeel,fillScore,commonShift,follow,ownEcho,echoFit,isEcho,tapsFrom,makeOnset};
 });

@@ -69,7 +69,7 @@ function kiPrep(){
   if(cfg.wander&&barNo%4<2&&(barNo>>2)%2===0&&kiFits(part))kiWanPrep((barNo>>2)+1);
   if(cfg.kiFill&&!kiFol.on&&kiFits(part))kiFillPrep();
 }
-function kiStopRun(){kiMorph=null;kiLog.length=0;kiFol.base=null;kiFol.pos=[];}
+function kiStopRun(){kiMorph=null;kiLog.length=0;kiFol.base=null;kiFol.pos=[];kiFol.own=[];if(kiFol.raw)kiFol.raw=[];}
 
 /* ---------- Gefühl: das Modell setzt Timing und Anschlag, die Schläge bleiben die der Engine ---------- */
 const kiHum=new Map();
@@ -180,12 +180,12 @@ function kiFillFor(from,want){
 /* ---------- Mitspielen ----------
    kiLog hält fest, wann die letzten Takte begannen; daran wird jeder gehörte Anschlag eingeordnet. Alle zwei Takte geht das Gehörte
    an das Klopf-Modell; der laufende Groove bleibt, seine Bassdrum folgt ab dem nächsten Takt dem Gehörten (JDKi.follow). */
-let absBar=0;const kiLog=[],kiFol={on:false,g:null,base:null,pos:[],last:null,mic:null,st:'',hitT:-1e9};
+let absBar=0;const kiLog=[],kiFol={on:false,g:null,base:null,pos:[],last:null,mic:null,st:'',hitT:-1e9,own:[],raw:null,fit:null,self:0};
 function kiBarAt(t){
   absBar++;kiLog.push({n:absBar,t,d:stepDur()});if(kiLog.length>8)kiLog.shift();
   if(!kiFol.on||S.steps!==16)return;
   if(kiFol.base===null)kiFol.base=absBar;
-  const k=absBar-kiFol.base;if(k>=2&&k%2===0){const n=absBar-2;setTimeout(()=>kiListen(n),Math.max(0,t-performance.now()+stepDur()));}
+  const k=absBar-kiFol.base;if(k>=2&&k%2===0){const n=absBar-2;setTimeout(()=>kiFol.raw?kiCalib():kiListen(n),Math.max(0,t-performance.now()+(kiFol.raw?520:Math.max(stepDur(),110+(kiFol.fit?kiFol.fit.lag:0)))));}
 }
 /* Auf der Bühne: hört der Drummer zu, und folgt er schon? Der Punkt leuchtet bei jedem gehörten Anschlag auf */
 function folStage(){const b=$('folDot'),hit=performance.now()-kiFol.hitT<120;b.hidden=!kiFol.on;b.className=(kiFol.st==='folgt dir'?'ok':'')+(hit?' hit':'');b.textContent='Mitspielen: '+(kiFol.st||'hört zu');}
@@ -196,14 +196,29 @@ function kiOnset(t){
   const lag=cfg.audio&&!out&&ac?((ac.outputLatency||ac.baseLatency||0)*1000):0;
   kiFol.pos.push(t-lag);if(kiFol.pos.length>400)kiFol.pos.shift();
 }
+/* Mikrofon: Zuerst spielt das Schlagzeug rund zwei Takte allein. Daraus ergibt sich, wie spät und wie laut es im Mikrofon ankommt;
+   danach fallen seine Schläge heraus, und die übrigen Anschläge werden um dieselbe Verzögerung zurückgerechnet. */
+const kiOwn=(t,d,v)=>{const o=kiFol.own;o.push([t,d,v]);if(o.length>900)o.splice(0,300);};
+function kiMicOnset(t,l){
+  if(!kiFol.on||!run)return;
+  if(kiFol.raw){kiFol.raw.push([t,l]);return;}
+  if(kiFol.fit){if(JDKi.isEcho(t,l,kiFol.own,kiFol.fit)){kiFol.self++;return;}t-=kiFol.fit.lag;}
+  kiOnset(t);
+}
+function kiCalib(){
+  if(!kiFol.on||!run||!kiFol.raw)return;
+  const raw=kiFol.raw,f=JDKi.echoFit(raw,kiFol.own,60000/cfg.bpm);kiFol.raw=null;kiFol.fit=f;kiFol.self=0;kiFol.pos=[];kiFol.st='hört zu';folStage();flash('Jetzt dazuspielen');
+  folMsg(f?'Eingemessen: Das Schlagzeug kommt '+Math.round(f.lag)+' ms später im Mikrofon an und wird ausgeblendet. Jetzt dazuspielen.':
+    raw.length<4?'Das Mikrofon hört das Schlagzeug kaum, es muss nichts ausgeblendet werden. Jetzt dazuspielen.':'Das Schlagzeug ließ sich im Mikrofon nicht sicher erkennen. Hast du schon mitgespielt? Dann schalte Mitspielen aus und wieder ein und warte zwei Takte.',f||raw.length<4?'ok':'bad');
+}
 async function kiListen(n){
   if(!kiFol.on||!run)return;
   const a=kiLog.find(x=>x.n===n),b=kiLog.find(x=>x.n===n+1);if(!a||!b)return;
   const pos=[];kiFol.pos.forEach(t=>{const l=t>=b.t-b.d/2?b:a,p=(t-l.t)/l.d+(l===b?16:0);if(p>=-.5&&p<32.5)pos.push(p);});
   kiFol.pos=kiFol.pos.filter(t=>t>=b.t);
-  const taps=JDKi.tapsFrom(pos,32);
-  kiFol.st=taps.length<3?'hört dich nicht':kiFol.g?'folgt dir':'hört zu';folStage();
-  if(taps.length<3){folMsg(kiFol.g?'Ich höre dich gerade nicht, der Groove bleibt.':'Ich höre fast nichts ('+taps.length+' Anschläge in zwei Takten). Der Drummer spielt so weiter wie bisher.'+(cfg.folSrc==='mic'?' Stell die Empfindlichkeit höher oder geh näher ans Mikrofon.':''));return;}
+  const taps=JDKi.tapsFrom(pos,32),self=kiFol.self;kiFol.self=0;
+  kiFol.st=taps.length<3?(self>3?'hört nur das Schlagzeug':'hört dich nicht'):kiFol.g?'folgt dir':'hört zu';folStage();
+  if(taps.length<3){folMsg(kiFol.g?'Ich höre dich gerade nicht, der Groove bleibt.':'Ich höre fast nichts ('+taps.length+' Anschläge in zwei Takten). Der Drummer spielt so weiter wie bisher.'+(cfg.folSrc!=='mic'?'':self>3?' Das Mikrofon hört vor allem das Schlagzeug. Geh näher an den Bass oder nimm ein Audio-Interface.':' Stell die Empfindlichkeit höher oder geh näher ans Mikrofon.'));return;}
   if(kiFol.g&&kiFol.last&&JDKi.dist(kiFol.last,taps)<.25){folMsg('Gleicher Rhythmus, der Groove bleibt.');return;}
   const steps=taps.map(x=>x[0]);
   if(JDKi.ownEcho(kiFol.g?JDKi.fromBars(kiFol.g.bars,1):folBase(),steps)){kiFol.last=taps;kiFol.st='passt schon';folStage();folMsg('Das passt schon zum Groove, er bleibt. Spielst du gerade gar nicht, hört das Mikrofon nur das Schlagzeug.');return;}
@@ -225,8 +240,8 @@ async function kiFollowToggle(){
   if(kiFol.on){kiFol.on=false;kiFol.g=null;kiFol.last=null;kiMicStop();folPaint();folMsg('Aus. Der Drummer spielt wieder seinen Groove.');flash('Mitspielen aus');return;}
   if(S.steps!==16){folMsg('Mitspielen geht nur im 4/4-Raster. Wähle einen anderen Stil.','bad');flash('Nur im 4/4-Raster');return;}
   if(cfg.folSrc==='mic'&&!await kiMicStart())return;
-  Object.assign(kiFol,{on:true,st:'hört zu',g:null,last:null,base:null,pos:[],ready:false});folPaint();
-  if(!run)startRun();folMsg('Ich höre zu. Der Drummer spielt weiter, spiel einfach dazu.');flash('Mitspielen an');
+  const mic=cfg.folSrc==='mic';Object.assign(kiFol,{on:true,own:[],raw:mic?[]:null,fit:null,self:0,st:mic?'bitte zwei Takte warten':'hört zu',g:null,last:null,base:null,pos:[],ready:false});folPaint();
+  if(!run)startRun();folMsg(mic?'Bitte zwei Takte nicht spielen: Ich messe ein, wie das Schlagzeug im Mikrofon klingt.':'Ich höre zu. Der Drummer spielt weiter, klopf einfach dazu.');flash(mic?'Zwei Takte warten':'Mitspielen an');
   kiCall('load','tap2',{}).then(()=>{kiFol.ready=true;},()=>{});
 }
 function folPaint(){folStage();const b=$('folBtn');b.textContent=kiFol.on?'Mitspielen aus':'Mitspielen an';b.classList.toggle('on',kiFol.on);$('micBox').hidden=cfg.folSrc!=='mic';$('folPad').hidden=cfg.folSrc==='mic';
@@ -241,11 +256,11 @@ async function kiMicStart(){
   try{
     if(!ac.jdOnset){
       const code='const mk='+JDKi.makeOnset.toString()+';registerProcessor("jd-onset",class extends AudioWorkletProcessor{constructor(o){super();this.d=mk(sampleRate,o.processorOptions);this.n=0;this.on=true;this.port.onmessage=e=>{if(e.data.stop)this.on=false;else this.d.set(e.data);};}'+
-        'process(i){const x=i[0][0];if(x){const b=currentTime-this.d.pos()/sampleRate;this.d.push(x,p=>this.port.postMessage({o:b+p/sampleRate}));}if(++this.n%16===0)this.port.postMessage({l:this.d.level()});return this.on;}});';
+        'process(i){const x=i[0][0];if(x){const b=currentTime-this.d.pos()/sampleRate;this.d.push(x,(p,l)=>this.port.postMessage({o:b+p/sampleRate,v:l}));}if(++this.n%16===0)this.port.postMessage({l:this.d.level()});return this.on;}});';
       const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));await ac.audioWorklet.addModule(u);URL.revokeObjectURL(u);ac.jdOnset=true;}
     const src=ac.createMediaStreamSource(st),node=new AudioWorkletNode(ac,'jd-onset',{processorOptions:{low:1200,thr:Math.pow(10,micDb()/20)}}),z=ac.createGain();z.gain.value=0;
     node.port.onmessage=e=>{const d=e.data;if(d.l!==undefined){$('micLvl').firstElementChild.style.width=Math.max(0,Math.min(100,100*(20*Math.log10(d.l+1e-6)+70)/70))+'%';return;}
-      kiOnset(performance.now()-(ac.currentTime-d.o)*1000-cfg.micLag);};
+      kiMicOnset(performance.now()-(ac.currentTime-d.o)*1000-cfg.micLag,d.v);};
     src.connect(node);node.connect(z);z.connect(ac.destination);kiFol.mic={st,src,node,z};
     navigator.mediaDevices.enumerateDevices().then(l=>{const s=$('micSel'),v=s.value;s.textContent='';[['','Standard'],...l.filter(x=>x.kind==='audioinput'&&x.deviceId!=='default').map((x,i)=>[x.deviceId,x.label||'Eingang '+(i+1)])].forEach(([a,b])=>s.add(new Option(b,a)));s.value=v;});
     return true;
