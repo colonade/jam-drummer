@@ -127,3 +127,7 @@ Gesucht war ein Modell, das Schläge aus einer Tonspur erkennt und zur GPL passt
 - Offene Hi-Hats über das Ausklingen zu erkennen wurde versucht und verworfen: höchstens 31 % der so gemeldeten waren wirklich offen.
 - Tempo und Eins aus den bekannten Schlägen der 433 Aufnahmen: Tempo 88 % richtig, 9 % halb oder doppelt, Eins 66 % richtig. Deshalb lassen sich beide von Hand ändern.
 - Die Rechnung im Browser stimmt mit dem nativen Lauf bis auf 0,0001 überein. 28 s Ton dauerten in der Entwicklungsumgebung ohne Grafikchip rund 8 s. Auf dem Tablet ungemessen.
+
+## Nachtrag: Mitspielen ersetzt den Groove nicht mehr (Stand 51)
+
+Bis Stand 50 legte „Mitspielen" die Ausgabe von `tap2drum_2bar` unverändert über den laufenden Groove. Nachgestellt mit Disco bei Tempo 116 und einer künstlichen Basslinie am Mikrofon fiel der Groove von 23 auf 7 bis 16 Schläge je Takt, die Bassdrum von Anschlag 99 auf 40 bis 65, die Snare von 104 auf 36 bis 72. Auf der Bühne klang das wie ein verstummter Drummer. Seit Stand 51 bleibt der laufende Groove stehen; `follow` in `ki-logik.js` ergänzt höchstens drei Bassdrum-Schläge je Takt auf dem Gehörten, das Modell hilft nur bei der Auswahl und steuert leise Snare-Schläge bei.

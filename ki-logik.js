@@ -130,6 +130,24 @@ function commonShift(pos){
   if(pos.length<4)return 0;let c=0,s=0;pos.forEach(p=>{const a=2*Math.PI*p;c+=Math.cos(a);s+=Math.sin(a);});
   const R=Math.hypot(c,s)/pos.length;return R<.5?0:Math.atan2(s,c)/2/Math.PI;
 }
+/* Mitspielen: Der laufende Groove bleibt stehen (Becken, Snare, Bassdrum auf den Zählzeiten); dem Gehörten folgen die Bassdrum-Schläge
+   dazwischen, höchstens drei je Takt. Zuerst zählt, wo auch das Modell eine Bassdrum setzt, dann Achtel vor Sechzehnteln. Vom Modell kommen
+   außerdem leise Snare-Schläge. So wird der Drummer nie dünner oder leiser als vorher, auch wenn das Modell fehlt (model = []). */
+function follow(base,model,taps,n){
+  const top=c=>Math.max(0,...base.filter(x=>x[1]===c).map(x=>x[2])),k=top(0)||100,sn=top(1)||100,out=base.filter(x=>x[1]!==0||x[0]%4===0);
+  const has=(l,s,c)=>l.some(x=>x[0]===s&&x[1]===c),big=(s)=>out.some(x=>x[0]===s&&x[1]===1&&x[2]>=.6*sn);
+  for(let b=0;b<n;b++){
+    taps.filter(s=>s>>4===b&&s%4!==0&&!big(s)).map(s=>[s,(has(model,s,0)?2:0)+(s%2===0?1:0)]).sort((a,c)=>c[1]-a[1]||a[0]-c[0]).slice(0,3).forEach(([s])=>out.push([s,0,Math.round(k*(s%2?.8:.9)),0]));
+    model.filter(x=>x[1]===1&&x[0]>>4===b&&x[0]%4!==0&&!big(x[0])&&!has(out,x[0],0)).slice(0,2).forEach(x=>out.push([x[0],1,Math.round(sn*.38),0]));
+    if(!out.some(x=>x[1]===0&&x[0]>>4===b))out.push([b*16,0,k,0]);
+  }
+  return dedupe(out);
+}
+/* Hört das Mikrofon nur das Schlagzeug selbst? Dann decken sich die Anschläge fast ganz mit dessen kräftigen Schlägen */
+function ownEcho(base,taps){
+  const top=c=>Math.max(1,...base.filter(x=>x[1]===c).map(x=>x[2])),own=new Set(base.filter(x=>x[1]<2&&x[2]>=.6*top(x[1])).map(x=>x[0])),T=new Set(taps),both=[...T].filter(s=>own.has(s)).length;
+  return own.size>0&&both>=.85*T.size&&both>=.8*own.size;
+}
 /* Lagen in Schritten (ab Fensteranfang) → Klopfschläge für das Modell, je Schritt höchstens einer */
 function tapsFrom(pos,n){
   const sh=commonShift(pos),m=new Map();pos.forEach(p=>{const q=p-sh,s=Math.round(q);if(s>=0&&s<n&&(!m.has(s)||Math.abs(q-s)<Math.abs(m.get(s))))m.set(s,q-s);});
@@ -149,5 +167,5 @@ function makeOnset(sr,opt){
         hold.push(h);if(hold.length>9)hold.shift();}}},
     level:()=>lvl,pos:()=>pos};
 }
-return{PITCH,VOICES,CLS,GV,dedupe,fromBars,fromSteps,voiceMap,namesOfBars,namesOfSteps,toBars,tidy,colour,backbone,dist,pickNear,norm,slerp,mix,near,direction,add,corners,feelTable,applyFeel,fillScore,commonShift,tapsFrom,makeOnset};
+return{PITCH,VOICES,CLS,GV,dedupe,fromBars,fromSteps,voiceMap,namesOfBars,namesOfSteps,toBars,tidy,colour,backbone,dist,pickNear,norm,slerp,mix,near,direction,add,corners,feelTable,applyFeel,fillScore,commonShift,follow,ownEcho,tapsFrom,makeOnset};
 });

@@ -16,6 +16,13 @@ for(const e of idx.grooves){const f=files[e[1]]=files[e[1]]||JSON.parse(fs.readF
    ok(h.some(x=>c.includes(x[1])),'Instrument fehlt: '+t);ok(h.every(x=>x[0]>=0&&x[0]<n*16&&x[2]>=1&&x[2]<=127),'Raster '+t);
    ok(b.filter(x=>x[1]===0).every(x=>h.some(y=>y[0]===x[0]&&y[1]===0)),'Bassdrum bleibt '+t);ok(new Set(h.map(x=>x[0]*9+x[1])).size===h.length,'doppelt '+t);}}
  const q=K.tidy([[0,0,90,0],[4,5,5,0],[8,7,4,0],[3,7,4,0],[6,2,5,0]],2,{});ok(q.some(x=>x[1]===5&&x[2]===80)&&q.some(x=>x[1]===7&&x[0]===8)&&!q.some(x=>x[0]===3||x[1]===2),'leise Toms und Crash an der richtigen Stelle werden hörbar');}
+/* Mitspielen: Der Groove bleibt voll und laut, die Bassdrum folgt */
+{const b=[];for(let s=0;s<32;s++){if(s%2===0)b.push([s,2,70,0]);if(s%4===0)b.push([s,0,100,0]);if(s%8===4)b.push([s,1,104,0]);}
+ for(let k=0;k<100;k++){const taps=Array.from({length:32},(_,s)=>s).filter(()=>rnd()<rnd()),m=k%2?[]:taps.map(s=>[s,rnd()<.5?0:1,40,0]),h=K.follow(b,m,taps,2);
+  ok(b.every(x=>h.some(y=>y[0]===x[0]&&y[1]===x[1]&&y[2]>=x[2])),'Grundgroove bleibt');ok([0,1].every(t=>h.filter(x=>x[1]===0&&x[0]>>4===t&&x[0]%4).length<=3),'höchstens drei Bassdrums dazwischen');
+  ok(h.filter(x=>x[1]===0&&x[0]%4).every(x=>taps.includes(x[0])&&x[2]>=75),'Bassdrum nur auf Gehörtem und hörbar');}
+ ok(K.follow(b,[],[6,22],2).filter(x=>x[1]===0&&x[0]%4).length===2,'folgt ohne Modell');
+ ok(K.ownEcho(b,[0,4,8,12,16,20,24,28])&&!K.ownEcho(b,[0,6,8,14,16,22])&&!K.ownEcho(b,[0]),'eigenes Schlagzeug erkannt');}
 /* Mischen und Überblenden */
 const v=()=>Array.from({length:256},()=>rnd()*2-1),a=v(),b=v();
 ok(K.slerp(a,b,0).every((x,i)=>near(x,a[i],1e-9))&&K.slerp(a,b,1).every((x,i)=>near(x,b[i],1e-9)),'Überblenden trifft beide Enden');

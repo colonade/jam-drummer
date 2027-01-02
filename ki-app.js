@@ -52,7 +52,8 @@ function kiBar(base,crash){
     else{kiMorph.i++;return kiPlay(kiMorph.g,Math.min(kiMorph.n-1,kiMorph.i),crash);}
   }
   kiPrep();
-  if(kiFol.on&&kiFol.g&&S.steps===16)return kiPlay(kiFol.g,Math.max(0,absBar+1-(kiFol.base||0))%2,crash);
+  if(kiFol.on&&kiFol.g&&S.steps===16){if(kiFol.key!==kiKey(part))folBuild();            // anderer Teil, Stil oder Punkt im Feld: auf dessen Groove umsetzen
+    return kiPlay(kiFol.g,Math.max(0,absBar+1-(kiFol.base||0))%2,crash);}
   if(cfg.wander&&kiWan&&kiWan.g&&(barNo>>2)===kiWan.ph&&kiWan.key===kiKey(part)&&kiFits(part))return kiPlay(kiWan.g,barNo%4,crash);
   if(cfg.human==='ki'&&kiStraight()){const t=kiHum.get(kiHumKey(part,barNo));if(t&&t.f)return JDKi.applyFeel(base,t,barNo%2);}
   return base;
@@ -178,15 +179,18 @@ function kiFillFor(from,want){
 
 /* ---------- Mitspielen ----------
    kiLog hält fest, wann die letzten Takte begannen; daran wird jeder gehörte Anschlag eingeordnet. Alle zwei Takte geht das Gehörte
-   an das Klopf-Modell, das Ergebnis liegt ab dem nächsten Takt über dem laufenden Groove. */
-let absBar=0;const kiLog=[],kiFol={on:false,g:null,base:null,pos:[],last:null,mic:null};
+   an das Klopf-Modell; der laufende Groove bleibt, seine Bassdrum folgt ab dem nächsten Takt dem Gehörten (JDKi.follow). */
+let absBar=0;const kiLog=[],kiFol={on:false,g:null,base:null,pos:[],last:null,mic:null,st:'',hitT:-1e9};
 function kiBarAt(t){
   absBar++;kiLog.push({n:absBar,t,d:stepDur()});if(kiLog.length>8)kiLog.shift();
   if(!kiFol.on||S.steps!==16)return;
   if(kiFol.base===null)kiFol.base=absBar;
   const k=absBar-kiFol.base;if(k>=2&&k%2===0){const n=absBar-2;setTimeout(()=>kiListen(n),Math.max(0,t-performance.now()+stepDur()));}
 }
+/* Auf der Bühne: hört der Drummer zu, und folgt er schon? Der Punkt leuchtet bei jedem gehörten Anschlag auf */
+function folStage(){const b=$('folDot'),hit=performance.now()-kiFol.hitT<120;b.hidden=!kiFol.on;b.className=(kiFol.st==='folgt dir'?'ok':'')+(hit?' hit':'');b.textContent='Mitspielen: '+(kiFol.st||'hört zu');}
 function kiOnset(t){
+  kiFol.hitT=performance.now();if(kiFol.on){folStage();setTimeout(folStage,140);}
   const p=$('folPad');p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),90);
   if(!kiFol.on||!run)return;
   const lag=cfg.audio&&!out&&ac?((ac.outputLatency||ac.baseLatency||0)*1000):0;
@@ -198,27 +202,34 @@ async function kiListen(n){
   const pos=[];kiFol.pos.forEach(t=>{const l=t>=b.t-b.d/2?b:a,p=(t-l.t)/l.d+(l===b?16:0);if(p>=-.5&&p<32.5)pos.push(p);});
   kiFol.pos=kiFol.pos.filter(t=>t>=b.t);
   const taps=JDKi.tapsFrom(pos,32);
-  if(taps.length<3){folMsg(kiFol.g?'Nichts Neues gehört, der Groove bleibt.':'Ich höre zu: bisher '+taps.length+' Anschläge in zwei Takten.');return;}
+  kiFol.st=taps.length<3?'hört dich nicht':kiFol.g?'folgt dir':'hört zu';folStage();
+  if(taps.length<3){folMsg(kiFol.g?'Ich höre dich gerade nicht, der Groove bleibt.':'Ich höre fast nichts ('+taps.length+' Anschläge in zwei Takten). Der Drummer spielt so weiter wie bisher.'+(cfg.folSrc==='mic'?' Stell die Empfindlichkeit höher oder geh näher ans Mikrofon.':''));return;}
   if(kiFol.g&&kiFol.last&&JDKi.dist(kiFol.last,taps)<.25){folMsg('Gleicher Rhythmus, der Groove bleibt.');return;}
-  const t0=performance.now();
-  try{
-    const [z]=await kiCall('enc','tap2',{seqs:[taps],steps:32},t=>{if(/Lade/.test(t))folMsg(t);}),[h]=await kiCall('dec','tap2',{zs:[z],temp:+$('kiTemp').value||.5});
-    if(!kiFol.on)return;
-    const c=JDKi.tidy(h,2,{keep:taps.map(x=>x[0]),kick1:true});if(c.length<8){folMsg('Das Modell hat zu wenig geliefert, der Groove bleibt.');return;}
-    const g=kiGroove(JDKi.toBars(c,2,null,true),'Mitgespielt',true);g.kind='Mitgespielt';g.taps=taps.map(x=>x[0]);kiFol.g=g;kiFol.last=taps;$('folKeep').disabled=false;
-    folMsg(taps.length+' Anschläge gehört, neuer Groove nach '+Math.round(performance.now()-t0)+' ms.','ok');
-  }catch(e){folMsg('Das hat nicht geklappt: '+e.message+'.'+kiNet(),'bad');}
+  const steps=taps.map(x=>x[0]);
+  if(JDKi.ownEcho(kiFol.g?JDKi.fromBars(kiFol.g.bars,1):folBase(),steps)){kiFol.last=taps;kiFol.st='passt schon';folStage();folMsg('Das passt schon zum Groove, er bleibt. Spielst du gerade gar nicht, hört das Mikrofon nur das Schlagzeug.');return;}
+  /* Ohne Modell (kein Netz, noch nicht geladen) folgt die Bassdrum trotzdem; es bestimmt nur die Auswahl mit */
+  let m=[];if(kiFol.ready)try{const [z]=await kiCall('enc','tap2',{seqs:[taps],steps:32});[m]=await kiCall('dec','tap2',{zs:[z],temp:+$('kiTemp').value||.5});}catch(e){kiFol.ready=false;}
+  if(!kiFol.on||!run)return;
+  kiFol.last=taps;kiFol.src={m,steps};folBuild();$('folKeep').disabled=false;kiFol.st='folgt dir';folStage();flash('Folgt dir');
+  folMsg(taps.length+' Anschläge gehört. Die Bassdrum folgt jetzt deinem Rhythmus.','ok');
+}
+/* Zwei Takte des laufenden Grooves samt seinem Swing, als Grundlage zum Mitspielen */
+function folBase(){const h=kiSrc(part,0,2).hits;return S.real?h:h.map(([s,c,v])=>[s,c,v,swingOff(s%16)/stepDur()]);}
+function folBuild(){
+  const {m,steps}=kiFol.src,map=kiSrc(part,0,2).map,h=JDKi.follow(folBase(),m,steps,2).map(x=>x[1]===0&&!S.real?[x[0],0,x[2]/1.2,x[3]]:x),      // die Engine hebt die Bassdrum aufgezeichneter Grooves um 1,2 an
+    g=kiGroove(JDKi.toBars(h,2,map,true),'Mitgespielt',true);
+  g.kind='Mitgespielt';g.taps=steps;kiFol.g=g;kiFol.key=kiKey(part);
 }
 const folMsg=(t,c)=>{const m=$('folMsg');m.textContent=t;m.className='msg'+(c?' '+c:'');};
 async function kiFollowToggle(){
   if(kiFol.on){kiFol.on=false;kiFol.g=null;kiFol.last=null;kiMicStop();folPaint();folMsg('Aus. Der Drummer spielt wieder seinen Groove.');flash('Mitspielen aus');return;}
   if(S.steps!==16){folMsg('Mitspielen geht nur im 4/4-Raster. Wähle einen anderen Stil.','bad');flash('Nur im 4/4-Raster');return;}
   if(cfg.folSrc==='mic'&&!await kiMicStart())return;
-  Object.assign(kiFol,{on:true,g:null,last:null,base:null,pos:[]});folPaint();
-  if(!run)startRun();folMsg('Ich höre zu. Spiel zwei Takte deinen Rhythmus.');flash('Mitspielen an');
-  kiCall('load','tap2',{},t=>{if(/Lade/.test(t)&&kiFol.on)folMsg(t);}).catch(e=>folMsg('Das Modell ließ sich nicht laden: '+e.message+'.'+kiNet(),'bad'));
+  Object.assign(kiFol,{on:true,st:'hört zu',g:null,last:null,base:null,pos:[],ready:false});folPaint();
+  if(!run)startRun();folMsg('Ich höre zu. Der Drummer spielt weiter, spiel einfach dazu.');flash('Mitspielen an');
+  kiCall('load','tap2',{}).then(()=>{kiFol.ready=true;},()=>{});
 }
-function folPaint(){const b=$('folBtn');b.textContent=kiFol.on?'Mitspielen aus':'Mitspielen an';b.classList.toggle('on',kiFol.on);$('micBox').hidden=cfg.folSrc!=='mic';$('folPad').hidden=cfg.folSrc==='mic';
+function folPaint(){folStage();const b=$('folBtn');b.textContent=kiFol.on?'Mitspielen aus':'Mitspielen an';b.classList.toggle('on',kiFol.on);$('micBox').hidden=cfg.folSrc!=='mic';$('folPad').hidden=cfg.folSrc==='mic';
   $('micLagL').textContent=cfg.micLag+' ms';$('micLvl').lastElementChild.style.left=(100*(micDb()+70)/70)+'%';}
 /* Mikrofon: Die Anschlag-Erkennung (JDKi.makeOnset) läuft im AudioWorklet; hierher kommen nur Zeitpunkte und der Pegel */
 const micDb=()=>-15-cfg.micThr/2;                                              // Schwelle in dB: -15 (taub) bis -65 (empfindlich)
