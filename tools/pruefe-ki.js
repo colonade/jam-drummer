@@ -63,4 +63,12 @@ ok(near(K.corners(.3,.7,[1,1,1,1]).reduce((x,y)=>x+y,0),1,1e-9)&&K.corners(0,1,[
   ok(K.echoFit([],[[0,'kick',100]],600)===null,'ohne Schlagzeug im Mikrofon kein Einmessen');
   ok(K.echoFit(Array.from({length:14},(_,i)=>[i*271+R()*90,.3]),Array.from({length:8},(_,i)=>[i*577,i%2?'snare':'kick',100]),577)===null,'fremde Anschläge werden nicht als Schlagzeug eingemessen');
   console.log('Eigenes Schlagzeug im Mikrofon: Verzögerung auf '+worst.toFixed(0)+' ms genau, '+echo+' eigene Schläge übrig, '+kept+' von '+want+' Basstönen behalten');}
+/* Verzögerung aus mitgespielten Vierteln, auch mit einzelnen falschen Tönen */
+{let seed=11;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;let worst=0;
+  for(const bpm of[70,104,140])for(const lag of[0,20,80,150,250,350]){const d=15000/bpm,bars=[0,1,2,3,4].map(b=>({t:1000+b*16*d,d})),on=[];if(lag>4*d-70)continue;
+    for(let q=0;q<16;q++)if(q%7!==3)on.push(1000+q*4*d+lag+R()*30-15);on.push(1000+9.5*d,1000+22.3*d);on.sort((a,b)=>a-b);
+    const f=K.beatFit(on,bars);ok(f&&Math.abs(f.lag-lag)<=12,'Viertel '+bpm+' '+lag+' statt '+(f&&f.lag));if(f)worst=Math.max(worst,Math.abs(f.lag-lag));}
+  const d=144,bars=[0,1,2,3].map(b=>({t:b*16*d,d}));ok(K.beatFit([0,577,1154],bars)===null,'zu wenige Viertel');
+  ok(K.beatFit(Array.from({length:16},(_,i)=>i*577+(i*211)%577),bars)===null,'ungleichmäßige Töne');
+  console.log('Verzögerung aus Vierteln: auf '+worst+' ms genau');}
 console.log(bad?bad+' Fehler bei '+n+' Prüfungen':'In Ordnung: '+n+' Prüfungen');process.exit(bad?1:0);

@@ -170,6 +170,16 @@ function isEcho(t,l,own,fit){
   let e=-1;for(const x of own)if(Math.abs(t-fit.lag-x[0])<=45){const c=CLS[x[1]],v=fit.lev[x[1]]!==undefined?fit.lev[x[1]]:c===2||c===3||c>6?fit.top*.5:fit.top;e=Math.max(e,v*loudV(x[2]));}
   return e>0&&l<=1.7*e;
 }
+/* Verzögerung des Eingangs aus mitgespielten Vierteln: on = Zeiten in ms, bars = Takte {t Beginn, d Dauer eines Sechzehntels}.
+   Gesucht ist der gemeinsame Abstand zur Zählzeit, von 40 ms davor bis knapp vor die nächste. null = zu wenige oder zu ungleichmäßige Töne. */
+function beatFit(on,bars){
+  const a=[];let beat=0;for(const t of on){const b=bars.filter(x=>x.t<=t+40).pop();if(!b)continue;beat=4*b.d;const r=t-b.t+40;a.push(r-Math.floor(r/beat)*beat-40);}
+  if(a.length<6)return null;
+  const off=(x,c)=>{const d=x-c;return d-Math.round(d/beat)*beat;},n=c=>a.filter(x=>Math.abs(off(x,c))<=40).length,
+    c=a.reduce((p,x)=>n(x)>n(p)?x:p),g=a.map(x=>off(x,c)).filter(x=>Math.abs(x)<=40);
+  if(g.length<6||g.length<.6*a.length)return null;
+  const L=c+med(g);return{lag:Math.round(L),n:g.length,of:a.length};
+}
 /* Lagen in Schritten (ab Fensteranfang) → Klopfschläge für das Modell, je Schritt höchstens einer */
 function tapsFrom(pos,n){
   const sh=commonShift(pos),m=new Map();pos.forEach(p=>{const q=p-sh,s=Math.round(q);if(s>=0&&s<n&&(!m.has(s)||Math.abs(q-s)<Math.abs(m.get(s))))m.set(s,q-s);});
@@ -182,13 +192,13 @@ function makeOnset(sr,opt){
   const hop=Math.max(32,Math.round(sr*.005)),kh=Math.exp(-2*Math.PI*35/sr),kl=1-Math.exp(-2*Math.PI*opt.low/sr),pk=[],hold=[];
   let hp=0,px=0,l1=0,l2=0,m=0,n=0,last=-1e9,pos=0,lvl=0,wait=null;
   return{set(o){if(o.thr!==undefined)opt.thr=o.thr;},
-    push(x,cb){for(let i=0;i<x.length;i++){hp=kh*(hp+x[i]-px);px=x[i];l1+=kl*(hp-l1);l2+=kl*(l1-l2);const a=l2<0?-l2:l2;if(a>m)m=a;pos++;
+    push(x,cb,now){for(let i=0;i<x.length;i++){hp=kh*(hp+x[i]-px);px=x[i];l1+=kl*(hp-l1);l2+=kl*(l1-l2);const a=l2<0?-l2:l2;if(a>m)m=a;pos++;
       if(++n===hop){const p=m;m=0;n=0;lvl=Math.max(p,lvl*.9);pk.push(p);if(pk.length>6)pk.shift();
         const h=Math.max(...pk),ref=hold.length>=5?Math.min(...hold.slice(0,5)):0;
-        if(p===h&&h>opt.thr&&h>1.28*ref&&pos-last>sr*.09){last=pos;wait={at:pos-hop,l:p,k:7};}
+        if(p===h&&h>opt.thr&&h>1.28*ref&&pos-last>sr*.09){last=pos;wait={at:pos-hop,l:p,k:7};if(now)now();}
         if(wait){wait.l=Math.max(wait.l,p);if(--wait.k===0){cb(wait.at,wait.l);wait=null;}}      // Pegel = Spitze der ersten 30 ms
         hold.push(h);if(hold.length>9)hold.shift();}}},
     level:()=>lvl,pos:()=>pos};
 }
-return{PITCH,VOICES,CLS,GV,dedupe,fromBars,fromSteps,voiceMap,namesOfBars,namesOfSteps,toBars,tidy,colour,backbone,dist,pickNear,norm,slerp,mix,near,direction,add,corners,feelTable,applyFeel,fillScore,commonShift,follow,ownEcho,echoFit,isEcho,tapsFrom,makeOnset};
+return{PITCH,VOICES,CLS,GV,dedupe,fromBars,fromSteps,voiceMap,namesOfBars,namesOfSteps,toBars,tidy,colour,backbone,dist,pickNear,norm,slerp,mix,near,direction,add,corners,feelTable,applyFeel,fillScore,commonShift,follow,ownEcho,echoFit,isEcho,beatFit,tapsFrom,makeOnset};
 });

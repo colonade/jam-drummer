@@ -139,3 +139,9 @@ Bis Stand 50 legte „Mitspielen" die Ausgabe von `tap2drum_2bar` unverändert �
 Geprüft im Browser mit dem Klang der App als Mikrofonsignal (60 bis 250 ms verzögert), mit und ohne künstliche Basslinie: ohne Bass blieb kein eigener Schlag übrig, mit Bass kamen die Töne zwischen den Schlägen an. Mit einem echten Mikrofon und einer SR18 im Raum ist es nicht geprüft.
 
 **Grenzen:** Ein Basston genau auf einem gleich lauten oder lauteren Schlag geht verloren. Laute Becken können leise Töne verdecken. Eine Gitarre im Raum zählt mit. Ändert sich Lautstärke oder Mikrofonplatz, muss neu eingemessen werden (aus- und einschalten). Zuverlässig ist nur der Bass über ein Audio-Interface.
+
+## Nachtrag: Verzögerung des Eingangs messen (Stand 53)
+
+Über ein Audio-Interface ist das Schlagzeug nicht zu hören, `echoFit` findet dann nichts. „Verzögerung messen" lässt deshalb vier Takte lang Viertel mitspielen; `beatFit` bestimmt daraus den gemeinsamen Abstand zur Zählzeit (bis knapp einen Schlag) und stellt den Regler (0 bis 400 ms). Im Browser mit 90, 180 und 300 ms Verzögerung geprüft: danach lag jeder Ton einer synkopierten Basslinie auf dem richtigen Sechzehntel. Vorher glich `commonShift` nur bis zu einem halben Sechzehntel aus.
+
+Der Punkt „Mitspielen" leuchtet jetzt im Moment der Erkennung auf statt 30 ms danach, und der Eingang wird mit der kleinsten möglichen Pufferung angefordert. Der Rest (Interface, Android, Erkennung, Bildschirm) bleibt sichtbar; für den Groove wird er herausgerechnet.

@@ -431,9 +431,10 @@ details summary{cursor:pointer;font-weight:600;padding:12px 0}
       <div id="micLvl"><i></i><b></b></div>
       <div class="row">
         <label class="fld" style="flex:1 1 12em">Empfindlichkeit<input type="range" id="micThr" min="0" max="100" step="1"></label>
-        <label class="fld" style="flex:1 1 12em"><span>Verzögerung ausgleichen: <b id="micLagL" style="color:var(--ink)"></b></span><input type="range" id="micLag" min="0" max="200" step="5"></label>
+        <label class="fld" style="flex:1 1 12em"><span>Verzögerung ausgleichen: <b id="micLagL" style="color:var(--ink)"></b></span><input type="range" id="micLag" min="0" max="400" step="1"></label>
+        <button id="micTap" style="flex:1 1 12em">Verzögerung messen</button>
       </div>
-      <p>Der Strich zeigt die Schwelle: Jeder gespielte Ton soll darüber ausschlagen. Am besten geht es mit dem Bass über ein Audio-Interface. Die App blendet ihr eigenes Schlagzeug aus. Das hat Grenzen: Ist der Bass im Mikrofon leiser als das Schlagzeug, gehen gleichzeitige Töne verloren, und die Gitarre hört sie immer mit. Änderst du die Lautstärke, schalte Mitspielen aus und wieder ein. Halte das Mikrofon deshalb nah an den Bassverstärker und weg vom Schlagzeug. Der Ton wird nur ausgewertet, nicht aufgenommen und nicht gesendet.</p>
+      <p>Der Strich zeigt die Schwelle: Jeder gespielte Ton soll darüber ausschlagen. Am besten geht es mit dem Bass über ein Audio-Interface. Tippe dort einmal auf „Verzögerung messen“ und spiel vier Takte lang Viertel mit, damit deine Töne auf den richtigen Schlag fallen. Über ein Mikrofon blendet die App ihr eigenes Schlagzeug aus. Das hat Grenzen: Ist der Bass im Mikrofon leiser als das Schlagzeug, gehen gleichzeitige Töne verloren, und die Gitarre hört sie immer mit. Änderst du die Lautstärke, schalte Mitspielen aus und wieder ein. Halte das Mikrofon deshalb nah an den Bassverstärker und weg vom Schlagzeug. Der Ton wird nur ausgewertet, nicht aufgenommen und nicht gesendet.</p>
     </div>
     <div class="msg" id="folMsg"></div>
   </div>
@@ -651,7 +652,7 @@ const XDEF={kick:36,snare:38,stick:37,hat:42,phat:44,ohat:46,hatE:48,hhat:47,oha
 const SR_PADS={Drums:[36,38,37,42,44,46,48,47,41,49,51,53],Perc:[60,61,63,64,62,75,67,68,65,66,69,80]};
 const XHINT={kick:'akustische Bassdrum',snare:'Snare, z. B. RatlSnr1',stick:'Sidestick, z. B. AmbStik1',hat:'ClHat, Gruppe 1',phat:'PedalHat oder FootHat, Gruppe 1',ohat:'OpHat, Gruppe 1',hatE:'kräftigere ClHat oder HvyHatCl, Gruppe 1',hhat:'MidHat oder MedHat, Gruppe 1',ohatE:'zweite, längere OpHat, Gruppe 1',crash:'16CrshMF',ride:'20Ride1',bell:'20RdBel1',
   rim:'RimShot1',tom1:'hohes Tom',tom1r:'Rim-Klang, hoch gestimmt (oder dasselbe Tom)',tom2:'mittleres Tom',tom2r:'Rim-Klang, mittel (oder dasselbe Tom)',tom3:'Standtom',tom3r:'Rim-Klang, tief (oder dasselbe Tom)',crashE:'16Crash1',crash2:'17CrshMF',crash2E:'18Crash1',rideE:'SizlCym oder dunkles Crash'};
-const VERSION='2.1.2027, Stand 52';
+const VERSION='2.1.2027, Stand 53';
 const DRUMS={kick:['Bassdrum',36],snare:['Snare',38],stick:['Sidestick',37],hat:['Hi-Hat zu',42],ohat:['Hi-Hat offen',46],tom1:['Tom hoch',48],tom2:['Tom mittel',47],tom3:['Standtom',41],crash:['Crash',49],ride:['Ride',51]};
 
 /* ---------- Groove-Engine ----------
@@ -750,7 +751,7 @@ function mergeCfg(s,imported){
   cfg.bpm=num(cfg.bpm,40,220,100);cfg.int=num(cfg.int,1,3,2);cfg.cx=num(cfg.cx,1,5,3);cfg.ch=num(cfg.ch,1,16,10);
   cfg.bOff=cfg.bOff===-9?-9:num(cfg.bOff,-2,2,-9);cfg.songSwing=cfg.songSwing?num(cfg.songSwing,50,75,0):0;
   cfg.auto=one(cfg.auto,AUTO,8);cfg.energy=one(cfg.energy,['auto','soft','mid','loud'],'auto');
-  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human','ki'],'light');cfg.wander=one(cfg.wander,[0,1,2,3],0);cfg.morph=one(cfg.morph,[0,4,8],0);cfg.folSrc=one(cfg.folSrc,['tap','mic'],'tap');cfg.micThr=num(cfg.micThr,0,100,50);cfg.micLag=num(cfg.micLag,0,200,0);cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);cfg.gcx=num(cfg.gcx,1,5,5);cfg.gfill=num(cfg.gfill,0,3,1);for(const k of['px','py','gpx'])cfg[k]=pos01(cfg[k]);cfg.mute=muteList(cfg.mute);
+  cfg.start=one(cfg.start,STARTS,'now');cfg.countSnd=one(cfg.countSnd,['hat','stick','snare'],'hat');cfg.endType=one(cfg.endType,['fill','bar'],'fill');cfg.human=one(cfg.human,['off','light','human','ki'],'light');cfg.wander=one(cfg.wander,[0,1,2,3],0);cfg.morph=one(cfg.morph,[0,4,8],0);cfg.folSrc=one(cfg.folSrc,['tap','mic'],'tap');cfg.micThr=num(cfg.micThr,0,100,50);cfg.micLag=num(cfg.micLag,0,400,0);cfg.kAuto=one(cfg.kAuto,AUTO,-1);cfg.kInt=num(cfg.kInt,1,3,2);cfg.kCx=num(cfg.kCx,1,5,3);cfg.gcx=num(cfg.gcx,1,5,5);cfg.gfill=num(cfg.gfill,0,3,1);for(const k of['px','py','gpx'])cfg[k]=pos01(cfg[k]);cfg.mute=muteList(cfg.mute);
   if(s.notes&&typeof s.notes==='object')for(const d in DRUMS)cfg.notes[d]=num(s.notes[d],0,127,cfg.notes[d]);
   if(s.xn&&typeof s.xn==='object')for(const d in XDEF)cfg.xn[d]=num(s.xn[d],0,127,cfg.xn[d]);
   cfg.curve=one(cfg.curve,[0,1,2],0);cfg.cym=one(cfg.cym,['soft','mid','loud'],'mid');cfg.sound=one(cfg.sound,['rock','trocken','besen','synth'],'rock');cfg.gmdKick=one(cfg.gmdKick,[0,1,2],0);cfg.gmdQ=one(cfg.gmdQ,[0,50,100],0);cfg.gmdMin=one(cfg.gmdMin,[0,10,20,35],0);cfg.gmdLen=one(cfg.gmdLen,[0,1,2,4,8,12,16,32],0);cfg.kitBank=num(cfg.kitBank,0,1,1);cfg.kitNo=num(cfg.kitNo,0,99,0);
